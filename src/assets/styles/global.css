@@ -477,8 +477,9 @@ body {
   color: var(--neon, #4ade80);
 }
 
-[data-theme='light'] .settings-number-icon {
-  color: var(--text-main, #052e16);
+[data-theme='light'] .settings-number-icon,
+[data-theme='light'] .window-card:hover .settings-number-icon {
+  color: #68a67f;
 }
 
 .retro-window.number-display-window {
