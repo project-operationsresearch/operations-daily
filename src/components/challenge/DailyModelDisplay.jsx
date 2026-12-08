@@ -1,52 +1,44 @@
-/**
- * Daily Model Display Component
- * Renders mathematical formulation of the daily optimization problem including objective and constraints.
- */
-
 import React from 'react';
 
-/* ============================================================
-   Daily Model Formulation Component
-   ============================================================ */
 const DailyModelDisplay = ({ model }) => {
   if (!model) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '0.1em', color: '#4ade80' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      <div style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.55rem)', fontWeight: 800, letterSpacing: '0.12em', color: 'var(--text-main, #4ade80)', textShadow: 'var(--glow-shadow)' }}>
         {model.objective}
       </div>
 
       <div>
-        <div style={{ fontSize: '0.95rem', fontWeight: 700, letterSpacing: '0.15em', marginBottom: '8px', color: '#4ade80' }}>
+        <div style={{ fontSize: 'clamp(1.02rem, 1.35vw, 1.25rem)', fontWeight: 700, letterSpacing: '0.16em', marginBottom: '12px', color: 'var(--text-dim, #86efac)' }}>
           SUBJECT TO:
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {/* Curly brace styling for constraint block */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          {/* Big Curly Brace */}
           <div
             style={{
-              fontSize: '4.5rem',
+              fontSize: 'clamp(5.5rem, 7vw, 7.5rem)',
               fontWeight: 200,
               lineHeight: 0.9,
-              color: '#4ade80',
+              color: 'var(--text-main, #4ade80)',
               fontFamily: 'serif',
               userSelect: 'none',
-              transform: 'scaleY(1.3)'
+              transform: 'scaleY(1.35)'
             }}
           >
             &#123;
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '1rem', letterSpacing: '0.05em' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: 'clamp(1.05rem, 1.45vw, 1.28rem)', letterSpacing: '0.06em' }}>
             {model.constraints.map((c, i) => (
-              <div key={i} style={{ color: '#4ade80' }}>
+              <div key={i} style={{ color: 'var(--text-main, #4ade80)', fontWeight: 600 }}>
                 {c.text}
               </div>
             ))}
-            <div style={{ color: '#4ade80' }}>{model.nonNegativity}</div>
+            <div style={{ color: 'var(--text-main, #4ade80)', fontWeight: 600 }}>{model.nonNegativity}</div>
             {model.integerConstraint && (
-              <div style={{ color: '#4ade80' }}>{model.integerConstraint}</div>
+              <div style={{ color: 'var(--text-main, #4ade80)', fontWeight: 600 }}>{model.integerConstraint}</div>
             )}
           </div>
         </div>

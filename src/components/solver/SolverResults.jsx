@@ -1,56 +1,20 @@
-/**
- * Solver Results Component
- * Comprehensive display of optimal values, basic variables, shadow prices,
- * and step-by-step educational tableau progression.
- */
-
 import React, { useState, useEffect } from 'react';
+import SimplexTableau, { FractionValue } from './SimplexTableau';
+import { toFraction } from '../../services/fractionUtils';
+import RowOpEquation from './RowOpEquation';
+import StepNavigator from './StepNavigator';
+import OptimalSummaryCard from './OptimalSummaryCard';
+import { exportModelToJSON, exportTableauToCSV } from '../../services/exportService';
+import { displayVariable, toSubscriptDigits } from '../../services/mathFormatting';
+import { useNumberFormat } from '../../context/NumberFormatContext';
+import { formatEmbeddedFractions } from '../../services/numberFormatService';
 
-/* ============================================================
-   Helper Components & Formatters
-   ============================================================ */
-const FractionValue = ({ value }) => {
-  if (value === null || value === undefined) return '—';
-  const text = String(value).trim();
-  const match = text.match(/^(-?)(\d+)\/(\d+)$/);
-  if (!match) return <span>{text}</span>;
-  const [, sign, num, den] = match;
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        flexDirection: 'column',
-        verticalAlign: 'middle',
-        lineHeight: 0.9,
-        textAlign: 'center',
-        margin: '0 2px',
-        fontSize: '0.9em',
-      }}
-    >
-      <span style={{ borderBottom: '1px solid currentColor', padding: '0 2px 1px' }}>
-        {sign}{num}
-      </span>
-      <span style={{ padding: '1px 2px 0' }}>{den}</span>
-    </span>
-  );
-};
-
-const displayVariable = (name) =>
-  name.replace(/\d+/g, (digits) =>
-    digits
-      .split('')
-      .map((digit) => '₀₁₂₃₄₅₆₇₈₉'[digit] || digit)
-      .join('')
-  );
-
-/* ============================================================
-   Solver Results Component
-   ============================================================ */
 const SolverResults = ({ results, isMax }) => {
+  const { formatConfig } = useNumberFormat();
   const [activeStep, setActiveStep] = useState(0);
 
-  // Automatically reset step index whenever a new solution or mode is provided
   useEffect(() => {
+    // Always start at the first step
     setActiveStep(0);
   }, [results, isMax]);
 
@@ -59,633 +23,796 @@ const SolverResults = ({ results, isMax }) => {
   const {
     optimalZ,
     variables,
-    dualVariables,
     slacks,
+    optimalVector,
     status,
     message,
     steps = [],
-    continuousZ,
-    feasibility,
   } = results;
 
-  // Safe clamping ensures out-of-bounds indexing never resolves to null
   const safeStep = steps.length > 0 ? Math.min(Math.max(0, activeStep), steps.length - 1) : 0;
   const currentStep = steps[safeStep] || null;
-  const pivot = currentStep?.pivot || null;
+
+  // Build the Optimal Values vector names and values:
+  // e.g. (Z, X₁, X₂, S₁, S₂) = (162/5, 31/10, 23/5, 0, 0)
+  const vectorNames = optimalVector?.names || (
+    optimalZ !== undefined
+      ? ['Z', ...Object.keys(variables || {}), ...Object.keys(slacks || {})]
+      : []
+  );
+  const vectorValues = optimalVector?.values || (
+    optimalZ !== undefined
+      ? [optimalZ, ...Object.values(variables || {}), ...Object.values(slacks || {})]
+      : []
+  );
+
+  const isLastStep = steps.length > 0 && safeStep === steps.length - 1;
+  const isOptimalStep = isLastStep && Boolean(currentStep?.isOptimal || currentStep?.type === 'OPTIMAL_EXTRACTION' || currentStep?.type === 'OPTIMAL_TABLEAU' || optimalZ !== undefined);
+
+  // Format combined heading: e.g. "Big M Maximization Analysis Results"
+  const rawMethod = results?.method || 'BIG M';
+  const formattedMethod = rawMethod
+    .split(/[\s-]+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(rawMethod.includes('-') ? '-' : ' ');
+  const typeLabel = isMax ? 'Maximization' : 'Minimization';
+  const headingTitle = `${formattedMethod} ${typeLabel} Analysis Results`;
+
+  const handleExportJSON = () => {
+    exportModelToJSON(
+      {
+        method: rawMethod,
+        isMax,
+        optimalZ,
+        optimalVector: { names: vectorNames, values: vectorValues },
+        variables,
+        slacks,
+        status,
+        steps,
+      },
+      `${rawMethod.toLowerCase().replace(/[\s&]+/g, '_')}_solution`
+    );
+  };
+
+  const handleExportCSV = () => {
+    exportTableauToCSV(
+      steps,
+      { names: vectorNames, values: vectorValues },
+      `${rawMethod.toLowerCase().replace(/[\s&]+/g, '_')}_tableaus`
+    );
+  };
 
   return (
     <div
       style={{
-        marginTop: '2rem',
-        borderTop: '1.5px dashed #4ade80',
-        paddingTop: '1.5rem',
+        marginTop: '0.5rem',
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.5rem',
+        gap: '16px',
+        width: '100%',
       }}
     >
-      {/* ── Header & Status Badge ── */}
+      {/* ── Combined Heading ── */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
+          fontSize: '1.15rem',
+          fontWeight: 700,
+          letterSpacing: '0.12em',
+          color: 'var(--text-main)',
+          fontFamily: 'var(--font-retro)',
         }}
       >
-        <h3
-          style={{
-            fontSize: '1.2rem',
-            margin: 0,
-            letterSpacing: '0.15em',
-            color: '#4ade80',
-            fontWeight: 700,
-          }}
-        >
-          ANALYSIS RESULTS
-        </h3>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {feasibility && (
-            <span
-              style={{
-                fontSize: '0.8rem',
-                padding: '4px 10px',
-                borderRadius: '9999px',
-                border: '1px solid rgba(74, 222, 128, 0.4)',
-                backgroundColor: 'rgba(74, 222, 128, 0.1)',
-                color: '#86efac',
-              }}
-            >
-              {feasibility}
-            </span>
-          )}
-          <span
-            style={{
-              fontSize: '0.85rem',
-              padding: '4px 14px',
-              borderRadius: '9999px',
-              border: `1px solid ${
-                status?.includes('Infeasible') || status?.includes('Unbounded')
-                  ? '#f87171'
-                  : '#4ade80'
-              }`,
-              backgroundColor:
-                status?.includes('Infeasible') || status?.includes('Unbounded')
-                  ? 'rgba(248, 113, 113, 0.15)'
-                  : 'rgba(74, 222, 128, 0.15)',
-              color:
-                status?.includes('Infeasible') || status?.includes('Unbounded')
-                  ? '#f87171'
-                  : '#4ade80',
-              fontWeight: 600,
-            }}
-          >
-            {status}
-          </span>
-        </div>
+        {headingTitle}
       </div>
 
       {message && (
-        <div
-          style={{
-            padding: '12px 16px',
-            borderRadius: '8px',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid #ef4444',
-            color: '#fca5a5',
-            fontSize: '0.9rem',
-            lineHeight: 1.5,
-          }}
-        >
-          {message}
+        <div className="status-banner-error" role="alert">
+          ⚠ {message}
         </div>
       )}
 
-      {/* ── Optimal Solution Summary Card ── */}
-      {optimalZ !== undefined && (
-        <div
-          style={{
-            background: 'rgba(20, 83, 45, 0.3)',
-            border: '1px solid #4ade80',
-            borderRadius: '12px',
-            padding: '18px 22px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '15px',
-          }}
-        >
-          <div>
-            <span style={{ fontSize: '0.8rem', opacity: 0.75, display: 'block', letterSpacing: '0.05em' }}>
-              OPTIMAL VALUE ({isMax ? 'MAX' : 'MIN'} Z)
-            </span>
-            <span style={{ fontSize: '1.85rem', fontWeight: 800, color: '#4ade80' }}>
-              <FractionValue value={optimalZ} />
-            </span>
-            {continuousZ !== undefined && (
-              <span style={{ fontSize: '0.75rem', display: 'block', opacity: 0.65, marginTop: '2px' }}>
-                (Relaxed LP Z = <FractionValue value={continuousZ} />)
-              </span>
-            )}
-          </div>
+      {(results.truncated || results.warning) && (
+        <div className="status-banner-warning" role="status">
+          ⚠ {results.warning || 'Branch-and-Bound search reached the node/depth safety cap before exhausting all open subproblems; solution shown is the best feasible incumbent discovered.'}
+        </div>
+      )}
 
-          {variables &&
-            Object.entries(variables).map(([name, val]) => (
-              <div key={name}>
-                <span style={{ fontSize: '0.8rem', opacity: 0.75, display: 'block', letterSpacing: '0.05em' }}>
-                  VARIABLE {name}
-                </span>
-                <span style={{ fontSize: '1.6rem', fontWeight: 700, color: '#4ade80' }}>
-                  <FractionValue value={val} />
-                </span>
-              </div>
-            ))}
+      {/* ── Navigation Bar ── */}
+      <StepNavigator
+        activeStep={safeStep}
+        totalSteps={steps.length}
+        onStepChange={setActiveStep}
+      />
 
-          {slacks && Object.keys(slacks).length > 0 && (
-            <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed rgba(74,222,128,0.25)', paddingTop: '10px' }}>
-              <span style={{ fontSize: '0.78rem', opacity: 0.75, display: 'block', marginBottom: '4px' }}>
-                SLACK / SURPLUS / CUT VARIABLES
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '0.9rem', color: 'rgba(74, 222, 128, 0.9)' }}>
-                {Object.entries(slacks).map(([s, val]) => (
-                  <span key={s} style={{ background: 'rgba(74,222,128,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
-                    {s} = <FractionValue value={val} />
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {dualVariables && Object.keys(dualVariables).length > 0 && (
-            <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed rgba(74,222,128,0.25)', paddingTop: '10px' }}>
-              <span style={{ fontSize: '0.78rem', opacity: 0.75, display: 'block', marginBottom: '4px' }}>
-                DUAL VARIABLES (SHADOW PRICES)
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '0.9rem', color: 'rgba(74, 222, 128, 0.9)' }}>
-                {Object.entries(dualVariables).map(([y, val]) => (
-                  <span key={y} style={{ background: 'rgba(74,222,128,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
-                    {y} = <FractionValue value={val} />
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {variables && (
+      {/* ── Main Step Display ── */}
+      {currentStep && (
+        <div style={{ width: '100%', marginTop: '6px' }}>
+          {/* Step 1: Canonical Given */}
+          {currentStep.type === 'CANONICAL_GIVEN' && (
             <div
               style={{
-                gridColumn: '1 / -1',
-                borderTop: '1px solid rgba(74,222,128,0.28)',
-                paddingTop: '12px',
-                textAlign: 'center',
-                fontSize: '1.05rem',
-                lineHeight: 1.8,
-                color: 'rgba(255,255,255,0.92)',
+                padding: '10px 4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                fontFamily: 'var(--font-retro)',
+                color: 'var(--text-main)',
               }}
             >
-              <span>Solution Vector: </span>
-              <span style={{ fontStyle: 'italic' }}>(</span>
-              {Object.keys(variables).map((name, index) => (
-                <React.Fragment key={name}>
-                  <span style={{ fontStyle: 'italic', color: '#4ade80' }}>{displayVariable(name)}</span>
-                  {index < Object.keys(variables).length - 1 ? ', ' : ''}
-                </React.Fragment>
-              ))}
-              <span style={{ fontStyle: 'italic' }}>) = (</span>
-              {Object.values(variables).map((value, index) => (
-                <React.Fragment key={index}>
-                  <FractionValue value={value} />
-                  {index < Object.keys(variables).length - 1 ? ', ' : ''}
-                </React.Fragment>
-              ))}
-              <span style={{ fontStyle: 'italic' }}>)</span>
+              <div style={{ fontSize: '1rem', fontWeight: 800, letterSpacing: '0.12em' }}>
+                {currentStep.isMax ? 'MAX' : 'MIN'} Z ={' '}
+                {currentStep.objective.map((coeff, idx) => (
+                  <React.Fragment key={idx}>
+                    {idx > 0 && Number(coeff) >= 0 ? ' + ' : ''}
+                    {idx > 0 && Number(coeff) < 0 ? ' - ' : ''}
+                    {idx === 0 && Number(coeff) < 0 ? '-' : ''}
+                    {Math.abs(Number(coeff)) === 1 ? '' : <FractionValue value={Math.abs(Number(coeff))} />}
+                    X<sub>{idx + 1}</sub>
+                  </React.Fragment>
+                ))}
+              </div>
+
+              <div style={{ fontSize: '0.88rem', fontWeight: 700, letterSpacing: '0.1em' }}>
+                SUBJECT TO:
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'stretch', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', width: '18px', flexShrink: 0 }}>
+                  <svg viewBox="0 0 20 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', minHeight: '80px' }}>
+                    <path d="M 18,2 C 10,2 8,24 8,44 C 8,48 4,50 1,50 C 4,50 8,52 8,56 C 8,76 10,98 18,98" fill="none" stroke="var(--table-border)" strokeWidth="2.5" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.92rem' }}>
+                  {currentStep.constraints.map((c, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '22px', fontWeight: 700 }}>{i + 1}.</span>
+                      {c.coefficients.map((coeff, j) => (
+                        <span key={j}>
+                          {j > 0 && Number(coeff) >= 0 ? '+ ' : ''}
+                          {j > 0 && Number(coeff) < 0 ? '- ' : ''}
+                          {j === 0 && Number(coeff) < 0 ? '-' : ''}
+                          {Math.abs(Number(coeff)) === 1 ? '' : <FractionValue value={Math.abs(Number(coeff))} />}
+                          X<sub>{j + 1}</sub>
+                          {j < c.coefficients.length - 1 ? ' ' : ''}
+                        </span>
+                      ))}
+                      <span>{c.relation === '<=' ? '≤' : c.relation === '>=' ? '≥' : '='}</span>
+                      <FractionValue value={c.rhs} />
+                    </div>
+                  ))}
+                  <div style={{ fontSize: '0.88rem', color: 'var(--text-main)', letterSpacing: '0.05em', marginTop: '4px' }}>
+                    {Array.from({ length: currentStep.numVars }, (_, idx) => `X${toSubscriptDigits(idx + 1)}`).join(', ')} ≥ 0{' '}
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>(STRUCTURAL: NON-NEGATIVITY)</span>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
-        </div>
-      )}
 
-      {/* ── Step-by-Step Interactive Educational Breakdown (emathhelp.net style) ── */}
-      {steps.length > 0 && currentStep && (
-        <div style={{ marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {/* ── Step Navigation Bar ── */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '10px',
-              background: '#0d2818',
-              border: '1px solid rgba(74, 222, 128, 0.4)',
-              borderRadius: '8px',
-              padding: '10px 14px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => setActiveStep(0)}
-                disabled={safeStep === 0}
-                className="counter-btn"
-                style={{ width: 'auto', padding: '0 8px', fontSize: '0.75rem', opacity: safeStep === 0 ? 0.3 : 1 }}
-                title="First Step"
-              >
-                ⏮ FIRST
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveStep(Math.max(0, safeStep - 1))}
-                disabled={safeStep === 0}
-                className="counter-btn"
-                style={{ width: 'auto', padding: '0 10px', opacity: safeStep === 0 ? 0.3 : 1 }}
-                title="Previous Step"
-              >
-                &larr; PREV
-              </button>
+          {/* Step 2: Convert from Primal to Dual */}
+          {currentStep.type === 'CONVERT_PRIMAL_TO_DUAL' && (
+            <div
+              style={{
+                padding: '10px 4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                fontFamily: 'var(--font-retro)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                {/* Primal Box */}
+                <div style={{ padding: '14px 16px', border: '1.5px solid var(--table-border)', borderRadius: '6px', background: 'var(--surface-subtle)' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '8px', color: 'var(--text-dim)' }}>
+                    PRIMAL PROBLEM (CANONICAL)
+                  </div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: '6px' }}>
+                    {currentStep.isMax ? 'MAX' : 'MIN'} Z ={' '}
+                    {currentStep.primalObjective.map((coeff, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 && Number(coeff) >= 0 ? ' + ' : ''}
+                        {idx > 0 && Number(coeff) < 0 ? ' - ' : ''}
+                        {idx === 0 && Number(coeff) < 0 ? '-' : ''}
+                        {Math.abs(Number(coeff)) === 1 ? '' : <FractionValue value={Math.abs(Number(coeff))} />}
+                        X<sub>{idx + 1}</sub>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '6px' }}>SUBJECT TO:</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.88rem' }}>
+                    {currentStep.primalConstraints.map((c, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ width: '20px' }}>{i + 1}.</span>
+                        {c.coefficients.map((coeff, j) => (
+                          <span key={j}>
+                            {j > 0 && Number(coeff) >= 0 ? '+ ' : ''}
+                            {j > 0 && Number(coeff) < 0 ? '- ' : ''}
+                            {j === 0 && Number(coeff) < 0 ? '-' : ''}
+                            {Math.abs(Number(coeff)) === 1 ? '' : <FractionValue value={Math.abs(Number(coeff))} />}
+                            X<sub>{j + 1}</sub>{' '}
+                          </span>
+                        ))}
+                        <span>{c.relation === '<=' ? '≤' : c.relation === '>=' ? '≥' : '='}</span>
+                        <FractionValue value={c.rhs} />
+                      </div>
+                    ))}
+                    <div style={{ fontSize: '0.8rem', marginTop: '2px', opacity: 0.85 }}>
+                      {Array.from({ length: currentStep.primalNumVars }, (_, idx) => `X${toSubscriptDigits(idx + 1)}`).join(', ')} ≥ 0
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dual Box */}
+                <div style={{ padding: '14px 16px', border: '2px solid var(--table-border)', borderRadius: '6px', background: 'var(--surface-elevated)', boxShadow: 'var(--glow-shadow)' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '8px', color: 'var(--text-main)' }}>
+                    DUAL PROBLEM (FORMULATED)
+                  </div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: '6px' }}>
+                    {currentStep.dualIsMax ? 'MAX' : 'MIN'} W ={' '}
+                    {currentStep.dualObjective.map((coeff, idx) => {
+                      const frac = toFraction(coeff);
+                      const isNeg = frac.isNegative();
+                      const absFrac = frac.abs();
+                      const isOne = absFrac.toString() === '1';
+                      return (
+                        <React.Fragment key={idx}>
+                          {idx > 0 && !isNeg ? ' + ' : ''}
+                          {isNeg ? (idx > 0 ? ' - ' : '-') : ''}
+                          {!isOne && <FractionValue value={absFrac.toDisplayString()} />}
+                          Y<sub>{idx + 1}</sub>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '6px' }}>SUBJECT TO:</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.88rem' }}>
+                    {currentStep.dualConstraints.map((c, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ width: '20px' }}>{i + 1}.</span>
+                        {c.coefficients.map((coeff, j) => {
+                          const frac = toFraction(coeff);
+                          const isNeg = frac.isNegative();
+                          const absFrac = frac.abs();
+                          const isOne = absFrac.toString() === '1';
+                          return (
+                            <span key={j}>
+                              {j > 0 && !isNeg ? '+ ' : ''}
+                              {isNeg ? (j > 0 ? '- ' : '-') : ''}
+                              {!isOne && <FractionValue value={absFrac.toDisplayString()} />}
+                              Y<sub>{j + 1}</sub>{' '}
+                            </span>
+                          );
+                        })}
+                        <span>{c.relation === '<=' ? '≤' : c.relation === '>=' ? '≥' : '='}</span>
+                        <FractionValue value={c.rhs} />
+                      </div>
+                    ))}
+                    <div style={{ fontSize: '0.8rem', marginTop: '2px', opacity: 0.85 }}>
+                      {Array.from({ length: currentStep.dualNumVars }, (_, idx) => `Y${toSubscriptDigits(idx + 1)}`).join(', ')} ≥ 0
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
+          )}
 
-            <div style={{ textAlign: 'center' }}>
-              <span style={{ fontSize: '0.92rem', fontWeight: 700, letterSpacing: '0.08em', color: '#4ade80' }}>
-                STEP {safeStep + 1} OF {steps.length}
-              </span>
-              <span style={{ display: 'block', fontSize: '0.78rem', color: 'rgba(255,255,255,0.7)', marginTop: '2px' }}>
-                {currentStep.title || `Iteration ${safeStep}`}
-              </span>
+          {/* Augmented System */}
+          {currentStep.type === 'AUGMENTED_SYSTEM' && (
+            <div
+              style={{
+                padding: '10px 4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                fontFamily: 'var(--font-retro)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <div style={{ fontSize: '1rem', fontWeight: 800, letterSpacing: '0.12em' }}>
+                {currentStep.objVarName || (currentStep.isMax ? 'MAX Z' : 'MIN Z')}{' '}
+                {currentStep.objTerms.map((t, idx) => {
+                  const isArtificial = t.coeff === 'M' || t.coeff === '-M' || String(t.coeff).endsWith('M');
+                  if (isArtificial) {
+                    let artStr;
+                    if (t.coeff === 'M' || t.coeff === '+M') artStr = `+ M${displayVariable(t.varName)}`;
+                    else if (t.coeff === '-M') artStr = `- M${displayVariable(t.varName)}`;
+                    else if (String(t.coeff).startsWith('-')) artStr = `- ${String(t.coeff).slice(1)}${displayVariable(t.varName)}`;
+                    else artStr = `+ ${t.coeff}${displayVariable(t.varName)}`;
+                    return (
+                      <React.Fragment key={idx}>
+                        {artStr}{' '}
+                      </React.Fragment>
+                    );
+                  }
+
+                  const frac = toFraction(t.coeff);
+                  const sign = frac.isNegative() ? '-' : '+';
+                  const absFrac = frac.abs();
+                  const isOne = absFrac.toString() === '1';
+
+                  return (
+                    <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', margin: '0 3px' }}>
+                      <span>{sign}</span>
+                      {!isOne && <FractionValue value={absFrac.toDisplayString()} />}
+                      <span>{displayVariable(t.varName)}</span>
+                    </span>
+                  );
+                })}
+                = 0
+              </div>
+
+              <div style={{ fontSize: '0.88rem', fontWeight: 700, letterSpacing: '0.1em' }}>
+                SUBJECT TO:
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'stretch', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', width: '18px', flexShrink: 0 }}>
+                  <svg viewBox="0 0 20 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', minHeight: '80px' }}>
+                    <path d="M 18,2 C 10,2 8,24 8,44 C 8,48 4,50 1,50 C 4,50 8,52 8,56 C 8,76 10,98 18,98" fill="none" stroke="var(--table-border)" strokeWidth="2.5" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.92rem' }}>
+                  {currentStep.augmentedEquations.map((eq, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '22px', fontWeight: 700 }}>{i + 1}.</span>
+                      {eq.terms.map((t, j) => (
+                        <span key={j}>
+                          {j > 0 && Number(t.coeff) >= 0 ? '+ ' : ''}
+                          {j > 0 && Number(t.coeff) < 0 ? '- ' : ''}
+                          {j === 0 && Number(t.coeff) < 0 ? '-' : ''}
+                          {Math.abs(Number(t.coeff)) === 1 ? '' : <FractionValue value={Math.abs(Number(t.coeff))} />}
+                          {displayVariable(t.varName)}{' '}
+                        </span>
+                      ))}
+                      <span>=</span>
+                      <FractionValue value={eq.rhs} />
+                    </div>
+                  ))}
+                  <div style={{ fontSize: '0.88rem', color: 'var(--text-main)', letterSpacing: '0.05em', marginTop: '4px' }}>
+                    {currentStep.allVarNames.map(displayVariable).join(', ')} ≥ 0{' '}
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>(STRUCTURAL: NON-NEGATIVITY)</span>
+                  </div>
+                </div>
+              </div>
             </div>
+          )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => setActiveStep(Math.min(steps.length - 1, safeStep + 1))}
-                disabled={safeStep === steps.length - 1}
-                className="counter-btn"
-                style={{ width: 'auto', padding: '0 10px', opacity: safeStep === steps.length - 1 ? 0.3 : 1 }}
-                title="Next Step"
-              >
-                NEXT &rarr;
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveStep(steps.length - 1)}
-                disabled={safeStep === steps.length - 1}
-                className="counter-btn"
-                style={{ width: 'auto', padding: '0 8px', fontSize: '0.75rem', opacity: safeStep === steps.length - 1 ? 0.3 : 1 }}
-                title="Final Step"
-              >
-                FINAL ⏭
-              </button>
-            </div>
-          </div>
-
-          {/* ── Step Description Banner ── */}
-          <div
-            style={{
-              background: 'rgba(20, 83, 45, 0.2)',
-              border: '1px solid rgba(74, 222, 128, 0.3)',
-              borderRadius: '8px',
-              padding: '12px 16px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#4ade80', letterSpacing: '0.05em' }}>
-                {currentStep.title}
-              </span>
-              {currentStep.feasibility && (
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    background: currentStep.feasibility.includes('Infeasible') ? 'rgba(248, 113, 113, 0.2)' : 'rgba(74, 222, 128, 0.2)',
-                    border: `1px solid ${currentStep.feasibility.includes('Infeasible') ? '#f87171' : '#4ade80'}`,
-                    color: currentStep.feasibility.includes('Infeasible') ? '#f87171' : '#4ade80',
-                  }}
-                >
-                  Status: {currentStep.feasibility}
-                </span>
-              )}
-            </div>
-            <p style={{ margin: 0, fontSize: '0.86rem', color: 'rgba(255,255,255,0.88)', lineHeight: 1.5 }}>
-              {currentStep.description}
-            </p>
-          </div>
-
-          {/* ── Full Simplex Tableau with Pivot Highlighting ── */}
-          {currentStep.tableau && (
-            <div style={{ border: '1px solid rgba(74, 222, 128, 0.35)', borderRadius: '8px', overflow: 'hidden' }}>
+          {/* Step 8 (Cutting Plane): Create a Cut from the First Decision Row with Largest Fractional RHS */}
+          {currentStep.type === 'CREATE_GOMORY_CUT' && (
+            <div
+              style={{
+                width: '100%',
+                padding: '12px 4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                fontFamily: 'var(--font-retro), monospace',
+                color: 'var(--text-main)',
+              }}
+            >
+              {/* Source Row Banner */}
               <div
                 style={{
-                  background: '#143521',
-                  padding: '8px 12px',
-                  borderBottom: '1px solid rgba(74, 222, 128, 0.4)',
+                  padding: '12px 16px',
+                  background: 'var(--surface-elevated)',
+                  border: '2px solid var(--table-border)',
+                  borderRadius: '6px',
                   display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.1em', color: 'var(--text-dim)' }}>
+                  SOURCE DECISION ROW ({displayVariable(currentStep.targetVar)}):
+                </div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: '0.08em' }}>
+                  {formatEmbeddedFractions(currentStep.sourceEquationStr, formatConfig)}
+                </div>
+                <div style={{ fontSize: '0.88rem', color: 'var(--text-dim)' }}>
+                  Selected Variable: <strong>{displayVariable(currentStep.targetVar)}</strong> | RHS = <FractionValue value={currentStep.rhsValue} /> = {currentStep.floorRhs} + <FractionValue value={currentStep.fractionalRhs} /> (Fractional Part f₀ = <FractionValue value={currentStep.fractionalRhs} />)
+                </div>
+              </div>
+
+              {/* Coefficient Decomposition Table */}
+              {currentStep.decomposition && currentStep.decomposition.length > 0 && (
+                <div style={{ width: '100%', overflowX: 'auto' }}>
+                  <table
+                    className="solver-table-full tabular-nums"
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      border: '2px solid var(--table-border)',
+                      background: 'var(--table-bg)',
+                      textAlign: 'center',
+                      fontSize: '0.92rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <thead>
+                      <tr style={{ background: 'var(--table-th-bg)', borderBottom: '2px solid var(--neon)' }}>
+                        <th style={{ padding: '12px 16px', border: '2px solid var(--neon)' }}>VARIABLE</th>
+                        <th style={{ padding: '12px 16px', border: '2px solid var(--neon)' }}>COEFFICIENT (a<sub>ij</sub>)</th>
+                        <th style={{ padding: '12px 16px', border: '2px solid var(--neon)' }}>INTEGER PART ⌊a<sub>ij</sub>⌋</th>
+                        <th style={{ padding: '12px 16px', border: '2px solid var(--neon)' }}>FRACTIONAL PART (f<sub>j</sub>)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentStep.decomposition.map((row, rIdx) => (
+                        <tr
+                          key={rIdx}
+                          style={{
+                            background: row.isRhs ? 'var(--neon-faint)' : 'transparent',
+                            fontWeight: row.isRhs ? 800 : 700,
+                          }}
+                        >
+                          <td style={{ padding: '10px 14px', border: '2px solid var(--neon)' }}>
+                            {row.isRhs ? 'RHS' : displayVariable(row.varName)}
+                          </td>
+                          <td style={{ padding: '10px 14px', border: '2px solid var(--neon)' }}>
+                            <FractionValue value={row.coeff} />
+                          </td>
+                          <td style={{ padding: '10px 14px', border: '2px solid var(--neon)' }}>
+                            {row.floor}
+                          </td>
+                          <td style={{ padding: '10px 14px', border: '2px solid var(--neon)', color: row.frac !== '0' ? 'var(--text-dim)' : 'var(--neon)' }}>
+                            <FractionValue value={row.frac} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Cut Equation Result Box */}
+              <div
+                style={{
+                  padding: '14px 18px',
+                  background: 'var(--bg-panel)',
+                  border: '2px solid var(--neon)',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  flexDirection: 'column',
                   gap: '8px',
                 }}
               >
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.08em', color: '#4ade80' }}>
-                  SIMPLEX TABLEAU
-                </span>
-                {pivot && (
-                  <span style={{ fontSize: '0.78rem', color: '#fef08a' }}>
-                    Entering: <strong>{pivot.enteringVar}</strong> | Leaving: <strong>{pivot.leavingVar}</strong> | Pivot Element: <strong>{pivot.value}</strong>
-                  </span>
-                )}
+                <div style={{ fontSize: '0.85rem', fontWeight: 800, letterSpacing: '0.1em', color: 'var(--text-dim)' }}>
+                  DERIVED GOMORY FRACTIONAL CUT:
+                </div>
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--neon)', textShadow: '0 0 8px var(--neon-dim)' }}>
+                  {formatEmbeddedFractions(currentStep.cutInequalityStr, formatConfig)}
+                </div>
+                <div style={{ fontSize: '0.9rem', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  WITH CUT SLACK VARIABLE ({displayVariable(currentStep.cutSlackName || 'Sc₁')}):
+                </div>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--neon)' }}>
+                  {formatEmbeddedFractions(currentStep.augmentedCutStr, formatConfig)}
+                </div>
               </div>
+            </div>
+          )}
 
-              <div style={{ overflowX: 'auto', background: '#0a1f12' }}>
-                {(() => {
-                  const isRowRatioTest = currentStep.ratios?.some((r) => r?.row !== undefined);
-                  const isColRatioTest = currentStep.ratios?.some((r) => r?.col !== undefined);
+          {/* Step 8 (Branch and Bound): Check for Fractional RHS and Branch Out Its Floor and Ceiling */}
+          {currentStep.type === 'BRANCH_FLOOR_CEILING' && (
+            <div
+              style={{
+                width: '100%',
+                padding: '12px 0',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div style={{ width: '100%', overflowX: 'auto' }}>
+                <table
+                  className="solver-table-full tabular-nums"
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    border: '2px solid var(--table-border)',
+                    background: 'var(--table-bg)',
+                    fontFamily: 'var(--font-retro), monospace',
+                    color: 'var(--text-main)',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textAlign: 'center',
+                  }}
+                >
+                  <thead>
+                    <tr style={{ background: 'var(--table-th-bg)' }}>
+                      <th style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', width: '16%' }}>
+                        VAR
+                      </th>
+                      <th style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', width: '18%' }}>
+                        RHS
+                      </th>
+                      <th style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', width: '16%' }}>
+                        ⌊VAR⌋
+                      </th>
+                      <th style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', width: '16%' }}>
+                        ⌈VAR⌉
+                      </th>
+                      <th style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', width: '34%' }}>
+                        BRANCH PARTITION
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(
+                      (currentStep.fractionalVariables && currentStep.fractionalVariables.length > 0)
+                        ? currentStep.fractionalVariables
+                        : (currentStep.decisionVariableChecks || [])
+                    ).map((item, idx) => (
+                      <tr key={idx}>
+                        <td style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)' }}>
+                          {displayVariable(item.varName)}
+                        </td>
+                        <td style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', fontSize: '0.96rem' }}>
+                          <FractionValue value={item.value} />
+                        </td>
+                        <td style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)' }}>
+                          {item.isInteger ? item.numericValue : item.floor}
+                        </td>
+                        <td style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)' }}>
+                          {item.isInteger ? item.numericValue : item.ceiling}
+                        </td>
+                        <td style={{ padding: '12px 16px', border: '1.5px solid var(--table-border)', letterSpacing: '0.06em' }}>
+                          {item.isInteger
+                            ? 'INTEGER (NO BRANCH)'
+                            : `${displayVariable(item.varName)} ≤ ${item.floor}  ∨  ${displayVariable(item.varName)} ≥ ${item.ceiling}`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-                  return (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '0.85rem' }}>
-                      <thead>
-                        <tr style={{ background: '#102d1b', borderBottom: '1.5px solid #4ade80' }}>
-                          <th style={{ padding: '10px 12px', borderRight: '1px solid rgba(74, 222, 128, 0.3)', color: '#4ade80' }}>
-                            Basis
+          {/* Step 9: Check the Integer Feasibility of Each Branch Formed */}
+          {currentStep.type === 'CHECK_BRANCH_FEASIBILITY' && (
+            <div
+              style={{
+                width: '100%',
+                padding: '12px 0',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div style={{ width: '100%', overflowX: 'auto' }}>
+                <table
+                  className="solver-table-full tabular-nums"
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    border: '2px solid var(--table-border)',
+                    background: 'var(--table-bg)',
+                    fontFamily: 'var(--font-retro), monospace',
+                    color: 'var(--text-main)',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textAlign: 'center',
+                  }}
+                >
+                  <thead>
+                    <tr style={{ background: 'var(--table-th-bg)' }}>
+                      {currentStep.branchCheckTable?.headers?.map((header, hIdx) => {
+                        const hUpper = String(header).toUpperCase();
+                        const displayHeader =
+                          hUpper === 'F'
+                            ? 'FEASIBILITY'
+                            : hUpper === 'O'
+                            ? 'OPTIMALITY'
+                            : displayVariable(header);
+                        return (
+                          <th
+                            key={hIdx}
+                            style={{
+                              padding: '12px 16px',
+                              border: '1.5px solid var(--table-border)',
+                              textAlign: 'center',
+                              verticalAlign: 'middle',
+                            }}
+                          >
+                            {displayHeader}
                           </th>
-                          {currentStep.colHeaders?.map((col, idx) => {
-                            const isPivotCol = pivot && pivot.col === idx;
-                            return (
-                              <th
-                                key={idx}
-                                style={{
-                                  padding: '10px 12px',
-                                  borderRight: idx === currentStep.colHeaders.length - 1 ? 'none' : '1px solid rgba(74, 222, 128, 0.2)',
-                                  color: isPivotCol ? '#22c55e' : '#4ade80',
-                                  background: isPivotCol ? 'rgba(74, 222, 128, 0.18)' : 'transparent',
-                                  boxShadow: isPivotCol ? 'inset 0 0 8px rgba(74,222,128,0.25)' : 'none',
-                                }}
-                              >
-                                {col}
-                                {isPivotCol && <span style={{ display: 'block', fontSize: '0.65rem', color: '#86efac' }}>↓ ENTERING</span>}
-                              </th>
-                            );
-                          })}
-                          {isRowRatioTest && (
-                            <th style={{ padding: '10px 12px', color: '#4ade80', borderLeft: '1px solid rgba(74, 222, 128, 0.3)' }}>
-                              Ratio Test (RHS / a<sub>ij</sub>)
-                            </th>
-                          )}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {currentStep.tableau?.map((row, rIdx) => {
-                          const isZRow = rIdx === currentStep.tableau.length - 1;
-                          const isPivotRow = pivot && pivot.row === rIdx;
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentStep.branchCheckTable?.rows?.map((row, rIdx) => {
+                      const isOpt = row.optimality === 'OPTIMAL' || row.o === 'OPTIMAL' || Boolean(row.isOptimal);
+                      const isFeas =
+                        (row.feasibility === 'FEASIBLE' || row.f === 'FEASIBLE' || Boolean(row.isFeasible)) &&
+                        row.feasibility !== 'INFEASIBLE' &&
+                        row.f !== 'INFEASIBLE';
 
-                          return (
-                            <tr
-                              key={rIdx}
-                              style={{
-                                background: isPivotRow
-                                  ? 'rgba(74, 222, 128, 0.12)'
-                                  : isZRow
-                                  ? 'rgba(74, 222, 128, 0.08)'
-                                  : 'transparent',
-                                borderBottom: isZRow ? 'none' : '1px solid rgba(74, 222, 128, 0.15)',
-                                fontWeight: isZRow ? 'bold' : 'normal',
-                              }}
-                            >
-                              {/* Basis Variable */}
-                              <td
-                                style={{
-                                  padding: '9px 12px',
-                                  borderRight: '1px solid rgba(74, 222, 128, 0.3)',
-                                  color: isPivotRow ? '#86efac' : '#4ade80',
-                                  fontWeight: 700,
-                                  background: isPivotRow ? 'rgba(74, 222, 128, 0.2)' : 'transparent',
-                                }}
-                              >
-                                {currentStep.basicVars?.[rIdx] || (isZRow ? (currentStep.title?.includes('Dual') ? 'W' : 'Z') : '')}
-                                {isPivotRow && <span style={{ display: 'block', fontSize: '0.62rem', color: '#fef08a' }}>LEAVING →</span>}
-                              </td>
-
-                              {/* Data Cells */}
-                              {row.map((val, cIdx) => {
-                                const isPivotCell = pivot && pivot.row === rIdx && pivot.col === cIdx;
-                                const isPivotCol = pivot && pivot.col === cIdx;
-
-                                return (
-                                  <td
-                                    key={cIdx}
-                                    style={{
-                                      padding: '9px 12px',
-                                      borderRight: cIdx === row.length - 1 ? 'none' : '1px solid rgba(74, 222, 128, 0.12)',
-                                      color: isPivotCell
-                                        ? '#052e16'
-                                        : isZRow
-                                        ? '#86efac'
-                                        : 'rgba(255, 255, 255, 0.95)',
-                                      background: isPivotCell
-                                        ? '#4ade80'
-                                        : isPivotCol
-                                        ? 'rgba(74, 222, 128, 0.12)'
-                                        : 'transparent',
-                                      fontWeight: isPivotCell ? 800 : isZRow ? 700 : 400,
-                                      boxShadow: isPivotCell ? '0 0 12px rgba(74, 222, 128, 0.8)' : 'none',
-                                    }}
-                                  >
-                                    {isPivotCell ? (
-                                      <span style={{ padding: '2px 4px', borderRadius: '3px' }} title="Pivot Element">
-                                        <FractionValue value={val} />
-                                      </span>
-                                    ) : (
-                                      <FractionValue value={val} />
-                                    )}
-                                  </td>
-                                );
-                              })}
-
-                              {/* Ratio Test Column */}
-                              {isRowRatioTest && (
-                                <td
-                                  style={{
-                                    padding: '9px 12px',
-                                    borderLeft: '1px solid rgba(74, 222, 128, 0.25)',
-                                    color: isPivotRow ? '#fef08a' : 'rgba(74, 222, 128, 0.8)',
-                                    fontWeight: isPivotRow ? 700 : 400,
-                                  }}
-                                >
-                                  {(() => {
-                                    const ratioItem = currentStep.ratios.find((r) => r?.row === rIdx);
-                                    if (!ratioItem) return '—';
-                                    if (ratioItem.value === '—') return '— (≤ 0)';
-                                    return (
-                                      <span>
-                                        <FractionValue value={ratioItem.numerator} /> / <FractionValue value={ratioItem.denominator} /> ={' '}
-                                        <strong><FractionValue value={ratioItem.value} /></strong>
-                                        {ratioItem.isMin && (
-                                          <span
-                                            style={{
-                                              marginLeft: '6px',
-                                              fontSize: '0.7rem',
-                                              background: '#fef08a',
-                                              color: '#052e16',
-                                              padding: '1px 5px',
-                                              borderRadius: '3px',
-                                              fontWeight: 800,
-                                            }}
-                                          >
-                                            MIN
-                                          </span>
-                                        )}
-                                      </span>
-                                    );
-                                  })()}
-                                </td>
-                              )}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                      {isColRatioTest && (
-                        <tfoot>
-                          <tr style={{ background: '#102d1b', borderTop: '1.5px solid #4ade80' }}>
+                      return (
+                        <tr
+                          key={rIdx}
+                          style={{
+                            background: isOpt
+                              ? 'var(--surface-highlight)'
+                              : isFeas
+                              ? 'var(--surface-subtle)'
+                              : 'transparent',
+                            transition: 'background 0.2s',
+                          }}
+                        >
+                          {currentStep.branchCheckTable?.varNames?.map((vName, vIdx) => (
                             <td
+                              key={vIdx}
                               style={{
-                                padding: '9px 12px',
-                                borderRight: '1px solid rgba(74, 222, 128, 0.3)',
-                                color: '#4ade80',
-                                fontSize: '0.78rem',
-                                fontWeight: 700,
-                                textAlign: 'left',
+                                padding: '12px 16px',
+                                border: '1.5px solid var(--table-border)',
+                                fontWeight: isOpt ? 800 : 700,
+                                color: 'var(--text-main)',
                               }}
                             >
-                              Dual Ratio (|Z<sub>j</sub> / a<sub>rj</sub>|)
+                              <FractionValue value={row.values[vName]} />
                             </td>
-                            {currentStep.colHeaders?.map((col, idx) => {
-                              const ratioItem = currentStep.ratios.find((r) => r?.col === idx);
-                              const isPivot = pivot && pivot.col === idx;
-                              return (
-                                <td
-                                  key={idx}
-                                  style={{
-                                    padding: '9px 12px',
-                                    borderRight: idx === currentStep.colHeaders.length - 1 ? 'none' : '1px solid rgba(74, 222, 128, 0.2)',
-                                    color: isPivot ? '#fef08a' : '#86efac',
-                                    background: isPivot ? 'rgba(74, 222, 128, 0.2)' : 'transparent',
-                                    fontSize: '0.8rem',
-                                    fontWeight: isPivot ? 700 : 400,
-                                  }}
-                                >
-                                  {ratioItem ? (
-                                    <span>
-                                      <FractionValue value={ratioItem.value} />
-                                      {(ratioItem.isMin || isPivot) && (
-                                        <span
-                                          style={{
-                                            marginLeft: '5px',
-                                            fontSize: '0.65rem',
-                                            background: '#fef08a',
-                                            color: '#052e16',
-                                            padding: '1px 4px',
-                                            borderRadius: '3px',
-                                            fontWeight: 800,
-                                          }}
-                                        >
-                                          MIN
-                                        </span>
-                                      )}
-                                    </span>
-                                  ) : (
-                                    '—'
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        </tfoot>
-                      )}
-                    </table>
-                  );
-                })()}
+                          ))}
+                          <td
+                            style={{
+                              padding: '12px 16px',
+                              border: '1.5px solid var(--table-border)',
+                              fontWeight: isOpt ? 800 : 700,
+                              color: 'var(--text-main)',
+                            }}
+                          >
+                            <FractionValue value={row.z} />
+                          </td>
+                          <td
+                            style={{
+                              padding: '12px 16px',
+                              border: '1.5px solid var(--table-border)',
+                              fontWeight: isOpt ? 800 : 700,
+                              color: isFeas ? 'var(--text-main)' : 'var(--error-text)',
+                            }}
+                          >
+                            {isFeas ? 'FEASIBLE' : 'INFEASIBLE'}
+                          </td>
+                          <td
+                            style={{
+                              padding: '12px 16px',
+                              border: '1.5px solid var(--table-border)',
+                              fontWeight: isOpt ? 800 : 700,
+                              color: isOpt ? 'var(--text-main)' : 'var(--text-dim)',
+                            }}
+                          >
+                            {isOpt ? 'OPTIMAL' : isFeas ? 'SUBOPTIMAL' : 'NON OPTIMAL'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
-          {/* ── Row Operations Panel ── */}
-          {currentStep.rowOperations && currentStep.rowOperations.length > 0 && (
-            <div
-              style={{
-                background: '#092113',
-                border: '1px solid rgba(74, 222, 128, 0.35)',
-                borderRadius: '8px',
-                padding: '12px 16px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  color: '#4ade80',
-                  letterSpacing: '0.08em',
-                  display: 'block',
-                  marginBottom: '8px',
-                }}
-              >
-                ELEMENTARY ROW OPERATIONS PERFORMED
-              </span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {currentStep.rowOperations.map((op, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      fontFamily: 'monospace',
-                      fontSize: '0.88rem',
-                      color: '#86efac',
-                      background: 'rgba(74, 222, 128, 0.08)',
-                      padding: '4px 10px',
-                      borderRadius: '4px',
-                      borderLeft: '3px solid #4ade80',
-                    }}
-                  >
-                    {op}
+          {/* Tableau Steps (Intermediate Iterations or Terminal Infeasible/Unbounded Tableau) */}
+          {currentStep.tableau && (!isLastStep || !isOptimalStep) && currentStep.type !== 'OPTIMAL_EXTRACTION' && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap', width: '100%' }}>
+              <div style={{ flex: '1 1 540px', minWidth: '320px', overflowX: 'auto' }}>
+                <SimplexTableau
+                  iterationIndex={currentStep.iterationIndex ?? safeStep}
+                  basicVars={currentStep.basicVars || []}
+                  colHeaders={currentStep.colHeaders || []}
+                  tableau={currentStep.tableau}
+                  ratios={currentStep.ratios}
+                  pivot={currentStep.pivot}
+                  objectiveName={currentStep.objectiveName || 'Z'}
+                  colRatioLabel={currentStep.colRatioLabel || (currentStep.isNMR || currentStep.type === 'NMR_PIVOT_SELECTION' ? ['NMR', '—'] : ['DUAL', '—'])}
+                />
+              </div>
+
+              {/* Side Elementary Row Operations Box (shown whenever ERO performed) */}
+              {currentStep.rowOperations && currentStep.rowOperations.length > 0 && (
+                <div
+                  style={{
+                    flex: '0 0 auto',
+                    minWidth: '220px',
+                    maxWidth: '340px',
+                    padding: '14px 16px',
+                    background: 'var(--bg-panel)',
+                    border: '2px solid var(--neon)',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--neon)', letterSpacing: '0.1em' }}>
+                    ELEMENTARY ROW OPERATIONS:
                   </div>
-                ))}
-              </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontFamily: 'monospace', fontSize: '0.88rem', color: 'var(--text-dim)' }}>
+                    {currentStep.rowOperations.map((op, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          padding: '6px 10px',
+                          background: 'var(--header-bg)',
+                          borderLeft: '3px solid var(--neon)',
+                          borderRadius: '3px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '4px',
+                        }}
+                      >
+                        <RowOpEquation op={op} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* ── Educational Explanation Card ── */}
-          {currentStep.explanation && (
-            <div
-              style={{
-                background: 'rgba(10, 31, 18, 0.6)',
-                border: '1px solid rgba(74, 222, 128, 0.3)',
-                borderRadius: '8px',
-                padding: '12px 16px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  color: '#4ade80',
-                  letterSpacing: '0.08em',
-                  display: 'block',
-                  marginBottom: '6px',
-                }}
-              >
-                EDUCATIONAL ANALYSIS / EXPLANATION
-              </span>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.85rem',
-                  lineHeight: 1.65,
-                  color: 'rgba(255, 255, 255, 0.88)',
-                }}
-              >
-                {currentStep.explanation}
-              </p>
-            </div>
+          {/* Last Step: Summary of Optimal Values Only (no simplex table) */}
+          {isOptimalStep && (
+            <OptimalSummaryCard
+              optimalZ={optimalZ}
+              vectorNames={vectorNames}
+              vectorValues={vectorValues}
+              variables={variables}
+              slacks={slacks}
+              dualVariables={results.dualVariables}
+              continuousZ={results?.continuousZ || currentStep?.continuousZ}
+              winningBranch={results?.winningBranch || currentStep?.winningBranch}
+              onExportJSON={handleExportJSON}
+              onExportCSV={handleExportCSV}
+              csvLabel="EXPORT TABLEAU (CSV) ⤓"
+              statusVariant={results.truncated ? 'warning' : 'optimal'}
+            />
           )}
         </div>
       )}
+
+      {/* ── Step Description & Solution Status ── */}
+      <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {currentStep?.description && (
+          <div
+            style={{
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              color: 'var(--text-main)',
+              fontFamily: 'var(--font-retro)',
+              textTransform: 'uppercase',
+            }}
+          >
+            {currentStep.description}
+          </div>
+        )}
+
+        {(currentStep?.hasSimplexTable || currentStep?.tableau || isLastStep) && (
+          <div
+            style={{
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              color: currentStep?.statusText?.includes('INFEASIBLE') || currentStep?.statusText?.includes('UNBOUNDED')
+                ? 'var(--error-text)'
+                : 'var(--text-main)',
+              fontFamily: 'var(--font-retro)',
+              textTransform: 'uppercase',
+            }}
+          >
+            {currentStep?.statusText || (status?.includes('Optimal')
+              ? 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS OPTIMAL'
+              : 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL')}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

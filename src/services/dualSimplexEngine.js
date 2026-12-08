@@ -1,14 +1,11 @@
 /**
  * Dual Simplex Engine for Linear Programming
  * Generates complete educational step-by-step tableaus, dual ratio tests,
- * row operations, and explanations.
+ * row operations, and explanations (emathhelp.net style).
  */
 
 import { Fraction, toFraction, formatRowOp } from './fractionUtils.js';
 
-/* ============================================================
-   Dual Simplex Algorithm Solver
-   ============================================================ */
 export function solveDualSimplex({ isMax = false, objective = [], constraints = [] }) {
   const steps = [];
   const numVars = objective.length;
@@ -18,9 +15,6 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     return { error: 'Please provide valid objective and constraints.' };
   }
 
-  /* ------------------------------------------------------------
-     1. Parsing & Standardization to <= Inequalities
-     ------------------------------------------------------------ */
   const c = objective.map((val) => toFraction(val));
   const A = constraints.map((row) =>
     Array.from({ length: numVars }, (_, j) => toFraction(row.coefficients?.[j] ?? 0))
@@ -28,7 +22,8 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
   const b = constraints.map((row) => toFraction(row.rhs ?? 0));
   const rels = constraints.map((row) => row.relation || '<=');
 
-  // Convert constraints to standard <= form for dual simplex: if >=, multiply row by -1
+  // Convert constraints to standard <= form for dual simplex
+  // If >=, multiply row by -1
   for (let i = 0; i < numConstraints; i++) {
     if (rels[i] === '>=') {
       b[i] = b[i].neg();
@@ -48,9 +43,6 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     'RHS',
   ];
 
-  /* ------------------------------------------------------------
-     2. Initial Tableau Setup
-     ------------------------------------------------------------ */
   let tableau = [];
   const basicVars = [];
 
@@ -77,6 +69,33 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
   const formatTableauValues = (tab) =>
     tab.map((r) => r.map((cell) => cell.toDisplayString()));
 
+  // Check Dual Feasibility condition at Iteration 0
+  const isDualFeasible = !tableau[numConstraints].slice(0, totalCols - 1).some((val) => val.isNegative());
+  if (!isDualFeasible) {
+    return {
+      status: 'Dual Infeasible',
+      error: 'The initial tableau violates dual feasibility (negative coefficients exist in the objective row). The Dual Simplex method requires an initial dual-feasible basis (all z_j - c_j ≥ 0). Please solve using the Big-M Simplex or Duality solver.',
+      message: 'Initial tableau is dual infeasible.',
+      feasibility: 'Dual Infeasible',
+      steps: [
+        {
+          stepIndex: 0,
+          title: 'Tableau 0: Initial Dual Infeasible State',
+          description: 'Initial tableau constructed with slack variables. Objective row contains negative coefficients, violating the dual feasibility prerequisite.',
+          explanation: 'Dual simplex pivots require dual feasibility (non-negative objective row entries). Use Big M or Duality method to solve this model.',
+          tableau: formatTableauValues(tableau),
+          basicVars: [...basicVars, 'Z'],
+          colHeaders,
+          pivot: null,
+          ratios: null,
+          rowOperations: null,
+          feasibility: 'Dual Infeasible',
+          isOptimal: false,
+        },
+      ],
+    };
+  }
+
   steps.push({
     stepIndex: 0,
     title: 'Tableau 0: Initial Dual Simplex Form',
@@ -94,9 +113,6 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     isOptimal: false,
   });
 
-  /* ------------------------------------------------------------
-     3. Dual Simplex Iterations
-     ------------------------------------------------------------ */
   const MAX_ITERATIONS = 40;
   let iteration = 0;
 
@@ -117,7 +133,7 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
       }
     }
 
-    // If no negative RHS, primal feasibility reached (optimal)
+    // If no negative RHS, primal feasibility reached! Current solution is optimal.
     if (pivotRow === -1) {
       steps[steps.length - 1].isOptimal = true;
       steps[steps.length - 1].explanation += ' All RHS values are non-negative (≥ 0). Primal feasibility and dual optimality have both been satisfied!';
@@ -154,12 +170,12 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
       }
     }
 
-    // If no a_rj < 0, the problem has no feasible solution
+    // If no a_rj < 0, the problem has no feasible solution!
     if (pivotCol === -1) {
       const infeasibleStep = {
         stepIndex: steps.length,
         title: `Iteration ${iteration}: Infeasible Condition`,
-        description: `Leaving variable is ${leavingVarName} with negative RHS (${mostNegativeRhs.toDisplayString()}), but all row entries a_${pivotRow + 1},j are non-negative (≥ 0).`,
+        description: `Leaving variable is ${leavingVarName} with negative RHS (${mostNegativeRhs.toDisplayString()}), but all row entries a₍${pivotRow + 1},j₎ are non-negative (≥ 0).`,
         explanation: `Since there are no negative coefficients in row ${pivotRow + 1} to eliminate the negative RHS, no feasible solution exists for this linear program.`,
         tableau: formatTableauValues(tableau),
         basicVars: [...basicVars, 'Z'],
@@ -205,20 +221,20 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     const pivotRowLabel = `R${pivotRow + 1}`;
 
     if (pivotVal.toString() !== '1') {
-      rowOps.push(`${pivotRowLabel} = ${new Fraction(1, 1).div(pivotVal).toDisplayString()} · ${pivotRowLabel}`);
+      rowOps.push(`${new Fraction(1, 1).div(pivotVal).toDisplayString()} ${pivotRowLabel} = ${pivotRowLabel}`);
     } else {
-      rowOps.push(`${pivotRowLabel} is normalized (pivot = 1)`);
+      rowOps.push(`${pivotRowLabel} = ${pivotRowLabel}`);
     }
 
     for (let i = 0; i < numConstraints; i++) {
       if (i !== pivotRow) {
         const factor = tableau[i][pivotCol];
-        const op = formatRowOp(`R${i + 1}`, factor, pivotRowLabel);
+        const op = formatRowOp(`R${i + 1}`, factor, pivotRowLabel, false, pivotVal);
         if (op) rowOps.push(op);
       }
     }
     const zFactor = tableau[numConstraints][pivotCol];
-    const zOp = formatRowOp('RZ', zFactor, pivotRowLabel);
+    const zOp = formatRowOp('RZ', zFactor, pivotRowLabel, false, pivotVal);
     if (zOp) rowOps.push(zOp);
 
     // Apply Gauss-Jordan elimination
@@ -264,9 +280,18 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     });
   }
 
-  /* ------------------------------------------------------------
-     4. Solution Extraction
-     ------------------------------------------------------------ */
+  // Check if iteration limit was reached without reaching optimality
+  const lastStep = steps[steps.length - 1];
+  if (!lastStep?.isOptimal) {
+    return {
+      status: 'Iteration Limit Exceeded',
+      error: `Dual-simplex exceeded maximum iterations (${MAX_ITERATIONS}) without achieving primal feasibility. Model may be cycling or inconsistent.`,
+      message: 'Maximum iterations reached without satisfying dual-simplex feasibility.',
+      feasibility: 'Iteration Limit Exceeded',
+      steps,
+    };
+  }
+
   const variables = {};
   for (let j = 0; j < numVars; j++) {
     const varName = `X${j + 1}`;
@@ -274,7 +299,7 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
     variables[varName] = rowIdx !== -1 ? tableau[rowIdx][totalCols - 1].toDisplayString() : '0';
   }
 
-  // Exact optimal Z calculation from decision variables
+  // Exact optimal Z calculation from decision variables: Z* = sum(c_j * X_j*)
   let computedZ = new Fraction(0, 1);
   for (let j = 0; j < numVars; j++) {
     const xVal = toFraction(variables[`X${j + 1}`]);

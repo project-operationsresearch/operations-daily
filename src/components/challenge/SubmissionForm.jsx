@@ -1,18 +1,15 @@
-/**
- * Challenge Submission Form Component
- * Form input for user solution values (Z and decision variables) with instant validation feedback.
- */
+import React, { useState, useEffect } from 'react';
 
-import React, { useState } from 'react';
-import btnBg from '../../assets/icons/btn-bg.png';
-
-/* ============================================================
-   Submission Form Component
-   ============================================================ */
 const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
   const [zVal, setZVal] = useState('');
   const [vars, setVars] = useState(() => new Array(numVars).fill(''));
   const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    setZVal('');
+    setVars(new Array(numVars).fill(''));
+    setFeedback(null);
+  }, [numVars]);
 
   const handleVarChange = (idx, val) => {
     setVars((prev) => {
@@ -30,47 +27,61 @@ const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (zVal === '' || vars.some((v) => v === '')) {
+    const trimmedZ = zVal.trim();
+    const trimmedVars = vars.map((v) => String(v ?? '').trim());
+    if (trimmedZ === '' || trimmedVars.some((v) => v === '')) {
       setFeedback({ success: false, message: 'Please enter all values before submitting.' });
       return;
     }
-    const result = onSubmitSolution ? onSubmitSolution({ z: Number(zVal), vars: vars.map(Number) }) : null;
+    const result = onSubmitSolution
+      ? onSubmitSolution({ z: trimmedZ, vars: trimmedVars })
+      : null;
     setFeedback(result || { success: false, message: 'Unable to verify this challenge.' });
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '0.1em', color: '#4ade80' }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      <div
+        style={{
+          fontSize: 'clamp(1.2rem, 1.7vw, 1.45rem)',
+          fontWeight: 800,
+          letterSpacing: '0.14em',
+          color: 'var(--text-main)',
+          textShadow: 'var(--glow-shadow)',
+        }}
+      >
         SUBMIT YOUR SOLUTION
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ width: '40px', fontSize: '1rem', fontWeight: 700, color: '#4ade80' }}>Z:</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <span style={{ width: '48px', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
+            Z:
+          </span>
           <input
-            type="number"
-            step="any"
+            type="text"
+            inputMode="decimal"
             value={zVal}
             onChange={(e) => setZVal(e.target.value)}
             className="pill-input"
-            style={{ width: '130px' }}
-            placeholder="0"
+            style={{ width: '160px', height: '44px', fontSize: '1.15rem', textAlign: 'center' }}
+            placeholder="0 or 3/4"
           />
         </div>
 
         {Array.from({ length: numVars }).map((_, idx) => (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ width: '40px', fontSize: '1rem', fontWeight: 700, color: '#4ade80' }}>
+          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <span style={{ width: '48px', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
               X<sub>{idx + 1}</sub>:
             </span>
             <input
-              type="number"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={vars[idx] ?? ''}
               onChange={(e) => handleVarChange(idx, e.target.value)}
               className="pill-input"
-              style={{ width: '130px' }}
-              placeholder="0"
+              style={{ width: '160px', height: '44px', fontSize: '1.15rem', textAlign: 'center' }}
+              placeholder="0 or 3/4"
             />
           </div>
         ))}
@@ -79,42 +90,30 @@ const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
       {feedback && (
         <div
           style={{
-            color: feedback.success ? '#4ade80' : '#f87171',
-            fontSize: '0.85rem',
-            letterSpacing: '0.05em'
+            padding: '10px 14px',
+            borderRadius: '6px',
+            border: `1px solid ${feedback.success ? 'var(--success-border)' : 'var(--error-border)'}`,
+            backgroundColor: feedback.success ? 'var(--success-bg)' : 'var(--error-bg)',
+            color: feedback.success ? 'var(--success-text)' : 'var(--error-text)',
+            fontSize: '0.92rem',
+            letterSpacing: '0.06em',
+            fontWeight: 600,
           }}
         >
           {feedback.message}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '16px', marginTop: '10px', alignSelf: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: '18px', marginTop: '12px', alignSelf: 'flex-start' }}>
         <button
           type="button"
           onClick={handleClear}
+          className="pill-button"
           style={{
-            backgroundImage: `url(${btnBg})`,
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'center',
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: '#4ade80',
-            fontFamily: "'Orbitron', monospace",
-            fontSize: '0.95rem',
+            padding: '12px 36px',
+            fontSize: '0.98rem',
+            letterSpacing: '0.14em',
             fontWeight: 700,
-            letterSpacing: '0.15em',
-            padding: '12px 32px',
-            cursor: 'pointer',
-            transition: 'transform 0.15s ease, filter 0.15s ease'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'scale(1.04)';
-            e.currentTarget.style.filter = 'drop-shadow(0 0 10px rgba(74, 222, 128, 0.6))';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'scale(1)';
-            e.currentTarget.style.filter = 'none';
           }}
         >
           CLEAR
@@ -122,29 +121,13 @@ const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
 
         <button
           type="submit"
+          className="pill-button"
           style={{
-            backgroundImage: `url(${btnBg})`,
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'center',
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: '#4ade80',
-            fontFamily: "'Orbitron', monospace",
-            fontSize: '0.95rem',
+            padding: '12px 36px',
+            fontSize: '0.98rem',
+            letterSpacing: '0.14em',
             fontWeight: 700,
-            letterSpacing: '0.15em',
-            padding: '12px 32px',
-            cursor: 'pointer',
-            transition: 'transform 0.15s ease, filter 0.15s ease'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'scale(1.04)';
-            e.currentTarget.style.filter = 'drop-shadow(0 0 10px rgba(74, 222, 128, 0.6))';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'scale(1)';
-            e.currentTarget.style.filter = 'none';
+            background: 'var(--surface-highlight)',
           }}
         >
           SUBMIT

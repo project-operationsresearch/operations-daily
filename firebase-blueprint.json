@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google user profile for cloud synchronization",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "SolveRecord": {
+      "title": "SolveRecord",
+      "description": "User-scoped solved Operations Research optimization record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["LP", "IP", "SA", "SENSITIVITY", "TP", "AS", "SR", "NF", "PS"],
+          "maxLength": 20
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "type", "timestamp", "description", "details", "createdAt"]
+    },
+    "ChallengeRecord": {
+      "title": "ChallengeRecord",
+      "description": "User-scoped completed daily challenge record",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["LP", "IP", "SA", "SP"],
+          "maxLength": 10
+        },
+        "solvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "model": {
+          "type": "object"
+        }
+      },
+      "required": ["dateKey", "userId", "type", "solvedAt", "model"]
+    },
+    "AppRating": {
+      "title": "AppRating",
+      "description": "Authenticated user rating feedback submission",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["rating", "comment", "userId", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated by Google Auth UID"
+    },
+    "/users/{userId}/solves/{solveId}": {
+      "schema": { "$ref": "#/entities/SolveRecord" },
+      "description": "User-scoped solver history records"
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeRecord" },
+      "description": "User-scoped daily challenge completion records"
+    },
+    "/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/AppRating" },
+      "description": "Authenticated user ratings and reviews"
+    }
+  }
+}
