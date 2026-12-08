@@ -35,7 +35,7 @@ An educational and professional Operations Research suite engineered with dual h
 * **Account:** Google Sign-In authentication and manual cloud sync controls.
 * **Theme:** Instant **Dark Theme** and **Light Theme** switching.
 * **Number Display:** System-wide toggle between **Exact Fractions** and **Rounded Decimals** (`0` to `6` decimal places).
-* **Review:** Interactive UAT Feedback QR card and 5-star rating submission.
+* **Review:** Interactive SUS Feedback QR card and 5-star rating submission.
 
 ---
 

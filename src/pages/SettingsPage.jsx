@@ -15,7 +15,7 @@ import iconThemed from '../assets/icons/icon-td.png';
 import iconThemel from '../assets/icons/icon-tl.png';
 import iconHero from '../assets/icons/icon-hero.png';
 
-const UAT_FEEDBACK_URL = 'https://docs.google.com/forms/d/1GAXqcWruRJ3sTgXekF2AX-D-qh3x8cbXSwPMOc9hiEo/viewform';
+const SUS_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc6eeGgqaLGDVZFCXyb5OiIqlG-EpYliOptSceSQM_NHRepSg/viewform';
 
 /* ─────────────────────────────────────────────────
    ThemePanel — 2-card theme selector:
@@ -99,7 +99,7 @@ const ReviewPanel = () => {
     const darkColor = isLight ? '#0f5132' : '#68a67f';
     const lightColor = isLight ? '#ffffff' : '#000000';
 
-    QRCode.toCanvas(canvas, UAT_FEEDBACK_URL, {
+    QRCode.toCanvas(canvas, SUS_FEEDBACK_URL, {
       width: qrSize,
       margin: 2,
       color: {
@@ -151,7 +151,7 @@ const ReviewPanel = () => {
         };
         logoImg.src = iconHero;
       })
-      .catch((err) => console.error('Failed to generate UAT QR code:', err));
+      .catch((err) => console.error('Failed to generate SUS QR code:', err));
   }, [theme]);
 
   return (
@@ -179,10 +179,10 @@ const ReviewPanel = () => {
           }}
         >
           <a
-            href={UAT_FEEDBACK_URL}
+            href={SUS_FEEDBACK_URL}
             target="_blank"
             rel="noopener noreferrer"
-            title="Click to open Google Forms UAT Feedback Form"
+            title="Click to open Google Forms SUS Evaluation Form"
             style={{
               display: 'inline-block',
               textDecoration: 'none',
