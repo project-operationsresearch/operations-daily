@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Hardened Global Primitives ───
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // ─── Validation Blueprints (Anti-Update-Gap) ───
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSolveRecord(data, userId, solveId) {
+      return data.keys().hasAll(['id', 'userId', 'type', 'timestamp', 'description', 'details', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'type', 'timestamp', 'description', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == solveId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.type is string
+        && data.type.size() >= 1
+        && data.type.size() <= 20
+        && data.type in ['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']
+        && data.timestamp is string
+        && data.timestamp.size() >= 1
+        && data.timestamp.size() <= 40
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 200
+        && data.details is map
+        && data.details.keys().size() <= 30
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChallengeRecord(data, userId) {
+      return data.keys().hasAll(['dateKey', 'userId', 'type', 'solvedAt', 'model'])
+        && data.keys().hasOnly(['dateKey', 'userId', 'type', 'solvedAt', 'model'])
+        && data.dateKey is string
+        && data.dateKey.size() >= 1
+        && data.dateKey.size() <= 32
+        && data.dateKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.type is string
+        && data.type.size() >= 1
+        && data.type.size() <= 10
+        && data.type in ['LP', 'IP', 'SA', 'SP']
+        && data.solvedAt is timestamp
+        && data.model is map
+        && data.model.keys().size() <= 30;
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll(['rating', 'comment', 'userId', 'submittedAt'])
+        && data.keys().hasOnly(['rating', 'comment', 'userId', 'submittedAt'])
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() <= 500
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.submittedAt is timestamp;
+    }
+
+    // ─── /users/{userId} (PII Isolated to Owner Only) ───
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      // ─── /users/{userId}/solves/{solveId} ───
+      match /solves/{solveId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(solveId);
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(solveId)
+          && isValidSolveRecord(incoming(), userId, solveId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(solveId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // ─── /users/{userId}/challenges/{challengeId} ───
+      match /challenges/{challengeId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(challengeId);
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(challengeId)
+          && isValidChallengeRecord(incoming(), userId)
+          && incoming().solvedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(challengeId)
+          && isValidChallengeRecord(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().type == existing().type
+          && incoming().solvedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['model', 'solvedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if false;
+      }
+    }
+
+    // ─── /ratings/{ratingId} ───
+    match /ratings/{ratingId} {
+      allow get: if isVerifiedUser()
+        && isValidId(ratingId)
+        && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ratingId)
+        && isValidRating(incoming())
+        && incoming().submittedAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

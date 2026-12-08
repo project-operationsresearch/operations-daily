@@ -1,6 +1,5 @@
 {
   "name": "Operations Daily",
-  "description": "Simplex and operations research solver with daily challenges, LP and IP solvers, and interactive step-by-step solutions.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "Operations research suite featuring LP & IP solvers, Sensitivity Analysis (c_j & b_i allowable ranges, shadow prices, 100% rule), Special LP models (Transportation, Assignment, Shortest Route, Network Flow, Scheduling), and 4 rotating daily challenges in a retro-cyberpunk green aesthetic.",
+  "requestFrame": "true"
 }

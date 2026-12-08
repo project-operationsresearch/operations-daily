@@ -1,40 +1,39 @@
-/**
- * Solver Form Component
- * Form interface for configuring variables, constraints, objective function, and executing solvers.
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import SolverResults from './SolverResults';
-import GraphVisualization from './GraphVisualization';
+import ActionLimitModal from '../common/ActionLimitModal';
+import { TrashIcon } from '../common/RetroIcons';
+import { solveBigM } from '../../services/bigMEngine';
 import { solveCuttingPlane, solveBranchAndBound } from '../../services/cuttingPlaneEngine';
-import { solveSimplex } from '../../services/simplexEngine';
-import { saveSolveRecord, checkCurrentDailyChallenge } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { solveDuality } from '../../services/dualityEngine';
+import { saveSolveRecord } from '../../services/api';
+import { generateRandomLPProblem, generateRandomIPProblem } from '../../services/problemGenerators';
+import { checkMatchesCurrentDailyProblem, isPastDailyDate } from '../../services/dailyChallengesService';
+import { toSubscriptDigits } from '../../services/mathFormatting';
 
-/* ============================================================
-   Style Constants
-   ============================================================ */
 const LABEL_STYLE = {
   fontSize: '0.85rem',
   fontWeight: 700,
   letterSpacing: '0.15em',
-  color: '#4ade80',
+  color: 'var(--text-main)',
   textTransform: 'uppercase',
 };
 
 const ROW = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' };
 
-/* ============================================================
-   Solver Form Component
-   ============================================================ */
+/**
+ * SolverForm — PDF Pages 3 & 4
+ * Full dynamic state for variables (2–6) and constraints (add/delete).
+ * Accepts optional preloaded model from route state (for Solver History reload).
+ */
 const SolverForm = ({
   solverType = 'LP',
   defaultMethod = null,
+  onHasResultsChange,
+  resetRef,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   // Allow reloading a model from Solver History via navigate state
   const preload = location.state?.model || null;
@@ -47,12 +46,14 @@ const SolverForm = ({
     if (solverType === 'IP') {
       return ['CUTTING PLANE', 'BRANCH & BOUND'];
     }
-    return ['DUAL SIMPLEX', 'BIG M', 'PRIMAL-DUAL'];
+    return ['BIG M', 'DUALITY'];
   }, [solverType]);
 
   const [method, setMethod] = useState(() => {
     if (preload?.method) {
       if (preload.method === 'BRANCH AND BOUND') return 'BRANCH & BOUND';
+      if (preload.method === 'DUAL SIMPLEX' || preload.method === 'DUAL-SIMPLEX') return 'BIG M';
+      if (preload.method === 'PRIMAL DUAL' || preload.method === 'PRIMAL-DUAL' || preload.method === 'DUALITY') return 'DUALITY';
       if (availableMethods.includes(preload.method)) return preload.method;
     }
     return defaultMethod && availableMethods.includes(defaultMethod)
@@ -74,33 +75,91 @@ const SolverForm = ({
       { coefficients: ['', ''], relation: '<=', rhs: '' },
     ]
   );
-  const [results, setResults] = useState(preload?.results || null);
+  const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
-  const [dailyChallengeWarning, setDailyChallengeWarning] = useState(null);
+  const verifiedArchiveDateKeyRef = useRef(null);
 
-  // Clear route state after consuming it so back-navigation won't re-apply
-  useEffect(() => {
-    if (location.state?.model) {
-      navigate(location.pathname, { replace: true, state: {} });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Boundary limitation modal state
+  const [limitModal, setLimitModal] = useState({
+    isOpen: false,
+    title: '',
+    actionType: '',
+    limitType: 'MAX',
+    currentValue: 0,
+    boundaryValue: 0,
+    message: '',
+    explanation: '',
+  });
 
   /* ── Variable Count ── */
   const adjustVarCount = (delta) => {
-    const next = numVars + delta;
-    if (next < 2 || next > 10) return;
+    if (delta > 0 && numVars >= 10) {
+      setLimitModal({
+        isOpen: true,
+        title: 'VARIABLE CAPACITY LIMIT REACHED',
+        actionType: 'DECISION VARIABLES',
+        limitType: 'MAX',
+        currentValue: numVars,
+        boundaryValue: 10,
+        message: 'Cannot add more decision variables. Maximum capacity of 10 variables reached.',
+        explanation: 'The simplex solver supports formulations up to 10 decision variables (X₁ through X₁₀) to maintain matrix invertibility and optimal layout.',
+      });
+      return;
+    }
+    if (delta < 0 && numVars <= 2) {
+      setLimitModal({
+        isOpen: true,
+        title: 'MINIMUM VARIABLE THRESHOLD REACHED',
+        actionType: 'DECISION VARIABLES',
+        limitType: 'MIN',
+        currentValue: numVars,
+        boundaryValue: 2,
+        message: 'Cannot remove variable. A minimum of 2 decision variables is required.',
+        explanation: 'Mathematical optimization formulations require at least two decision variables (X₁ and X₂) to establish an objective hyper-plane.',
+      });
+      return;
+    }
 
+    const next = numVars + delta;
     setNumVars(next);
     setObjective((prev) => {
       const arr = [...prev];
       while (arr.length < next) arr.push('');
       return arr.slice(0, next);
     });
-    setConstraints((prev) => prev.map((c) => {
-      const coeffs = [...c.coefficients];
-      while (coeffs.length < next) coeffs.push('');
-      return { ...c, coefficients: coeffs.slice(0, next) };
-    }));
+    setConstraints((prev) =>
+      prev.map((c) => {
+        const coeffs = [...c.coefficients];
+        while (coeffs.length < next) coeffs.push('');
+        return { ...c, coefficients: coeffs.slice(0, next) };
+      })
+    );
+  };
+
+  const removeSpecificVariable = (varIndex) => {
+    if (numVars <= 2) {
+      setLimitModal({
+        isOpen: true,
+        title: 'MINIMUM VARIABLE THRESHOLD REACHED',
+        actionType: 'DECISION VARIABLES',
+        limitType: 'MIN',
+        currentValue: numVars,
+        boundaryValue: 2,
+        message: 'Cannot eliminate variable. A minimum of 2 decision variables is required.',
+        explanation: 'Mathematical optimization formulations require at least two decision variables (X₁ and X₂) to establish an objective hyper-plane.',
+      });
+      return;
+    }
+
+    const next = numVars - 1;
+    setNumVars(next);
+    setObjective((prev) => prev.filter((_, idx) => idx !== varIndex));
+    setConstraints((prev) =>
+      prev.map((c) => ({
+        ...c,
+        coefficients: c.coefficients.filter((_, idx) => idx !== varIndex),
+      }))
+    );
   };
 
   /* ── Objective ── */
@@ -127,113 +186,149 @@ const SolverForm = ({
       const a = [...prev]; a[ci] = { ...a[ci], rhs: val }; return a;
     });
 
-  const addConstraint = () => {
-    setConstraints((prev) => [
-      ...prev,
-      { coefficients: new Array(numVars).fill(''), relation: '<=', rhs: '' },
-    ]);
-  };
-
-  const removeConstraint = (idx) => {
-    if (constraints.length <= 1) return;
-    setConstraints((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  /* ── Enhanced Input Validation ── */
-  const validateInput = (value, fieldName) => {
-    if (value === '' || value === null || value === undefined) {
-      return { valid: false, error: `${fieldName} cannot be empty` };
-    }
-    
-    const num = Number(value);
-    if (isNaN(num)) {
-      return { valid: false, error: `${fieldName} must be a valid number` };
-    }
-    
-    if (!Number.isFinite(num)) {
-      return { valid: false, error: `${fieldName} must be a finite number` };
-    }
-    
-    // Check for extremely large numbers that might cause numerical instability
-    if (Math.abs(num) > 1e10) {
-      return { valid: false, error: `${fieldName} is too large (max 1e10)` };
-    }
-    
-    return { valid: true, value: num };
-  };
-
-  /* ── Run Analysis ── */
-  const handleRun = (e) => {
-    e.preventDefault();
-    setError(null);
-    setDailyChallengeWarning(null);
-    setResults(null);
-
-    // Enhanced validation with specific error messages
-    const validationErrors = [];
-    
-    // Validate objective coefficients
-    objective.forEach((val, idx) => {
-      const result = validateInput(val, `Objective coefficient X${idx + 1}`);
-      if (!result.valid) {
-        validationErrors.push(result.error);
-      }
-    });
-
-    // Validate constraint coefficients and RHS
-    constraints.forEach((constraint, cIdx) => {
-      constraint.coefficients.forEach((val, vIdx) => {
-        const result = validateInput(val, `Constraint ${cIdx + 1} coefficient X${vIdx + 1}`);
-        if (!result.valid) {
-          validationErrors.push(result.error);
-        }
+  const adjustConstraintCount = (delta) => {
+    if (delta > 0 && constraints.length >= 10) {
+      setLimitModal({
+        isOpen: true,
+        title: 'CONSTRAINT CAPACITY CEILING REACHED',
+        actionType: 'CONSTRAINTS',
+        limitType: 'MAX',
+        currentValue: constraints.length,
+        boundaryValue: 10,
+        message: 'Cannot add more constraints. Maximum capacity of 10 constraints reached.',
+        explanation: 'The simplex tableau engine enforces a limit of 10 simultaneous constraints to preserve numerical stability and tableau responsiveness.',
       });
-      
-      const rhsResult = validateInput(constraint.rhs, `Constraint ${cIdx + 1} RHS`);
-      if (!rhsResult.valid) {
-        validationErrors.push(rhsResult.error);
-      }
-    });
-
-    // Validate constraint coefficient array lengths
-    constraints.forEach((constraint, idx) => {
-      if (constraint.coefficients.length !== numVars) {
-        validationErrors.push(`Constraint ${idx + 1} has ${constraint.coefficients.length} coefficients but expected ${numVars}`);
-      }
-    });
-
-    if (validationErrors.length > 0) {
-      setError(validationErrors.join('; '));
+      return;
+    }
+    if (delta < 0 && constraints.length <= 1) {
+      setLimitModal({
+        isOpen: true,
+        title: 'MINIMUM CONSTRAINT THRESHOLD REACHED',
+        actionType: 'CONSTRAINTS',
+        limitType: 'MIN',
+        currentValue: constraints.length,
+        boundaryValue: 1,
+        message: 'Cannot remove constraint. A minimum of 1 constraint is required.',
+        explanation: 'A linear or integer program requires at least one constraint boundary to define a bounded feasible solution space.',
+      });
       return;
     }
 
-    // Guard against solving the current active daily challenge in the standard solver
-    const dailyCheck = checkCurrentDailyChallenge(solverType, {
-      isMax,
-      objective,
-      constraints,
-      numVars,
-    });
+    if (delta > 0) {
+      setConstraints((prev) => [
+        ...prev,
+        { coefficients: new Array(numVars).fill(''), relation: '<=', rhs: '' },
+      ]);
+    } else {
+      setConstraints((prev) => prev.slice(0, -1));
+    }
+  };
 
-    if (dailyCheck.isMatch) {
-      setResults(null);
-      setDailyChallengeWarning({
-        title: dailyCheck.title,
-        type: dailyCheck.challengeType,
+  const removeSpecificConstraint = (constraintIndex) => {
+    if (constraints.length <= 1) {
+      setLimitModal({
+        isOpen: true,
+        title: 'MINIMUM CONSTRAINT THRESHOLD REACHED',
+        actionType: 'CONSTRAINTS',
+        limitType: 'MIN',
+        currentValue: constraints.length,
+        boundaryValue: 1,
+        message: 'Cannot remove constraint. A minimum of 1 constraint is required.',
+        explanation: 'A linear or integer program requires at least one constraint boundary to define a bounded feasible solution space.',
       });
+      return;
+    }
+    setConstraints((prev) => prev.filter((_, idx) => idx !== constraintIndex));
+  };
+
+  /* ── Run Analysis ── */
+  // Connect resetRef for universal back button
+  useEffect(() => {
+    if (resetRef) {
+      resetRef.current = () => {
+        setResults(null);
+        onHasResultsChange?.(false);
+      };
+    }
+  }, [resetRef, onHasResultsChange]);
+
+  const updateResults = (res) => {
+    setResults(res);
+    onHasResultsChange?.(Boolean(res));
+  };
+
+  const executeSolve = ({
+    isMaxVal,
+    objectiveVal,
+    constraintsVal,
+    methodVal,
+    numVarsVal,
+    archiveDateKey,
+  }) => {
+    setError(null);
+    updateResults(null);
+
+    const allValues = [
+      ...objectiveVal,
+      ...constraintsVal.flatMap((constraint) => [...constraint.coefficients, constraint.rhs]),
+    ];
+    if (allValues.some((value) => String(value ?? '').trim() === '' || !Number.isFinite(Number(value)))) {
+      setError('Complete every objective and constraint field with a valid finite number before running analysis.');
+      return;
+    }
+
+    if (objectiveVal.every((v) => Number(v) === 0)) {
+      setError('Please provide at least one non-zero coefficient in the objective function (Z).');
+      return;
+    }
+
+    const hasEmptyRow = constraintsVal.some((c) => c.coefficients.every((v) => Number(v) === 0));
+    if (hasEmptyRow) {
+      setError('Each constraint row must contain at least one non-zero variable coefficient.');
+      return;
+    }
+
+    // Lockout: Prevent running today's active daily challenge problem in general solvers
+    const lockoutCheck = checkMatchesCurrentDailyProblem(
+      solverType,
+      { isMax: isMaxVal, objective: objectiveVal, constraints: constraintsVal },
+      { verifiedArchiveDateKey: archiveDateKey }
+    );
+    if (lockoutCheck.isMatch) {
+      setError(lockoutCheck.message);
       return;
     }
 
     try {
       let result;
       if (solverType === 'IP') {
-        if (method === 'BRANCH & BOUND' || method === 'BRANCH AND BOUND') {
-          result = solveBranchAndBound({ isMax, objective, constraints });
+        if (methodVal === 'BRANCH & BOUND' || methodVal === 'BRANCH AND BOUND') {
+          result = solveBranchAndBound({
+            isMax: isMaxVal,
+            objective: objectiveVal,
+            constraints: constraintsVal,
+          });
         } else {
-          result = solveCuttingPlane({ isMax, objective, constraints });
+          result = solveCuttingPlane({
+            isMax: isMaxVal,
+            objective: objectiveVal,
+            constraints: constraintsVal,
+          });
         }
       } else {
-        result = solveSimplex({ method, isMax, objective, constraints });
+        if (methodVal === 'DUALITY' || methodVal === 'PRIMAL-DUAL' || methodVal === 'PRIMAL DUAL') {
+          result = solveDuality({
+            isMax: isMaxVal,
+            objective: objectiveVal,
+            constraints: constraintsVal,
+          });
+        } else {
+          result = solveBigM({
+            isMax: isMaxVal,
+            objective: objectiveVal,
+            constraints: constraintsVal,
+          });
+        }
       }
 
       if (result.error) {
@@ -241,31 +336,158 @@ const SolverForm = ({
         return;
       }
 
-      setResults(result);
+      updateResults(result);
 
-      // Persist model + result to localStorage
-      const modelSnapshot = { method, numVars, isMax, objective, constraints, solverType, results: result };
+      // Persist compact model snapshot + optimal objective summary to localStorage & cloud
+      const modelSnapshot = {
+        method: methodVal,
+        numVars: numVarsVal,
+        isMax: isMaxVal,
+        objective: objectiveVal,
+        constraints: constraintsVal,
+        solverType,
+      };
       saveSolveRecord(solverType, {
-        method,
-        isMax,
-        objective,
-        constraints,
-        numVars,
+        method: methodVal,
+        isMax: isMaxVal,
+        objective: objectiveVal,
+        constraints: constraintsVal,
+        numVars: numVarsVal,
         optimalZ: result.optimalZ,
-        results: result,
         model: modelSnapshot,
-      }, user?.uid);
+      });
     } catch (err) {
       setError(String(err));
     }
   };
 
+  // Preload model dynamically if location.state changes (History reload or Archive Direct Run)
+  useEffect(() => {
+    if (location.state?.model) {
+      const p = location.state.model;
+      const shouldAutoRun = Boolean(location.state.autoRun);
+      const validArchiveKey = isPastDailyDate(location.state.archiveDateKey)
+        ? location.state.archiveDateKey
+        : null;
+      verifiedArchiveDateKeyRef.current = validArchiveKey;
+
+      const nextNumVars = p.numVars || (p.objective?.length ?? 2);
+      const nextIsMax = typeof p.isMax === 'boolean' ? p.isMax : true;
+      const nextObjective = p.objective ? p.objective.map(String) : ['', ''];
+      const nextConstraints = p.constraints
+        ? p.constraints.map((c) => ({
+            coefficients: c.coefficients.map(String),
+            relation: c.relation || '<=',
+            rhs: String(c.rhs ?? ''),
+          }))
+        : [
+            { coefficients: ['', ''], relation: '<=', rhs: '' },
+            { coefficients: ['', ''], relation: '<=', rhs: '' },
+          ];
+      let nextMethod = method;
+      if (p.method && availableMethods.includes(p.method)) {
+        nextMethod = p.method;
+      } else if (availableMethods.length > 0) {
+        nextMethod = availableMethods[0];
+      }
+
+      setNumVars(nextNumVars);
+      setIsMax(nextIsMax);
+      setObjective(nextObjective);
+      setConstraints(nextConstraints);
+      setMethod(nextMethod);
+
+      if (shouldAutoRun && validArchiveKey) {
+        executeSolve({
+          isMaxVal: nextIsMax,
+          objectiveVal: nextObjective,
+          constraintsVal: nextConstraints,
+          methodVal: nextMethod,
+          numVarsVal: nextNumVars,
+          archiveDateKey: validArchiveKey,
+        });
+      } else if (p.results) {
+        const lockout = checkMatchesCurrentDailyProblem(solverType, {
+          isMax: nextIsMax,
+          objective: nextObjective,
+          constraints: nextConstraints,
+        });
+        if (!lockout.isMatch) {
+          setResults(p.results);
+          if (onHasResultsChange) onHasResultsChange(true);
+        }
+      }
+
+      navigate(location.pathname, { replace: true, state: {} });
+    } else if (results && onHasResultsChange) {
+      onHasResultsChange(true);
+    }
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleRun = (e) => {
+    e.preventDefault();
+    executeSolve({
+      isMaxVal: isMax,
+      objectiveVal: objective,
+      constraintsVal: constraints,
+      methodVal: method,
+      numVarsVal: numVars,
+      archiveDateKey: verifiedArchiveDateKeyRef.current,
+    });
+  };
+
+  /* ── Random Problem Generator ── */
+  const handleRandomProblem = () => {
+    verifiedArchiveDateKeyRef.current = null;
+    setError(null);
+    updateResults(null);
+    const problem = solverType === 'IP' ? generateRandomIPProblem() : generateRandomLPProblem();
+    setNumVars(problem.numVars);
+    setIsMax(problem.isMax);
+    if (problem.method && availableMethods.includes(problem.method)) {
+      setMethod(problem.method);
+    }
+    setObjective(problem.objective);
+    setConstraints(problem.constraints);
+  };
+
+  /* ── Reset Form ── */
+  const handleReset = () => {
+    verifiedArchiveDateKeyRef.current = null;
+    setError(null);
+    updateResults(null);
+    setNumVars(2);
+    setIsMax(true);
+    setMethod(
+      defaultMethod && availableMethods.includes(defaultMethod)
+        ? defaultMethod
+        : availableMethods[0]
+    );
+    setObjective(['', '']);
+    setConstraints([
+      { coefficients: ['', ''], relation: '<=', rhs: '' },
+      { coefficients: ['', ''], relation: '<=', rhs: '' },
+    ]);
+  };
+
   /* ── Render ── */
+  if (results) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+        <SolverResults
+          key={`${isMax ? 'MAX' : 'MIN'}-${method}-${results.optimalZ || ''}-${results.steps?.length || 0}`}
+          results={results}
+          isMax={isMax}
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
 
-      {/* ── Method & Variable Row ── */}
-      <div style={{ ...ROW, gap: '28px' }}>
+      {/* ── Standardized Top Controls: METHOD [] [-] VARIABLES [+] [-] CONSTRAINTS [+] OBJECTIVE [] ── */}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
         {/* Method Dropdown */}
         <div style={ROW}>
           <span style={LABEL_STYLE}>METHOD</span>
@@ -281,33 +503,59 @@ const SolverForm = ({
           </select>
         </div>
 
-        {/* Variable Counter */}
-        <div style={ROW}>
-          <span style={LABEL_STYLE}>VARIABLES</span>
+        {/* Variables Controls */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <button
             type="button"
-            className="counter-btn"
+            className="pill-button"
             onClick={() => adjustVarCount(-1)}
-            disabled={numVars <= 2}
-            aria-label="Decrease variable count"
-          >−</button>
-          <span style={{ minWidth: '22px', textAlign: 'center', fontWeight: 'bold', fontSize: '1.05rem' }}>
-            {numVars}
+            style={{ fontSize: '0.85rem', padding: '3px 10px', minWidth: '28px', lineHeight: 1 }}
+            title="Remove Variable (-)"
+          >
+            -
+          </button>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', letterSpacing: '0.08em' }}>
+            VARIABLES
           </span>
           <button
             type="button"
-            className="counter-btn"
+            className="pill-button"
             onClick={() => adjustVarCount(1)}
-            disabled={numVars >= 10}
-            aria-label="Increase variable count"
-          >+</button>
+            style={{ fontSize: '0.85rem', padding: '3px 10px', minWidth: '28px', lineHeight: 1 }}
+            title="Add Variable (+)"
+          >
+            +
+          </button>
         </div>
-      </div>
 
-      {/* ── Objective Function ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        {/* MAX / MIN + Z = */}
+        {/* Constraints Controls */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            type="button"
+            className="pill-button"
+            onClick={() => adjustConstraintCount(-1)}
+            style={{ fontSize: '0.85rem', padding: '3px 10px', minWidth: '28px', lineHeight: 1 }}
+            title="Remove Constraint (-)"
+          >
+            -
+          </button>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', letterSpacing: '0.08em' }}>
+            CONSTRAINTS
+          </span>
+          <button
+            type="button"
+            className="pill-button"
+            onClick={() => adjustConstraintCount(1)}
+            style={{ fontSize: '0.85rem', padding: '3px 10px', minWidth: '28px', lineHeight: 1 }}
+            title="Add Constraint (+)"
+          >
+            +
+          </button>
+        </div>
+
+        {/* Objective Dropdown */}
         <div style={ROW}>
+          <span style={LABEL_STYLE}>OBJECTIVE</span>
           <select
             value={isMax ? 'MAX' : 'MIN'}
             onChange={(e) => setIsMax(e.target.value === 'MAX')}
@@ -317,11 +565,17 @@ const SolverForm = ({
             <option value="MAX">MAX</option>
             <option value="MIN">MIN</option>
           </select>
-          <span style={{ fontSize: '1.05rem', fontWeight: 700, color: '#4ade80' }}>Z =</span>
+        </div>
+      </div>
 
-          {/* Coefficient Inputs per variable */}
+      {/* ── Objective Function (Z =) ── */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={ROW}>
+          <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>Z =</span>
+
+          {/* Coefficient Inputs per variable with targeted trash button */}
           {Array.from({ length: numVars }).map((_, idx) => (
-            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <input
                 type="number"
                 value={objective[idx] ?? ''}
@@ -331,9 +585,33 @@ const SolverForm = ({
                 style={{ width: '72px', textAlign: 'center' }}
                 aria-label={`Objective X${idx + 1}`}
               />
-              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#4ade80' }}>
-                X<sub>{idx + 1}</sub>{idx < numVars - 1 ? ' +' : ''}
+              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                X<sub>{idx + 1}</sub>
               </span>
+              <button
+                type="button"
+                onClick={() => removeSpecificVariable(idx)}
+                className="row-del-btn"
+                style={{
+                  padding: '3px 4px',
+                  minWidth: '22px',
+                  height: '22px',
+                  opacity: numVars <= 2 ? 0.3 : 1,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title={numVars <= 2 ? 'Minimum 2 variables required' : `Eliminate variable X${idx + 1}`}
+                aria-label={`Eliminate variable X${idx + 1}`}
+                disabled={numVars <= 2}
+              >
+                <TrashIcon className="w-3 h-3" />
+              </button>
+              {idx < numVars - 1 && (
+                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-main)', margin: '0 2px' }}>
+                  +
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -357,10 +635,9 @@ const SolverForm = ({
               <path
                 d="M 18,2 C 10,2 8,24 8,44 C 8,48 4,50 1,50 C 4,50 8,52 8,56 C 8,76 10,98 18,98"
                 fill="none"
-                stroke="#4ade80"
+                stroke="var(--border-panel, #4ade80)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
               />
             </svg>
           </div>
@@ -371,7 +648,7 @@ const SolverForm = ({
             {constraints.map((c, ci) => (
               <div key={ci} style={{ ...ROW, padding: '2px 0' }}>
                 {/* Row number */}
-                <span style={{ width: '20px', fontSize: '0.88rem', fontWeight: 600, color: '#4ade80' }}>
+                <span style={{ width: '20px', fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)' }}>
                   {ci + 1}.
                 </span>
 
@@ -387,7 +664,7 @@ const SolverForm = ({
                       style={{ width: '68px', textAlign: 'center' }}
                       aria-label={`Constraint ${ci + 1} X${vi + 1}`}
                     />
-                    <span style={{ fontSize: '0.82rem', color: 'rgba(74,222,128,0.7)' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>
                       X<sub>{vi + 1}</sub>{vi < numVars - 1 ? ' +' : ''}
                     </span>
                   </div>
@@ -416,84 +693,45 @@ const SolverForm = ({
                   aria-label={`Constraint ${ci + 1} RHS`}
                 />
 
-                {/* Delete constraint (enabled if > 1) */}
-                {constraints.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeConstraint(ci)}
-                    title="Delete Constraint"
-                    style={{
-                      background: 'transparent',
-                      border: '1px solid rgba(74,222,128,0.4)',
-                      borderRadius: '6px',
-                      color: '#4ade80',
-                      cursor: 'pointer',
-                      padding: '4px 8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'all 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = '#f87171';
-                      e.currentTarget.style.color = '#f87171';
-                      e.currentTarget.style.boxShadow = '0 0 8px rgba(248,113,113,0.4)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(74,222,128,0.4)';
-                      e.currentTarget.style.color = '#4ade80';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
-                    aria-label={`Delete constraint ${ci + 1}`}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 6h18" />
-                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                    </svg>
-                  </button>
-                )}
+                {/* Inline Delete Button (green idle, red hover) */}
+                <button
+                  type="button"
+                  onClick={() => removeSpecificConstraint(ci)}
+                  className="row-del-btn"
+                  style={{
+                    marginLeft: '4px',
+                    opacity: constraints.length <= 1 ? 0.3 : 1,
+                  }}
+                  title={`Remove constraint ${ci + 1}`}
+                  disabled={constraints.length <= 1}
+                >
+                  <TrashIcon className="w-3.5 h-3.5" />
+                </button>
               </div>
             ))}
 
             {/* Hardcoded Structural Constraints */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px', borderTop: '1px dashed rgba(74,222,128,0.25)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px', borderTop: '1px dashed var(--border-subtle)' }}>
               {/* Non-negativity */}
-              <div style={{ fontSize: '0.85rem', color: '#4ade80', letterSpacing: '0.05em' }}>
-                {Array.from({ length: numVars }, (_, i) => `X${i + 1}`).join(', ')} ≥ 0{' '}
-                <span style={{ fontSize: '0.72rem', color: 'rgba(74,222,128,0.5)' }}>[Structural: Non-Negativity]</span>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', letterSpacing: '0.05em' }}>
+                {Array.from({ length: numVars }, (_, i) => `X${toSubscriptDigits(i + 1)}`).join(', ')} ≥ 0{' '}
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>[Structural: Non-Negativity]</span>
               </div>
 
               {/* Integer constraint for IP */}
               {solverType === 'IP' && (
-                <div style={{ fontSize: '0.85rem', color: '#4ade80', letterSpacing: '0.05em' }}>
-                  {Array.from({ length: numVars }, (_, i) => `X${i + 1}`).join(', ')} ∈ ℤ{' '}
-                  <span style={{ fontSize: '0.72rem', color: 'rgba(74,222,128,0.5)' }}>[Structural: Integer]</span>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', letterSpacing: '0.05em' }}>
+                  {Array.from({ length: numVars }, (_, i) => `X${toSubscriptDigits(i + 1)}`).join(', ')} ∈ ℤ{' '}
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>[Structural: Integer]</span>
                 </div>
               )}
             </div>
           </div>
         </div>
-
-        {/* Add Constraint Button */}
-        <button
-          type="button"
-          onClick={addConstraint}
-          className="pill-button"
-          style={{
-            alignSelf: 'flex-start',
-            marginTop: '4px',
-            fontSize: '0.78rem',
-            padding: '6px 16px',
-            cursor: 'pointer',
-          }}
-        >
-          + ADD CONSTRAINT
-        </button>
       </div>
 
-      {/* ── Run Analysis ── */}
-      <div style={{ display: 'flex', gap: '10px' }}>
+      {/* ── Action Bar: RUN ANALYSIS (Left) & RESET / RANDOMIZE (Right) ── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px', width: '100%', marginTop: '6px' }}>
         <button
           type="button"
           onClick={handleRun}
@@ -501,76 +739,57 @@ const SolverForm = ({
         >
           RUN ANALYSIS
         </button>
-      </div>
 
-      {/* Daily Challenge Warning Banner */}
-      {dailyChallengeWarning && (
-        <div
-          style={{
-            background: 'rgba(245, 158, 11, 0.08)',
-            border: '1.5px solid #f59e0b',
-            boxShadow: '0 0 15px rgba(245, 158, 11, 0.25)',
-            borderRadius: '8px',
-            padding: '16px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-            fontFamily: 'monospace',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontWeight: 'bold', fontSize: '0.92rem', letterSpacing: '0.08em' }}>
-            <span>⚠ RESTRICTED TRANSMISSION — ACTIVE DAILY CHALLENGE DETECTED</span>
-          </div>
-          <div style={{ color: '#fcd34d', fontSize: '0.85rem', lineHeight: 1.5 }}>
-            This model matches today's active <strong>{dailyChallengeWarning.title}</strong>. To preserve challenge integrity, automated solutions for the active daily challenge cannot be computed in the standard solver.
-          </div>
-          <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
-            Please compute your solution independently and submit your answers directly on the Daily Challenge terminal. (Past daily challenges from previous days remain fully permitted in the solver).
-          </div>
-          <div style={{ marginTop: '4px' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/challenge')}
-              className="pill-button"
-              style={{
-                borderColor: '#f59e0b',
-                color: '#f59e0b',
-                background: 'rgba(245, 158, 11, 0.15)',
-                fontSize: '0.78rem',
-                padding: '6px 14px',
-                cursor: 'pointer',
-              }}
-            >
-              GO TO DAILY CHALLENGE TERMINAL →
-            </button>
-          </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="pill-button"
+            style={{
+              fontSize: '0.78rem',
+              padding: '8px 16px',
+              whiteSpace: 'nowrap',
+            }}
+            title={`Reset ${solverType} Form`}
+          >
+            RESET
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRandomProblem}
+            className="pill-button"
+            style={{
+              fontSize: '0.78rem',
+              padding: '8px 18px',
+              whiteSpace: 'nowrap',
+            }}
+            title={`Randomize ${solverType} Problem`}
+          >
+            RANDOMIZE
+          </button>
         </div>
-      )}
+      </div>
 
       {/* Error */}
       {error && (
-        <div style={{ color: '#f87171', fontSize: '0.85rem', letterSpacing: '0.05em' }}>
+        <div className="status-banner-error" role="alert">
           ⚠ {error}
         </div>
       )}
 
-      {/* Results */}
-      {results && (
-        <>
-          <SolverResults
-            key={`${isMax ? 'MAX' : 'MIN'}-${method}-${results.optimalZ || ''}-${results.steps?.length || 0}`}
-            results={results}
-            isMax={isMax}
-          />
-          {numVars === 2 && (
-            <GraphVisualization
-              constraints={constraints}
-              numVars={numVars}
-              optimalPoint={results.variables}
-            />
-          )}
-        </>
-      )}
+      {/* Operational Boundary Pop-Up Modal */}
+      <ActionLimitModal
+        isOpen={limitModal.isOpen}
+        onClose={() => setLimitModal((prev) => ({ ...prev, isOpen: false }))}
+        title={limitModal.title}
+        actionType={limitModal.actionType}
+        limitType={limitModal.limitType}
+        currentValue={limitModal.currentValue}
+        boundaryValue={limitModal.boundaryValue}
+        message={limitModal.message}
+        explanation={limitModal.explanation}
+      />
     </div>
   );
 };

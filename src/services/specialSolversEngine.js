@@ -1,0 +1,1205 @@
+/**
+ * specialSolversEngine.js
+ * Hardened Operations Research Algorithms for the 5 Special Purpose Models:
+ * 1. Transportation Problem (North-West Corner, Minimum Entry / Least Cost, VAM with Max support, Stepping Stone Optimality)
+ * 2. Assignment Problem (True Kuhn-Munkres / Hungarian Method with Line Covering & Rectangular Dummy Support)
+ * 3. Shortest Route / Path (Dijkstra's Algorithm with Self-Loop, Parallel-Edge & Disconnected Guards)
+ * 4. Network Flow (Edmonds-Karp Max Flow / Min Cut with Authoritative Net Arc Flow Accounting)
+ * 5. Project Scheduling (PERT / CPM with Kahn's Topological Sort, Deterministic Cycle Detection & Strict Ordering)
+ */
+
+/* =========================================================================
+   1. TRANSPORTATION PROBLEM
+   ========================================================================= */
+
+function findClosedSteppingStoneLoop(startR, startC, isBasic, rows, cols) {
+  // Alternating horizontal/vertical DFS through basic cells back to (startR, startC)
+  const path = [[startR, startC]];
+
+  function dfs(r, c, moveHorizontal) {
+    if (moveHorizontal) {
+      for (let nc = 0; nc < cols; nc++) {
+        if (nc === c) continue;
+        if (r === startR && nc === startC && path.length >= 4) {
+          return true;
+        }
+        if (isBasic[r][nc] && !path.some(([pr, pc]) => pr === r && pc === nc)) {
+          path.push([r, nc]);
+          if (dfs(r, nc, false)) return true;
+          path.pop();
+        }
+      }
+    } else {
+      for (let nr = 0; nr < rows; nr++) {
+        if (nr === r) continue;
+        if (nr === startR && c === startC && path.length >= 4) {
+          return true;
+        }
+        if (isBasic[nr][c] && !path.some(([pr, pc]) => pr === nr && pc === c)) {
+          path.push([nr, c]);
+          if (dfs(nr, c, true)) return true;
+          path.pop();
+        }
+      }
+    }
+    return false;
+  }
+
+  if (dfs(startR, startC, true)) return [...path];
+  path.length = 1;
+  if (dfs(startR, startC, false)) return [...path];
+  return null;
+}
+
+function ensureNonDegenerateBasis(isBasic, workCost, rows, cols) {
+  const targetBasisSize = rows + cols - 1;
+  let currentBasis = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (isBasic[r][c]) currentBasis++;
+    }
+  }
+
+  if (currentBasis >= targetBasisSize) return;
+
+  // Add zero-allocation basic cells (lowest workCost first) that do not form a cycle
+  const candidates = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!isBasic[r][c]) {
+        candidates.push({ r, c, cost: workCost[r][c] });
+      }
+    }
+  }
+  candidates.sort((a, b) => a.cost - b.cost);
+
+  for (const cand of candidates) {
+    if (currentBasis >= targetBasisSize) break;
+    const loop = findClosedSteppingStoneLoop(cand.r, cand.c, isBasic, rows, cols);
+    if (!loop) {
+      isBasic[cand.r][cand.c] = true;
+      currentBasis++;
+    }
+  }
+}
+
+export function solveTransportation({
+  costMatrix,
+  supply,
+  demand,
+  method = 'NORTH-WEST CORNER',
+  isMax = false,
+}) {
+  const m = supply.length;
+  const n = demand.length;
+
+  const totalSupply = supply.reduce((a, b) => a + b, 0);
+  const totalDemand = demand.reduce((a, b) => a + b, 0);
+
+  if (totalSupply <= 0 || totalDemand <= 0) {
+    return { error: 'Total supply and total demand must be positive numbers.' };
+  }
+
+  let balancedCost = costMatrix.map((row) => [...row]);
+  let balancedSupply = [...supply];
+  let balancedDemand = [...demand];
+  let dummyAdded = null;
+
+  if (totalSupply > totalDemand) {
+    const diff = totalSupply - totalDemand;
+    dummyAdded = { type: 'DESTINATION', amount: diff, name: `Dummy D${n + 1}` };
+    for (let i = 0; i < m; i++) {
+      balancedCost[i].push(0);
+    }
+    balancedDemand.push(diff);
+  } else if (totalDemand > totalSupply) {
+    const diff = totalDemand - totalSupply;
+    dummyAdded = { type: 'SOURCE', amount: diff, name: `Dummy O${m + 1}` };
+    balancedCost.push(new Array(n).fill(0));
+    balancedSupply.push(diff);
+  }
+
+  const rows = balancedSupply.length;
+  const cols = balancedDemand.length;
+
+  // Working cost matrix: for maximization, transform to opportunity loss (maxVal - c_ij)
+  let maxMatrixVal = -Infinity;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (balancedCost[r][c] > maxMatrixVal) maxMatrixVal = balancedCost[r][c];
+    }
+  }
+  const workCost = isMax
+    ? balancedCost.map((row) => row.map((v) => maxMatrixVal - v))
+    : balancedCost.map((row) => [...row]);
+
+  const allocations = Array.from({ length: rows }, () => new Array(cols).fill(0));
+  const isBasic = Array.from({ length: rows }, () => new Array(cols).fill(false));
+  const steps = [];
+
+  const remSupply = [...balancedSupply];
+  const remDemand = [...balancedDemand];
+  const normMethod = String(method || '').toUpperCase();
+
+  const runVamInitialBfs = (labelPrefix = 'VAM') => {
+    const rowActive = new Array(rows).fill(true);
+    const colActive = new Array(cols).fill(true);
+
+    while (rowActive.some(Boolean) && colActive.some(Boolean)) {
+      const rowPenalties = [];
+      for (let r = 0; r < rows; r++) {
+        if (!rowActive[r]) {
+          rowPenalties.push(-1);
+          continue;
+        }
+        const avail = [];
+        for (let c = 0; c < cols; c++) {
+          if (colActive[c]) avail.push(workCost[r][c]);
+        }
+        avail.sort((a, b) => a - b);
+        rowPenalties.push(avail.length > 1 ? avail[1] - avail[0] : (avail[0] ?? 0));
+      }
+
+      const colPenalties = [];
+      for (let c = 0; c < cols; c++) {
+        if (!colActive[c]) {
+          colPenalties.push(-1);
+          continue;
+        }
+        const avail = [];
+        for (let r = 0; r < rows; r++) {
+          if (rowActive[r]) avail.push(workCost[r][c]);
+        }
+        avail.sort((a, b) => a - b);
+        colPenalties.push(avail.length > 1 ? avail[1] - avail[0] : (avail[0] ?? 0));
+      }
+
+      let maxPenalty = -1;
+      let isRow = true;
+      let targetIdx = -1;
+
+      for (let r = 0; r < rows; r++) {
+        if (rowActive[r] && rowPenalties[r] > maxPenalty) {
+          maxPenalty = rowPenalties[r];
+          isRow = true;
+          targetIdx = r;
+        }
+      }
+      for (let c = 0; c < cols; c++) {
+        if (colActive[c] && colPenalties[c] > maxPenalty) {
+          maxPenalty = colPenalties[c];
+          isRow = false;
+          targetIdx = c;
+        }
+      }
+
+      if (targetIdx === -1) break;
+
+      let chosenR = -1;
+      let chosenC = -1;
+      let minW = Infinity;
+
+      if (isRow) {
+        chosenR = targetIdx;
+        for (let c = 0; c < cols; c++) {
+          if (colActive[c] && workCost[chosenR][c] < minW) {
+            minW = workCost[chosenR][c];
+            chosenC = c;
+          }
+        }
+      } else {
+        chosenC = targetIdx;
+        for (let r = 0; r < rows; r++) {
+          if (rowActive[r] && workCost[r][chosenC] < minW) {
+            minW = workCost[r][chosenC];
+            chosenR = r;
+          }
+        }
+      }
+
+      if (chosenR === -1 || chosenC === -1) break;
+
+      const qty = Math.min(remSupply[chosenR], remDemand[chosenC]);
+      allocations[chosenR][chosenC] = qty;
+      isBasic[chosenR][chosenC] = true;
+      remSupply[chosenR] -= qty;
+      remDemand[chosenC] -= qty;
+
+      steps.push({
+        cell: [chosenR, chosenC],
+        allocated: qty,
+        unitCost: balancedCost[chosenR][chosenC],
+        penalty: maxPenalty,
+        desc: `${labelPrefix} selected cell (${chosenR + 1}, ${chosenC + 1}) with max penalty ${maxPenalty} [Unit ${isMax ? 'Profit' : 'Cost'} = ${balancedCost[chosenR][chosenC]}]. Allocated ${qty}.`,
+      });
+
+      if (remSupply[chosenR] === 0 && remDemand[chosenC] === 0) {
+        rowActive[chosenR] = false;
+        colActive[chosenC] = false;
+      } else if (remSupply[chosenR] === 0) {
+        rowActive[chosenR] = false;
+      } else {
+        colActive[chosenC] = false;
+      }
+    }
+  };
+
+  if (normMethod.includes('NORTH-WEST')) {
+    let r = 0;
+    let c = 0;
+    while (r < rows && c < cols) {
+      const qty = Math.min(remSupply[r], remDemand[c]);
+      allocations[r][c] = qty;
+      isBasic[r][c] = true;
+      remSupply[r] -= qty;
+      remDemand[c] -= qty;
+
+      steps.push({
+        cell: [r, c],
+        allocated: qty,
+        unitCost: balancedCost[r][c],
+        desc: `Allocated ${qty} units to (Row ${r + 1}, Col ${c + 1}) [Unit ${isMax ? 'Profit' : 'Cost'} = ${balancedCost[r][c]}]`,
+      });
+
+      if (remSupply[r] === 0 && remDemand[c] === 0) {
+        r++;
+        c++;
+      } else if (remSupply[r] === 0) {
+        r++;
+      } else {
+        c++;
+      }
+    }
+  } else if (normMethod.includes('MINIMUM ENTRY') || normMethod.includes('LEAST COST')) {
+    const activeCells = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        activeCells.push({ r, c, w: workCost[r][c] });
+      }
+    }
+    activeCells.sort((a, b) => a.w - b.w);
+
+    while (activeCells.length > 0) {
+      const top = activeCells.shift();
+      const { r, c } = top;
+      if (remSupply[r] > 0 && remDemand[c] > 0) {
+        const qty = Math.min(remSupply[r], remDemand[c]);
+        allocations[r][c] = qty;
+        isBasic[r][c] = true;
+        remSupply[r] -= qty;
+        remDemand[c] -= qty;
+
+        steps.push({
+          cell: [r, c],
+          allocated: qty,
+          unitCost: balancedCost[r][c],
+          desc: `${isMax ? 'Maximum profit' : 'Minimum cost'} cell (${r + 1}, ${c + 1}): unit value ${balancedCost[r][c]}, allocated ${qty}.`,
+        });
+      }
+    }
+  } else if (normMethod.includes('STEPPING STONE') || normMethod.includes('MODI')) {
+    // 1. Initial Basic Feasible Solution via VAM
+    runVamInitialBfs('Initial BFS (VAM)');
+
+    // 2. Stepping Stone Optimality Improvement Iterations
+    ensureNonDegenerateBasis(isBasic, workCost, rows, cols);
+    const MAX_SS_ITERS = 30;
+
+    for (let iter = 1; iter <= MAX_SS_ITERS; iter++) {
+      let bestEntering = null;
+      let bestDelta = -1e-9;
+      let bestLoop = null;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (isBasic[r][c]) continue;
+          const loop = findClosedSteppingStoneLoop(r, c, isBasic, rows, cols);
+          if (!loop) continue;
+
+          let delta = 0;
+          for (let k = 0; k < loop.length; k++) {
+            const [lr, lc] = loop[k];
+            delta += k % 2 === 0 ? workCost[lr][lc] : -workCost[lr][lc];
+          }
+
+          if (delta < bestDelta) {
+            bestDelta = delta;
+            bestEntering = [r, c];
+            bestLoop = loop;
+          }
+        }
+      }
+
+      if (!bestEntering || !bestLoop) {
+        steps.push({
+          cell: [0, 0],
+          allocated: 0,
+          unitCost: 0,
+          isImprovement: true,
+          isOptimalCheck: true,
+          desc: `Stepping Stone Optimality Check #${iter}: All closed-loop opportunity indices ≥ 0. Optimal transportation schedule confirmed.`,
+        });
+        break;
+      }
+
+      // Determine bottleneck theta along odd (-) cells in closed loop
+      let theta = Infinity;
+      let leavingIdx = -1;
+      for (let k = 1; k < bestLoop.length; k += 2) {
+        const [lr, lc] = bestLoop[k];
+        if (allocations[lr][lc] < theta) {
+          theta = allocations[lr][lc];
+          leavingIdx = k;
+        }
+      }
+
+      // Apply reallocation around closed loop
+      for (let k = 0; k < bestLoop.length; k++) {
+        const [lr, lc] = bestLoop[k];
+        if (k % 2 === 0) {
+          allocations[lr][lc] += theta;
+        } else {
+          allocations[lr][lc] -= theta;
+        }
+      }
+
+      const [er, ec] = bestEntering;
+      const [lvr, lvc] = bestLoop[leavingIdx];
+      isBasic[er][ec] = true;
+      isBasic[lvr][lvc] = false;
+      ensureNonDegenerateBasis(isBasic, workCost, rows, cols);
+
+      const loopNotation = bestLoop.map(([lr, lc], idx) => `${idx % 2 === 0 ? '+' : '-'}(${lr + 1},${lc + 1})`).join(' → ');
+      steps.push({
+        cell: [er, ec],
+        allocated: theta,
+        unitCost: balancedCost[er][ec],
+        isImprovement: true,
+        improvementIndex: Math.round(bestDelta * 100) / 100,
+        loop: bestLoop,
+        desc: `Stepping Stone Iteration ${iter}: Entering (${er + 1}, ${ec + 1}) with net opportunity index ${Math.round(bestDelta * 100) / 100}. Closed loop: ${loopNotation}. Shifted θ = ${theta} units.`,
+      });
+    }
+  } else {
+    // Vogel's Approximation Method (VAM)
+    runVamInitialBfs('VAM');
+  }
+
+  let totalCost = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      totalCost += allocations[r][c] * balancedCost[r][c];
+    }
+  }
+
+  return {
+    method,
+    isMax,
+    balancedCost,
+    balancedSupply,
+    balancedDemand,
+    dummyAdded,
+    allocations,
+    totalCost,
+    steps,
+  };
+}
+
+/* =========================================================================
+   2. ASSIGNMENT PROBLEM (TRUE KUHN-MUNKRES / HUNGARIAN METHOD)
+   ========================================================================= */
+
+function maxZeroBipartiteMatching(matrix) {
+  const size = matrix.length;
+  const EPS = 1e-9;
+  const matchCol = new Array(size).fill(-1); // matchCol[c] = r
+  const matchRow = new Array(size).fill(-1); // matchRow[r] = c
+
+  function tryAugment(r, visitedCols) {
+    for (let c = 0; c < size; c++) {
+      if (Math.abs(matrix[r][c]) <= EPS && !visitedCols[c]) {
+        visitedCols[c] = true;
+        if (matchCol[c] === -1 || tryAugment(matchCol[c], visitedCols)) {
+          matchCol[c] = r;
+          matchRow[r] = c;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  let count = 0;
+  for (let r = 0; r < size; r++) {
+    const visitedCols = new Array(size).fill(false);
+    if (tryAugment(r, visitedCols)) count++;
+  }
+
+  // König's minimum line cover from maximum matching
+  const markedRows = new Array(size).fill(false);
+  const markedCols = new Array(size).fill(false);
+  const queue = [];
+
+  for (let r = 0; r < size; r++) {
+    if (matchRow[r] === -1) {
+      markedRows[r] = true;
+      queue.push(r);
+    }
+  }
+
+  while (queue.length > 0) {
+    const r = queue.shift();
+    for (let c = 0; c < size; c++) {
+      if (Math.abs(matrix[r][c]) <= EPS && !markedCols[c]) {
+        markedCols[c] = true;
+        const matchedR = matchCol[c];
+        if (matchedR !== -1 && !markedRows[matchedR]) {
+          markedRows[matchedR] = true;
+          queue.push(matchedR);
+        }
+      }
+    }
+  }
+
+  const coveredRows = markedRows.map((marked) => !marked);
+  const coveredCols = markedCols;
+  const linesCount =
+    coveredRows.filter(Boolean).length + coveredCols.filter(Boolean).length;
+
+  return { count, matchRow, coveredRows, coveredCols, linesCount };
+}
+
+export function solveAssignment({ costMatrix, isMax = false }) {
+  const originalRows = costMatrix.length;
+  const originalCols = Math.max(...costMatrix.map((r) => r.length), 0);
+  if (originalRows === 0 || originalCols === 0) {
+    return { error: 'Assignment matrix cannot be empty.' };
+  }
+
+  const size = Math.max(originalRows, originalCols);
+  let dummyAdded = null;
+  if (originalRows < size) {
+    dummyAdded = { type: 'WORKER', count: size - originalRows };
+  } else if (originalCols < size) {
+    dummyAdded = { type: 'TASK', count: size - originalCols };
+  }
+
+  let matrix = Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => {
+      const val = costMatrix[r]?.[c];
+      return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+    })
+  );
+
+  const steps = [];
+
+  if (isMax) {
+    let maxVal = -Infinity;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (matrix[r][c] > maxVal) maxVal = matrix[r][c];
+      }
+    }
+    matrix = matrix.map((row) => row.map((v) => maxVal - v));
+    steps.push({
+      title: 'Conversion to Minimization',
+      desc: `Subtracted each entry from the maximum matrix value (${maxVal}).`,
+      matrix: matrix.map((r) => [...r]),
+    });
+  }
+
+  // Row Reduction
+  for (let r = 0; r < size; r++) {
+    const minRow = Math.min(...matrix[r]);
+    for (let c = 0; c < size; c++) {
+      matrix[r][c] -= minRow;
+    }
+  }
+  steps.push({
+    title: 'Row Reduction',
+    desc: 'Subtracted minimum entry of each row from all elements in that row.',
+    matrix: matrix.map((r) => [...r]),
+  });
+
+  // Column Reduction
+  for (let c = 0; c < size; c++) {
+    let minCol = Infinity;
+    for (let r = 0; r < size; r++) {
+      if (matrix[r][c] < minCol) minCol = matrix[r][c];
+    }
+    for (let r = 0; r < size; r++) {
+      matrix[r][c] -= minCol;
+    }
+  }
+  steps.push({
+    title: 'Column Reduction',
+    desc: 'Subtracted minimum entry of each column from all elements in that column.',
+    matrix: matrix.map((r) => [...r]),
+  });
+
+  // True Kuhn-Munkres Line-Covering & Uncovered-Min Matrix Adjustment Loop
+  const MAX_KM_ITERS = size * size + 10;
+  let matching = maxZeroBipartiteMatching(matrix);
+  let adjustIter = 0;
+
+  while (matching.count < size && adjustIter < MAX_KM_ITERS) {
+    adjustIter++;
+    let minUncovered = Infinity;
+    for (let r = 0; r < size; r++) {
+      if (matching.coveredRows[r]) continue;
+      for (let c = 0; c < size; c++) {
+        if (!matching.coveredCols[c] && matrix[r][c] < minUncovered) {
+          minUncovered = matrix[r][c];
+        }
+      }
+    }
+
+    if (!Number.isFinite(minUncovered) || minUncovered <= 0) break;
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (!matching.coveredRows[r] && !matching.coveredCols[c]) {
+          matrix[r][c] = Math.round((matrix[r][c] - minUncovered) * 1e6) / 1e6;
+        } else if (matching.coveredRows[r] && matching.coveredCols[c]) {
+          matrix[r][c] = Math.round((matrix[r][c] + minUncovered) * 1e6) / 1e6;
+        }
+      }
+    }
+
+    steps.push({
+      title: `Line Cover & Matrix Adjustment (Iteration ${adjustIter})`,
+      desc: `Minimum lines covering all zeros = ${matching.linesCount} < ${size}. Subtracted smallest uncovered entry (${minUncovered}) from uncovered cells and added it to line intersections.`,
+      linesCount: matching.linesCount,
+      minUncovered,
+      matrix: matrix.map((r) => [...r]),
+    });
+
+    matching = maxZeroBipartiteMatching(matrix);
+  }
+
+  const assignedCols = matching.matchRow;
+  const assignments = [];
+  let totalCost = 0;
+
+  for (let r = 0; r < size; r++) {
+    const c = assignedCols[r];
+    if (c === -1 || c === undefined) continue;
+    const isDummyWorker = r >= originalRows;
+    const isDummyTask = c >= originalCols;
+    const origCost = isDummyWorker || isDummyTask ? 0 : (costMatrix[r]?.[c] ?? 0);
+    totalCost += origCost;
+    assignments.push({
+      worker: isDummyWorker ? `Dummy W${r + 1}` : `Y${r + 1}`,
+      task: isDummyTask ? `Dummy T${c + 1}` : `X${c + 1}`,
+      rowIdx: r,
+      colIdx: c,
+      cost: origCost,
+      isDummy: isDummyWorker || isDummyTask,
+    });
+  }
+
+  steps.push({
+    title: 'Optimal Zero Assignment',
+    desc: `Minimum line cover reached full matrix rank (${size} lines = ${size}×${size}). Optimal 1-to-1 pairings extracted.`,
+    matrix: matrix.map((r) => [...r]),
+  });
+
+  return {
+    isMax,
+    originalRows,
+    originalCols,
+    size,
+    dummyAdded,
+    assignments,
+    totalCost,
+    steps,
+  };
+}
+
+/* =========================================================================
+   3. SHORTEST ROUTE / PATH (DIJKSTRA)
+   ========================================================================= */
+
+export function solveShortestPath({ edges, startNode = null, targetNode = null }) {
+  const graph = {};
+  const edgeWeights = {}; // Tracks minimum edge weight for each directed pair "U->V"
+  const allNodesSet = new Set();
+
+  for (let idx = 0; idx < edges.length; idx++) {
+    const { from, to, weight } = edges[idx];
+    const u = String(from ?? '').trim().toUpperCase();
+    const v = String(to ?? '').trim().toUpperCase();
+    const rawW = String(weight ?? '').trim();
+    if (!u && !v) continue;
+    if (!u || !v) {
+      return { error: `Edge row #${idx + 1} must specify both From and To nodes.` };
+    }
+    if (u === v) {
+      return { error: `Self-loop detected on node "${u}" (row #${idx + 1}). Remove self-loops before solving.` };
+    }
+    if (rawW === '' || !Number.isFinite(Number(rawW))) {
+      return { error: `Edge ${u} → ${v} (row #${idx + 1}) has an invalid numeric weight.` };
+    }
+    const w = Number(rawW);
+    if (w < 0) {
+      return { error: `Dijkstra's algorithm requires all edge weights to be non-negative (found ${w} on ${u} → ${v}).` };
+    }
+
+    allNodesSet.add(u);
+    allNodesSet.add(v);
+
+    const key = `${u}->${v}`;
+    if (edgeWeights[key] === undefined || w < edgeWeights[key]) {
+      edgeWeights[key] = w;
+    }
+
+    if (!graph[u]) graph[u] = [];
+    graph[u].push({ to: v, weight: w });
+  }
+
+  const nodes = Array.from(allNodesSet).sort();
+  if (nodes.length === 0) {
+    return { error: 'No valid graph edges provided.' };
+  }
+
+  if (startNode && !allNodesSet.has(startNode.toUpperCase())) {
+    return { error: `Starting node "${startNode.toUpperCase()}" does not exist in the defined edge table.` };
+  }
+  if (targetNode && !allNodesSet.has(targetNode.toUpperCase())) {
+    return { error: `Target destination node "${targetNode.toUpperCase()}" does not exist in the defined edge table.` };
+  }
+
+  const source = startNode && allNodesSet.has(startNode.toUpperCase()) ? startNode.toUpperCase() : nodes[0];
+  const target = targetNode && allNodesSet.has(targetNode.toUpperCase()) ? targetNode.toUpperCase() : nodes[nodes.length - 1];
+
+  const distances = {};
+  const previous = {};
+  const unvisited = new Set(nodes);
+  const steps = [];
+
+  nodes.forEach((node) => {
+    distances[node] = node === source ? 0 : Infinity;
+    previous[node] = null;
+  });
+
+  steps.push({
+    step: 0,
+    currentNode: source,
+    distances: { ...distances },
+    desc: `Initialized source node ${source} distance to 0, all other nodes to ∞.`,
+  });
+
+  let stepNum = 1;
+  while (unvisited.size > 0) {
+    let curr = null;
+    let minDist = Infinity;
+    for (const node of unvisited) {
+      if (distances[node] < minDist) {
+        minDist = distances[node];
+        curr = node;
+      }
+    }
+
+    if (curr === null || minDist === Infinity) break;
+
+    unvisited.delete(curr);
+
+    const neighbors = graph[curr] || [];
+    for (const edge of neighbors) {
+      if (unvisited.has(edge.to)) {
+        const alt = distances[curr] + edge.weight;
+        if (alt < distances[edge.to]) {
+          distances[edge.to] = alt;
+          previous[edge.to] = curr;
+          steps.push({
+            step: stepNum++,
+            currentNode: curr,
+            relaxedNode: edge.to,
+            newDistance: alt,
+            distances: { ...distances },
+            desc: `Relaxed edge ${curr} → ${edge.to} (Weight ${edge.weight}). New distance: ${alt}.`,
+          });
+        }
+      }
+    }
+  }
+
+  const path = [];
+  let curr = target;
+  while (curr !== null) {
+    path.unshift(curr);
+    curr = previous[curr];
+  }
+
+  const isReachable = Number.isFinite(distances[target]) && path[0] === source;
+
+  return {
+    source,
+    target,
+    allNodes: nodes,
+    distances,
+    edgeWeights,
+    isReachable,
+    path: isReachable ? path : [],
+    totalDistance: isReachable ? distances[target] : null,
+    steps,
+  };
+}
+
+/* =========================================================================
+   4. NETWORK FLOW (MAXIMUM FLOW / MINIMUM CUT — EDMONDS-KARP)
+   ========================================================================= */
+
+export function solveNetworkFlow({ edges, sourceNode = null, sinkNode = null }) {
+  const allNodesSet = new Set();
+  const parsedEdges = [];
+
+  for (let idx = 0; idx < edges.length; idx++) {
+    const { from, to, capacity: cap } = edges[idx];
+    const u = String(from ?? '').trim().toUpperCase();
+    const v = String(to ?? '').trim().toUpperCase();
+    const rawCap = String(cap ?? '').trim();
+    if (!u && !v) continue;
+    if (!u || !v) {
+      return { error: `Arc row #${idx + 1} must specify both From and To nodes.` };
+    }
+    if (u === v) {
+      return { error: `Self-loop detected on node "${u}" (row #${idx + 1}). Remove self-loops before solving.` };
+    }
+    if (rawCap === '' || !Number.isFinite(Number(rawCap)) || Number(rawCap) < 0) {
+      return { error: `Arc ${u} → ${v} (row #${idx + 1}) must have a finite non-negative capacity.` };
+    }
+    allNodesSet.add(u);
+    allNodesSet.add(v);
+    parsedEdges.push({ from: u, to: v, capacity: Number(rawCap) });
+  }
+
+  const nodes = Array.from(allNodesSet).sort();
+  if (nodes.length < 2) {
+    return { error: 'At least 2 distinct nodes are required for network flow.' };
+  }
+
+  if (sourceNode && !allNodesSet.has(sourceNode.toUpperCase())) {
+    return { error: `Source node "${sourceNode.toUpperCase()}" does not exist in the arc table.` };
+  }
+  if (sinkNode && !allNodesSet.has(sinkNode.toUpperCase())) {
+    return { error: `Sink node "${sinkNode.toUpperCase()}" does not exist in the arc table.` };
+  }
+
+  const source = sourceNode && allNodesSet.has(sourceNode.toUpperCase()) ? sourceNode.toUpperCase() : nodes[0];
+  const sink = sinkNode && allNodesSet.has(sinkNode.toUpperCase()) ? sinkNode.toUpperCase() : nodes[nodes.length - 1];
+
+  if (source === sink) {
+    return { error: 'Source and Sink nodes must be distinct.' };
+  }
+
+  const capacity = {};
+  const netFlow = {};
+  nodes.forEach((u) => {
+    capacity[u] = {};
+    netFlow[u] = {};
+    nodes.forEach((v) => {
+      capacity[u][v] = 0;
+      netFlow[u][v] = 0;
+    });
+  });
+
+  parsedEdges.forEach(({ from, to, capacity: c }) => {
+    capacity[from][to] += c;
+  });
+
+  const residual = {};
+  nodes.forEach((u) => {
+    residual[u] = { ...capacity[u] };
+  });
+
+  let maxFlow = 0;
+  const augmentingPaths = [];
+
+  function bfs() {
+    const parent = {};
+    const visited = new Set([source]);
+    const queue = [source];
+
+    while (queue.length > 0) {
+      const u = queue.shift();
+      if (u === sink) break;
+
+      for (const v of nodes) {
+        if (!visited.has(v) && residual[u][v] > 0) {
+          visited.add(v);
+          parent[v] = u;
+          queue.push(v);
+        }
+      }
+    }
+
+    if (!visited.has(sink)) return null;
+
+    const path = [];
+    let curr = sink;
+    let bottleneck = Infinity;
+
+    while (curr !== source) {
+      const prev = parent[curr];
+      bottleneck = Math.min(bottleneck, residual[prev][curr]);
+      const isReverse = capacity[prev][curr] === 0 || netFlow[curr][prev] > 0;
+      path.unshift({ from: prev, to: curr, isReverse });
+      curr = prev;
+    }
+
+    return { path, bottleneck };
+  }
+
+  const buildArcFlowSnapshot = () => {
+    const snapshot = [];
+    for (const u of nodes) {
+      for (const v of nodes) {
+        if (capacity[u][v] > 0) {
+          const fl = netFlow[u][v];
+          const cap = capacity[u][v];
+          snapshot.push({
+            from: u,
+            to: v,
+            capacity: cap,
+            flow: fl,
+            residual: cap - fl,
+            utilization: cap > 0 ? Math.round((fl / cap) * 1000) / 10 : 0,
+            isSaturated: fl >= cap && cap > 0,
+          });
+        }
+      }
+    }
+    return snapshot;
+  };
+
+  let res;
+  while ((res = bfs()) !== null) {
+    const { path, bottleneck } = res;
+    maxFlow += bottleneck;
+
+    path.forEach(({ from, to }) => {
+      residual[from][to] -= bottleneck;
+      residual[to][from] += bottleneck;
+
+      // Authoritative net flow update accounting for reverse residual cancellations
+      if (netFlow[to][from] > 0) {
+        const cancel = Math.min(netFlow[to][from], bottleneck);
+        netFlow[to][from] -= cancel;
+        netFlow[from][to] += bottleneck - cancel;
+      } else {
+        netFlow[from][to] += bottleneck;
+      }
+    });
+
+    augmentingPaths.push({
+      path: [source, ...path.map((p) => p.to)],
+      arcs: path,
+      bottleneck,
+      cumulativeFlow: maxFlow,
+      flowSnapshot: buildArcFlowSnapshot(),
+      desc: `Augmenting Path: ${[source, ...path.map((p) => p.to)].join(' → ')} with bottleneck capacity ${bottleneck}.`,
+    });
+  }
+
+  // Min-Cut: reachable nodes from source in final residual graph
+  const minCutReachable = new Set([source]);
+  const queue = [source];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    for (const v of nodes) {
+      if (!minCutReachable.has(v) && residual[u][v] > 0) {
+        minCutReachable.add(v);
+        queue.push(v);
+      }
+    }
+  }
+
+  const minCutEdges = [];
+  let cutCapacity = 0;
+  for (const u of minCutReachable) {
+    for (const v of nodes) {
+      if (!minCutReachable.has(v) && capacity[u][v] > 0) {
+        minCutEdges.push({ from: u, to: v, capacity: capacity[u][v] });
+        cutCapacity += capacity[u][v];
+      }
+    }
+  }
+
+  const edgeFlows = buildArcFlowSnapshot();
+
+  return {
+    source,
+    sink,
+    nodes,
+    maxFlow,
+    cutCapacity,
+    isDisconnected: maxFlow === 0,
+    edgeFlows,
+    augmentingPaths,
+    minCutReachable: Array.from(minCutReachable),
+    minCutEdges,
+  };
+}
+
+/* =========================================================================
+   5. PROJECT SCHEDULING (PERT / CPM — KAHN'S TOPOLOGICAL SORT)
+   ========================================================================= */
+
+export function solveScheduling({ tasks }) {
+  const cleanTasks = [];
+  const seenNames = new Set();
+
+  for (let idx = 0; idx < tasks.length; idx++) {
+    const t = tasks[idx];
+    const name = String(t.task ?? '').trim().toUpperCase();
+    if (!name) continue;
+
+    if (seenNames.has(name)) {
+      return { error: `Duplicate activity code "${name}" detected. Each activity must have a unique identifier.` };
+    }
+    seenNames.add(name);
+
+    const rawA = String(t.optTime ?? '').trim();
+    const rawM = String(t.likelyTime ?? '').trim();
+    const rawB = String(t.pessTime ?? '').trim();
+
+    if (rawA === '' || rawM === '' || rawB === '') {
+      return { error: `Activity "${name}" must provide Optimistic (a), Most Likely (m), and Pessimistic (b) time estimates.` };
+    }
+
+    const a = Number(rawA);
+    const m = Number(rawM);
+    const b = Number(rawB);
+
+    if (!Number.isFinite(a) || !Number.isFinite(m) || !Number.isFinite(b)) {
+      return { error: `Activity "${name}" contains non-numeric time estimates.` };
+    }
+    if (a < 0 || m < 0 || b < 0) {
+      return { error: `Activity "${name}" time estimates must be non-negative (≥ 0).` };
+    }
+    if (a > m || m > b) {
+      return { error: `Activity "${name}" violates PERT ordering: Optimistic (${a}) ≤ Most Likely (${m}) ≤ Pessimistic (${b}) is required.` };
+    }
+
+    const duration = (a + 4 * m + b) / 6;
+    const variance = Math.pow((b - a) / 6, 2);
+
+    const preds = Array.from(
+      new Set(
+        String(t.predecessor || '')
+          .split(/[,;\s]+/)
+          .map((p) => p.trim().toUpperCase())
+          .filter((p) => p && p !== '-' && p !== 'NONE')
+      )
+    );
+
+    cleanTasks.push({
+      task: name,
+      predecessors: preds,
+      optTime: a,
+      likelyTime: m,
+      pessTime: b,
+      duration: Math.abs(duration) < 1e-12 ? 0 : duration,
+      variance: Math.abs(variance) < 1e-12 ? 0 : variance,
+    });
+  }
+
+  if (cleanTasks.length === 0) {
+    return { error: 'No valid tasks provided.' };
+  }
+
+  const taskMap = {};
+  cleanTasks.forEach((t) => {
+    taskMap[t.task] = {
+      ...t,
+      es: 0,
+      ef: 0,
+      ls: 0,
+      lf: 0,
+      slack: 0,
+      isCritical: false,
+    };
+  });
+
+  // Validate predecessor references & build adjacency/in-degree for Kahn's Algorithm
+  const successors = {};
+  const inDegree = {};
+  cleanTasks.forEach((t) => {
+    successors[t.task] = [];
+    inDegree[t.task] = 0;
+  });
+
+  for (const t of cleanTasks) {
+    for (const p of t.predecessors) {
+      if (!taskMap[p]) {
+        return { error: `Activity "${t.task}" references unknown predecessor "${p}". All predecessors must be defined activities.` };
+      }
+      if (p === t.task) {
+        return { error: `Activity "${t.task}" cannot list itself as its own predecessor.` };
+      }
+      successors[p].push(t.task);
+      inDegree[t.task]++;
+    }
+  }
+
+  // Kahn's Topological Sort (Deterministic cycle detection & zero-duration safe ordering)
+  const kahnQueue = cleanTasks.filter((t) => inDegree[t.task] === 0).map((t) => t.task);
+  const topoOrderNames = [];
+
+  while (kahnQueue.length > 0) {
+    const curr = kahnQueue.shift();
+    topoOrderNames.push(curr);
+    for (const succ of successors[curr]) {
+      inDegree[succ]--;
+      if (inDegree[succ] === 0) {
+        kahnQueue.push(succ);
+      }
+    }
+  }
+
+  if (topoOrderNames.length < cleanTasks.length) {
+    const cyclicNodes = cleanTasks
+      .filter((t) => inDegree[t.task] > 0)
+      .map((t) => t.task);
+    return {
+      error: `Circular precedence dependency (cycle) detected involving activities: ${cyclicNodes.join(', ')}.`,
+    };
+  }
+
+  const topoForward = topoOrderNames.map((name) => taskMap[name]);
+
+  // Forward Pass strictly in topological order
+  topoForward.forEach((node) => {
+    const maxPredEF =
+      node.predecessors.length > 0
+        ? Math.max(...node.predecessors.map((p) => taskMap[p].ef))
+        : 0;
+    node.es = Math.abs(maxPredEF) < 1e-12 ? 0 : maxPredEF;
+    const rawEf = node.es + node.duration;
+    node.ef = Math.abs(rawEf) < 1e-12 ? 0 : rawEf;
+  });
+
+  const projectDuration = Math.max(...topoForward.map((n) => n.ef));
+
+  // Backward Pass strictly in reverse topological order
+  const topoBackward = [...topoForward].reverse();
+  topoBackward.forEach((node) => {
+    const succs = successors[node.task] || [];
+    const minSuccLS =
+      succs.length > 0
+        ? Math.min(...succs.map((s) => taskMap[s].ls))
+        : projectDuration;
+    node.lf = Math.abs(minSuccLS) < 1e-12 ? 0 : minSuccLS;
+    const rawLs = node.lf - node.duration;
+    node.ls = Math.abs(rawLs) < 1e-12 ? 0 : rawLs;
+  });
+
+  // Calculate slack & critical path in topological order
+  const criticalPathTasks = [];
+  let criticalVariance = 0;
+
+  topoForward.forEach((node) => {
+    const rawSlack = node.ls - node.es;
+    node.slack = Math.abs(rawSlack) < 1e-9 ? 0 : rawSlack;
+    if (node.slack === 0) {
+      node.isCritical = true;
+      criticalPathTasks.push(node.task);
+      criticalVariance += node.variance;
+    }
+  });
+
+  // Construct transparent step-by-step audit manifest
+  const steps = [];
+
+  topoForward.forEach((node) => {
+    const predDetails =
+      node.predecessors.length > 0
+        ? `max(${node.predecessors.map((p) => `${p}.EF[${taskMap[p]?.ef}]`).join(', ')}) = ${node.es}`
+        : '0 (No Predecessors / Project Start)';
+    steps.push({
+      stepNumber: steps.length + 1,
+      phase: 'FORWARD',
+      phaseLabel: 'FORWARD PASS',
+      task: node.task,
+      formula: 'ES = max(EF₍ₚᵣₑ𝒹₎), EF = ES + tₑ',
+      description: `Forward Pass for Activity "${node.task}": ES = ${node.es}, EF = ${node.ef}`,
+      details: `Predecessor calculation: ${predDetails}. Early Finish: ${node.es} + ${node.duration} = ${node.ef}`,
+      es: node.es,
+      ef: node.ef,
+      ls: node.ls,
+      lf: node.lf,
+      duration: node.duration,
+      slack: node.slack,
+      isCritical: node.isCritical,
+    });
+  });
+
+  steps.push({
+    stepNumber: steps.length + 1,
+    phase: 'DURATION',
+    phaseLabel: 'PROJECT DURATION',
+    task: 'MILESTONE',
+    formula: 'T* = max(EF₍ₐₗₗ₎)',
+    description: `Project Completion Horizon: T* = ${projectDuration} time units`,
+    details: `Maximum Early Finish across all terminal activities defines the minimal project duration T* = ${projectDuration}.`,
+    projectDuration,
+  });
+
+  topoBackward.forEach((node) => {
+    const succs = successors[node.task] || [];
+    const succDetails =
+      succs.length > 0
+        ? `min(${succs.map((s) => `${s}.LS[${taskMap[s]?.ls}]`).join(', ')}) = ${node.lf}`
+        : `T* = ${projectDuration} (Terminal Activity / Project Finish)`;
+    steps.push({
+      stepNumber: steps.length + 1,
+      phase: 'BACKWARD',
+      phaseLabel: 'BACKWARD PASS',
+      task: node.task,
+      formula: 'LF = min(LS₍ₛᵤ꜀꜀₎), LS = LF - tₑ',
+      description: `Backward Pass for Activity "${node.task}": LF = ${node.lf}, LS = ${node.ls}`,
+      details: `Successor calculation: ${succDetails}. Late Start: ${node.lf} - ${node.duration} = ${node.ls}`,
+      es: node.es,
+      ef: node.ef,
+      ls: node.ls,
+      lf: node.lf,
+      duration: node.duration,
+      slack: node.slack,
+      isCritical: node.isCritical,
+    });
+  });
+
+  topoForward.forEach((node) => {
+    steps.push({
+      stepNumber: steps.length + 1,
+      phase: 'SLACK',
+      phaseLabel: 'FLOAT & CRITICALITY',
+      task: node.task,
+      formula: 'Total Float (TF) = LS - ES',
+      description: `Float Evaluation for Activity "${node.task}": TF = ${node.slack} (${node.isCritical ? 'CRITICAL' : 'NON-CRITICAL'})`,
+      details: `TF = ${node.ls} - ${node.es} = ${node.slack}. ${
+        node.isCritical
+          ? 'Zero float detected: Activity lies on the Critical Path (bottleneck).'
+          : `Positive float detected: Activity can be delayed by up to ${node.slack} units without delaying project completion.`
+      }`,
+      es: node.es,
+      ef: node.ef,
+      ls: node.ls,
+      lf: node.lf,
+      duration: node.duration,
+      slack: node.slack,
+      isCritical: node.isCritical,
+    });
+  });
+
+  return {
+    tasks: cleanTasks.map((t) => taskMap[t.task]),
+    topoOrder: topoOrderNames,
+    projectDuration,
+    criticalPath: criticalPathTasks,
+    criticalVariance: Math.abs(criticalVariance) < 1e-12 ? 0 : criticalVariance,
+    standardDeviation: Math.abs(criticalVariance) < 1e-12 ? 0 : Math.sqrt(criticalVariance),
+    steps,
+  };
+}

@@ -1,154 +1,28 @@
-# OPERATIONS DAILY — SYSTEM SPECIFICATIONS & ARCHITECTURAL REFERENCE
+# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V2.0.0)
 
-## 1. SYSTEM OVERVIEW
-**Operations Daily** is a web-based optimization suite and procedural challenge platform for Operations Research. It delivers interactive mathematical optimization for Linear Programming (LP) and Integer Programming (IP) problems, step-by-step educational tableau derivations, dynamic 2D geometric visualizations, and automated daily challenge generation with solution verification.
+## 1. CORE IDENTITY & VISUAL DESIGN
+- Project Name: Operations Daily (v2.0.0)
+- Dual Theme Support: High-Contrast Retro Green Dark Theme (default) and High-Contrast Light Terminal Theme, powered by semantic CSS tokens in `src/assets/styles/themes.css`.
+- Typography: Orbitron display headings + Share Tech Mono / Courier New monospace data & tableaus.
+- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle and `VER 2.0.0`.
+- Window Frame Motif: Modular retro window headers with 3 status dots, uppercase tracking, and semantic border/surface tokens.
 
-### Technology Stack
-* **Runtime & Bundler**: React 18+ with Vite, ES Modules.
-* **Styling**: Tailwind CSS with custom retro CRT scanlines, phosphorus amber/green themes, and monospace typography.
-* **Vector Graphics**: Native SVG 2D Cartesian transformation pipeline with dynamic viewport bounding, pan, and zoom.
-* **Persistence & Backend**: Firebase Authentication and Firestore real-time cloud persistence with transparent guest fallback to local storage.
-* **Mathematical Core**: Proprietary exact rational fraction arithmetic engine (`Fraction` class) supporting symbolic row operations without IEEE-754 floating-point drift.
+## 2. NAVIGATION FLOW
+1. Home Page (`/`): 4 Cards (Solver, Daily Challenge, History, Settings).
+2. Course Selection (`/solver`, `/challenge`, `/history`): OR I (Active) & OR II (Coming Soon).
+3. OR I Solver Hub (`/solver/or-1`): LP Solver, IP Solver, Sensitivity Analysis, Special Solvers.
+4. LP Solver (`/solver/lp`): Big M, Dual Simplex, Simplex Duality.
+5. IP Solver (`/solver/ip`): Cutting Plane (Gomory), Branch & Bound.
+6. Sensitivity Analysis (`/solver/sensitivity`): Post-optimality ranges, shadow prices, 100% Rule workbench, and Reinput.
+7. Special Solvers Hub (`/solver/special`): Transportation (`/transportation`), Assignment (`/assignment`), Shortest Route (`/shortest-route`), Network Flow (`/network-flow`), Project Scheduling (`/project-scheduling`).
+8. Daily Challenge (`/challenge`): Daily LP, Daily IP, Daily SA, Daily SP (with Today Integrity Lockout + Past Archive Practice Mode from August 2026 onward).
+9. History (`/history`): Solver History (filterable log + reload + export) and Challenge History (4 interactive calendars bounded August 2026–Today).
+10. Settings (`/settings`): Account (Google Sign-In + Firebase Cloud Sync), Theme (Dark / Light), Number Display (Exact Fraction / Rounded Decimal 0–6 places), Review (UAT QR + 5-Star Rating).
 
----
+## 3. STANDARDIZED SOLVER OUTPUT LAYOUT
+All optimization solvers adhere to a unified cognitive structure:
+`Given` -> `Individual Solution Steps (including final optimal table)` -> `Final Answer (summary only)` -> `Reinput` (Sensitivity Analysis only).
 
-## 2. APPLICATION ROUTING & NAVIGATION
-The interface uses a multi-tier window hierarchy with contextual retro navigation bars:
-
-* **Home Hub (`/`)**: Main selection grid with pixel-art window icons:
-  * `SOLVER` $\to$ `/solver`
-  * `DAILY CHALLENGE` $\to$ `/challenge`
-  * `LOGS / HISTORY` $\to$ `/history`
-  * `SYSTEM SETTINGS` $\to$ `/settings`
-* **Solver Mode Hub (`/solver`)**:
-  * `LP SOLVER` $\to$ `/solver/lp`
-  * `IP SOLVER` $\to$ `/solver/ip`
-* **LP Solver Terminal (`/solver/lp`)**:
-  * Dedicated Linear Programming engine interface.
-  * Supported Methods: `BIG M`, `DUAL SIMPLEX`, `PRIMAL-DUAL`.
-* **IP Solver Terminal (`/solver/ip`)**:
-  * Dedicated Integer Programming engine interface.
-  * Supported Methods: `CUTTING PLANE` (Gomory's method), `BRANCH & BOUND`.
-* **Daily Challenge Hub (`/challenge`)**:
-  * Dual-mode selection terminal for daily procedurally generated `LP` and `IP` problems.
-  * Real-time countdown timer to the next local midnight rollover (`00:00:00`).
-* **History Log Terminal (`/history`)**:
-  * Dual-mode audit view: `SOLVER HISTORY` (manual solver runs) and `CHALLENGE LOGS` (daily challenge completion records).
-  * Feature-rich problem inspection and one-click re-population into the solver.
-* **Settings & Access Hub (`/settings`)**:
-  * User profile management, login/registration dialogs, user credential state, theme indicator, and feedback portal.
-
----
-
-## 3. MATHEMATICAL ENGINES & ALGORITHMS
-
-### 3.1 Exact Rational Arithmetic (`src/services/fractionUtils.js`)
-* **Fraction Class**: Encapsulates rational numbers as immutable numerator/denominator pairs $(n / d)$ with automated Euclidean Greatest Common Divisor (GCD) reduction.
-* **Continued Fraction Approximation**: Converts user-entered decimals or floating-point intermediate values into exact canonical fractions up to specified precision thresholds.
-* **String Parser**: Seamlessly parses integer (`"5"`), fraction (`"14/5"`), and decimal (`"2.8"`) inputs.
-
-### 3.2 Linear Programming Engines (`src/services/`)
-1. **Big M Simplex (`bigMEngine.js`)**:
-   * Introduces slack variables ($S_i \ge 0$) for $\le$ constraints, surplus variables ($E_i \ge 0$) for $\ge$ constraints, and artificial variables ($A_i \ge 0$) for $=$ and $\ge$ constraints.
-   * Objective penalty: assigns $+M$ (Minimization) or $-M$ (Maximization) coefficients to artificial variables.
-   * Generates step-by-step simplex tableaus with variable basis identification, minimum ratio test quotients, entering/leaving vectors, and explicit row operation formulas (e.g. $R_i \leftarrow R_i - c \cdot R_{pivot}$).
-   * Detects and reports infeasible formulations (artificial variables persisting in optimal basis) and unbounded problems (non-positive pivot columns).
-2. **Dual Simplex (`dualSimplexEngine.js`)**:
-   * Evaluates problems that are dual-feasible but primal-infeasible (negative RHS values).
-   * Identifies the pivot row by finding the most negative RHS, then selects the entering variable via the dual minimum ratio test.
-3. **Primal-Dual Simplex (`primalDualEngine.js`)**:
-   * Automatically formulates the mathematical dual problem, solves the system, and extracts both primal and dual optimal vectors via complementary slackness conditions.
-
-### 3.3 Integer Programming Engines (`src/services/cuttingPlaneEngine.js`)
-1. **Gomory's Fractional Cutting Plane (`solveCuttingPlane`)**:
-   * Solves the continuous LP relaxation to optimality using Big M Simplex.
-   * If non-integer solutions exist for integer-constrained variables, it identifies the basic variable with the largest fractional component $f_0 = b_i - \lfloor b_i \rfloor$.
-   * Generates a Gomory fractional cut constraint: $\sum f_j X_j \ge f_0 \implies - \sum f_j X_j + S_{cut} = -f_0$.
-   * Appends the cut to the tableau and re-optimizes using the Dual Simplex algorithm iteratively until all decision variables are integral.
-2. **Branch and Bound (`solveBranchAndBound`)**:
-   * Executes continuous LP relaxations across a recursive exploration tree.
-   * Identifies non-integer variable candidates $X_k$ with non-zero fractional parts and branches into two disjoint sub-problems: $X_k \le \lfloor X_k \rfloor$ and $X_k \ge \lceil X_k \rceil$.
-   * Tracks global upper/lower bounds, prunes fathomed or infeasible branches, and records all node states into an interactive step-by-step tree visualization.
-
----
-
-## 4. 2D CARTESIAN GRAPHICAL ENGINE (`src/components/solver/GraphVisualization.jsx`)
-
-* **Activation Threshold**: Automatically mounts whenever decision variable count $n = 2$ ($X_1, X_2$).
-* **SVG Coordinate Transformation**:
-  * Mathematical first-quadrant transformation converting Cartesian space $(X_1, X_2)$ to inverted SVG pixel coordinates $(x, y)$.
-  * Dynamic domain scaling based on constraint axes intercepts and optimal point coordinates.
-* **Visual Elements**:
-  * **Feasible Region Polygon**: Rendered as a semi-transparent luminous green polygon (`#22c55e` with `0.15` opacity).
-  * **Constraint Boundary Lines**: High-contrast multi-color palette (Amber, Cyan, Magenta, Violet, Orange, Emerald) distinguishing each constraint $C_1 \dots C_6$.
-  * **On-Canvas Badges**: Interactive pill tags placed along constraint segments denoting the constraint identifier.
-  * **Optimal Vertex Marker**: Radiant star badge ($\star$) with animated pulse rings and coordinate annotation box displaying exact rational fractions and evaluated decimals.
-  * **Legend Bar**: Formula footer translating each colored line to its exact mathematical constraint equation.
-* **Canvas Interactivity**:
-  * Pan: Click and drag anywhere within the viewport.
-  * Zoom: Mouse wheel scaling centered on cursor coordinates.
-  * Controls: Zoom In, Zoom Out, and Reset Viewport buttons.
-
----
-
-## 5. DAILY CHALLENGE & GUARD SYSTEM
-
-### 5.1 Procedural Generation Engine
-* **Deterministic Mulberry32 PRNG**: Uses the current date string (`YYYY-MM-DD`) as an integer seed to produce a deterministic model instance per 24-hour cycle.
-* **Model Parameters**:
-  * Random variable dimensions: 2 to 4 decision variables.
-  * Random constraint depth: 2 to 4 subjective constraints with mixed relations ($\le, \ge, =$).
-  * Random objective vector: Maximization or Minimization with non-zero integer coefficients.
-* **Real-Time Countdown**: Live countdown displaying hours, minutes, and seconds until the next local midnight reset.
-
-### 5.2 Automated Verification Pipeline
-* User submissions are verified against the exact mathematical solution computed by the optimization engine:
-  * Objective value tolerance: $|Z_{user} - Z_{optimal}| < 0.01$.
-  * Vector variable tolerance: $|X_{i, user} - X_{i, optimal}| < 0.01$ for all variables.
-* Successful submissions automatically record the date, time, and model snapshot to Firestore and local history.
-
-### 5.3 Active Daily Challenge Guard
-* **Purpose**: Prevents solver cheating by barring automated solution computation for today's active challenge while permitting past challenges.
-* **Scope**: Strictly evaluates against today's active date key (`todayKey()`).
-* **Canonical Signature Matching**:
-  * Evaluates variable count and optimization direction.
-  * Normalizes and compares objective coefficients.
-  * Computes canonical, order-independent signatures for all constraints: `[coefficients]|relation|rhs`.
-  * Matches models even if the user enters constraints in permuted row order or inputs fractional vs. decimal numbers.
-* **Enforcement & Feedback**:
-  * If a match is detected:
-    1. Solver execution is blocked immediately before invoking mathematical engines.
-    2. Any existing results, tableaus, and graphs are cleared (`null`).
-    3. No record is saved to solve history.
-    4. An amber retro-styled warning banner is displayed:
-       `⚠ RESTRICTED TRANSMISSION — ACTIVE DAILY CHALLENGE DETECTED`
-    5. Direct shortcut button provided to navigate to `/challenge`.
-  * **Past Challenges**: Challenges from previous days are exempted and solve normally.
-
----
-
-## 6. DATA PERSISTENCE & USER ARCHITECTURE
-
-### 6.1 Storage Strategy
-The system operates a dual-tier persistence layer:
-1. **Authenticated Users (Firebase Firestore)**:
-   * Collections:
-     * `users/{uid}/history/{recordId}`: User's manual solver records with full model snapshots, optimal values, and timestamps.
-     * `users/{uid}/challenges/{challengeType_dateKey}`: Challenge completion records with completion timestamps.
-   * State Synchronization: Automatic background reconciliation upon login.
-2. **Guest Users (LocalStorage)**:
-   * Keys: `op_guest_solve_history`, `op_guest_challenge_lp_solved`, `op_guest_challenge_ip_solved`.
-   * Unauthenticated users have full local functionality without requiring an account.
-
-### 6.2 Authentication & Security
-* **Firebase Auth**: Email/password authentication with client-side credential validation ($\ge 6$ character password requirement).
-* **Superuser Administrative Account**:
-  * Email: `project.operations.daily@gmail.com`
-  * Pre-configured administrative privileges and instant verification.
-
----
-
-## 7. CODEBASE CONVENTIONS & QUALITY STANDARDS
-* **Exact Imports**: Strict ES Module named imports.
-* **Component Modularity**: Separation between layout containers (`Window`, `Navbar`), domain components (`SolverForm`, `TableauDisplay`, `GraphVisualization`), and mathematical services (`*Engine.js`, `fractionUtils.js`).
-* **Clean Code Standards**: No dead code artifacts, obsolete prompt text, or cluttering inline comments. All mathematical transformations and complex logic are documented with concise JSDoc function headers.
+## 4. PERSISTENCE & SECURITY ARCHITECTURE
+- Guest sessions store state in browser `localStorage` with defensive error handling.
+- Authenticated Google sessions synchronize user-scoped records (`/users/{uid}`, `/users/{uid}/solves`, `/users/{uid}/challenges`, `/ratings`) via Firebase Firestore governed by default-deny `firestore.rules`.

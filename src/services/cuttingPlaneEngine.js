@@ -1,19 +1,25 @@
 /**
- * Integer Programming Engines:
- * 1. Cutting Plane (Gomory's Fractional Cutting Plane Method)
- * 2. Branch and Bound
- * Generates educational step-by-step tableaus, Gomory cut derivations, dual pivots,
- * row operations, and clear explanations.
+ * Cutting Plane Engine for Integer Programming (IP)
+ * Gomory's Fractional Cutting Plane Method
+ *
+ * Implements the 13-step pedagogical Cutting Plane procedure with full
+ * multi-row dual-simplex feasibility restoration and explicit cut-limit checks.
  */
 
-import { Fraction, toFraction, formatRowOp } from './fractionUtils.js';
+import { Fraction, toFraction } from './fractionUtils.js';
 import { solveBigM } from './bigMEngine.js';
 
-/* ============================================================
-   1. Gomory's Fractional Cutting Plane Solver
-   ============================================================ */
 export function solveCuttingPlane({ isMax = true, objective = [], constraints = [] }) {
-  // 1. Solve initial continuous LP relaxation using robust Big-M
+  if (!objective || objective.length === 0) {
+    return { error: 'Objective function cannot be empty.' };
+  }
+  if (!constraints || constraints.length === 0) {
+    return { error: 'At least one constraint is required.' };
+  }
+
+  const numVars = objective.length;
+
+  // ── Phase 1: Continuous LP Relaxation (Steps 1 to 7) ──
   const lpResult = solveBigM({ isMax, objective, constraints });
 
   if (lpResult.status === 'Unbounded' || lpResult.status === 'Infeasible' || lpResult.error) {
@@ -21,357 +27,479 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
   }
 
   const steps = [];
-  const numVars = objective.length;
 
-  // Clone steps from LP relaxation
-  lpResult.steps.forEach((st) => {
-    steps.push({
-      ...st,
-      title: `[LP Relaxation] ${st.title}`,
-      explanation: `Phase 1 (Continuous LP Relaxation): ${st.explanation}`,
-    });
+  const rawLpSteps = (lpResult.steps || []).filter((s) => s.type !== 'OPTIMAL_EXTRACTION');
+
+  rawLpSteps.forEach((st, idx) => {
+    const clone = { ...st, stepIndex: idx + 1, stepNumber: idx + 1 };
+    if (idx === 0) {
+      clone.description = `SOLVE THE ${isMax ? 'MAXIMIZATION' : 'MINIMIZATION'} PROBLEM USING CUTTING PLANE METHOD`;
+    }
+    if (idx === rawLpSteps.length - 1) {
+      clone.statusText = 'LINEAR FEASIBILITY AND OPTIMALITY ACHIEVED. CHECKING FOR FRACTIONAL RHS';
+    }
+    steps.push(clone);
   });
 
-  // Check if initial LP solution is already integer
-  const finalLpStep = lpResult.steps[lpResult.steps.length - 1];
-  let currentTableau = finalLpStep.tableau.map((r) => r.map((cell) => toFraction(cell)));
-  let currentColHeaders = [...finalLpStep.colHeaders];
-  let currentBasicVars = [...finalLpStep.basicVars];
+  const finalLpTableauStep = steps[steps.length - 1];
+  let currentTableau = finalLpTableauStep.tableau.map((r) => r.map((c) => toFraction(c)));
+  let currentColHeaders = [...finalLpTableauStep.colHeaders];
+  let currentBasicVars = [...finalLpTableauStep.basicVars];
 
-  const checkAllIntegers = (tab, basicVars) => {
-    const fractionalVars = [];
-    for (let j = 0; j < numVars; j++) {
-      const varName = `X${j + 1}`;
-      const rowIdx = basicVars.findIndex((v) => v === varName);
-      if (rowIdx !== -1) {
-        const rhsVal = tab[rowIdx][tab[0].length - 1];
-        if (!rhsVal.isInteger()) {
-          const fracPart = rhsVal.sub(new Fraction(Math.floor(rhsVal.toNumber()), 1));
-          fractionalVars.push({
-            name: varName,
-            row: rowIdx,
-            value: rhsVal,
-            fractionalPart: fracPart,
+  const formatTableauValues = (tab) =>
+    tab.map((r) => r.map((cell) => cell.toDisplayString()));
+
+  const rationalFloor = (frac) => Math.floor(frac.n / frac.d);
+
+  const rationalFractionalPart = (frac) => {
+    const fl = rationalFloor(frac);
+    return frac.sub(new Fraction(fl, 1));
+  };
+
+  const getFractionalDecisionVars = (tab, bvs) => {
+    const list = [];
+    const rhsCol = tab[0].length - 1;
+    for (let r = 0; r < bvs.length - 1; r++) {
+      const bv = bvs[r];
+      if (bv && bv.startsWith('X')) {
+        const rhsVal = tab[r][rhsCol];
+        const floorVal = rationalFloor(rhsVal);
+        const fracVal = rationalFractionalPart(rhsVal);
+        if (!fracVal.isZero()) {
+          list.push({
+            varName: bv,
+            row: r,
+            rhs: rhsVal,
+            floor: floorVal,
+            fractionalPart: fracVal,
+            numericFrac: fracVal.toNumber(),
           });
         }
       }
     }
-    return fractionalVars;
+    return list;
   };
 
-  let fractionalList = checkAllIntegers(currentTableau, currentBasicVars);
+  const findMostNegativeRhsRow = (tab) => {
+    const rhsCol = tab[0].length - 1;
+    let pivotRow = -1;
+    let mostNeg = new Fraction(0, 1);
+    for (let r = 0; r < tab.length - 1; r++) {
+      const val = tab[r][rhsCol];
+      if (val.isNegative() && (pivotRow === -1 || val.sub(mostNeg).isNegative())) {
+        mostNeg = val;
+        pivotRow = r;
+      }
+    }
+    return pivotRow;
+  };
 
-  if (fractionalList.length === 0) {
-    // Already integer!
-    steps.push({
-      stepIndex: steps.length,
-      title: 'Integer Optimality Check: Optimal!',
-      description: 'All decision variables in the initial LP relaxation have integer values.',
-      explanation: 'No fractional cutting planes are required because the continuous optimum naturally satisfies all integer constraints X_n ∈ ℤ.',
-      tableau: currentTableau.map((r) => r.map((c) => c.toDisplayString())),
-      basicVars: currentBasicVars,
-      colHeaders: currentColHeaders,
-      pivot: null,
-      ratios: null,
-      rowOperations: ['Integer check passed: All decision variables ∈ ℤ.'],
-      feasibility: 'Feasible & Integer Optimal',
-      isOptimal: true,
-    });
-
-    return {
-      ...lpResult,
-      status: 'Optimal Integer Solution Found',
-      continuousZ: lpResult.optimalZ,
-      steps,
-    };
-  }
-
-  // Iterate Gomory Cuts
-  const MAX_CUTS = 6;
+  let fracList = getFractionalDecisionVars(currentTableau, currentBasicVars);
   let cutNumber = 0;
+  const MAX_CUTS = 12;
+  const MAX_DUAL_PIVOTS_PER_CUT = 15;
 
-  while (fractionalList.length > 0 && cutNumber < MAX_CUTS) {
+  const getNextSlackIndex = (headers) => {
+    let maxS = 0;
+    for (const h of headers) {
+      const match = h.match(/^S(\d+)$/);
+      if (match) {
+        maxS = Math.max(maxS, parseInt(match[1], 10));
+      }
+    }
+    return maxS + 1;
+  };
+
+  // ── Phase 2: Gomory Cuts & Multi-Row Dual Simplex Restoration ──
+  while (fracList.length > 0 && cutNumber < MAX_CUTS) {
     cutNumber++;
 
-    // Select variable with largest fractional part
-    fractionalList.sort((a, b) => b.fractionalPart.toNumber() - a.fractionalPart.toNumber());
-    const target = fractionalList[0];
-    const sourceRowIdx = target.row;
-    const sourceRow = currentTableau[sourceRowIdx];
-    const numCols = currentColHeaders.length;
-    const rhsColIdx = numCols - 1;
-
-    // Derive Gomory fractional cut coefficients:
-    // f_j = a_ij - floor(a_ij)
-    // Cut equation in canonical form: sum(f_j * x_j) - s_cut = f_0 => -sum(f_j * x_j) + s_cut = -f_0
-    const cutSlackName = `Scut${cutNumber}`;
-    const newColHeaders = [
-      ...currentColHeaders.slice(0, rhsColIdx),
-      cutSlackName,
-      'RHS',
-    ];
-
-    const cutRow = new Array(newColHeaders.length).fill(null).map(() => new Fraction(0, 1));
-    const cutCoeffsText = [];
-
-    for (let j = 0; j < rhsColIdx; j++) {
-      const a_ij = sourceRow[j];
-      const floorVal = Math.floor(a_ij.toNumber());
-      const f_j = a_ij.sub(new Fraction(floorVal, 1));
-
-      if (!f_j.isZero()) {
-        // In the standard tableau with slack: row becomes -f_j
-        cutRow[j] = f_j.neg();
-        cutCoeffsText.push(`${f_j.toDisplayString()}·${currentColHeaders[j]}`);
+    let maxFrac = -1;
+    let target = null;
+    for (const item of fracList) {
+      if (item.numericFrac > maxFrac) {
+        maxFrac = item.numericFrac;
+        target = item;
       }
     }
 
-    // Cut slack variable has coefficient +1
-    cutRow[newColHeaders.length - 2] = new Fraction(1, 1);
+    const sourceRowIdx = target.row;
+    const sourceRow = currentTableau[sourceRowIdx];
+    const totalCols = currentColHeaders.length;
+    const rhsColIdx = totalCols - 1;
 
-    // Cut RHS is -f_0 (negative)
-    const f_0 = target.fractionalPart;
-    cutRow[newColHeaders.length - 1] = f_0.neg();
+    const nextSNum = getNextSlackIndex(currentColHeaders);
+    const cutSlackName = `S${nextSNum}`;
 
-    // Expand existing tableau rows to accommodate the new cut slack column
-    const augmentedTableau = [];
-    for (let i = 0; i < currentTableau.length; i++) {
-      const oldRow = currentTableau[i];
-      const newRow = [
-        ...oldRow.slice(0, rhsColIdx),
-        new Fraction(0, 1),
-        oldRow[rhsColIdx],
-      ];
-      augmentedTableau.push(newRow);
+    let insertColIdx = currentColHeaders.findIndex((h) => h.startsWith('A'));
+    if (insertColIdx === -1) {
+      insertColIdx = rhsColIdx;
     }
 
-    // Insert cut row right before the objective (Z) row
-    const zRowIdx = augmentedTableau.length - 1;
-    augmentedTableau.splice(zRowIdx, 0, cutRow);
+    const newColHeaders = [
+      ...currentColHeaders.slice(0, insertColIdx),
+      cutSlackName,
+      ...currentColHeaders.slice(insertColIdx),
+    ];
 
-    const newBasicVars = [
+    const decomposition = [];
+    const cutRowCoeffs = new Array(newColHeaders.length).fill(null).map(() => new Fraction(0, 1));
+    const cutTerms = [];
+    const sourceTerms = [];
+
+    for (let j = 0; j < rhsColIdx; j++) {
+      const colName = currentColHeaders[j];
+      const a_j = sourceRow[j];
+      const floor_j = rationalFloor(a_j);
+      const f_j = rationalFractionalPart(a_j);
+
+      decomposition.push({
+        varName: colName,
+        coeff: a_j.toDisplayString(),
+        floor: floor_j,
+        frac: f_j.toDisplayString(),
+      });
+
+      if (!a_j.isZero()) {
+        const absVal = a_j.abs();
+        const coeffStr = absVal.toString() === '1' ? '' : `${absVal.toDisplayString()} `;
+        if (sourceTerms.length === 0) {
+          sourceTerms.push(a_j.isNegative() ? `-${coeffStr}${colName}` : `${coeffStr}${colName}`);
+        } else {
+          sourceTerms.push(a_j.isNegative() ? `- ${coeffStr}${colName}` : `+ ${coeffStr}${colName}`);
+        }
+      }
+
+      if (!f_j.isZero()) {
+        const destColIdx = j < insertColIdx ? j : j + 1;
+        cutRowCoeffs[destColIdx] = f_j.neg();
+        const fStr = f_j.toString() === '1' ? '' : `${f_j.toDisplayString()} `;
+        cutTerms.push(`${fStr}${colName}`);
+      }
+    }
+
+    cutRowCoeffs[insertColIdx] = new Fraction(1, 1);
+
+    const f_0 = target.fractionalPart;
+    cutRowCoeffs[newColHeaders.length - 1] = f_0.neg();
+
+    decomposition.push({
+      varName: 'RHS',
+      coeff: target.rhs.toDisplayString(),
+      floor: target.floor,
+      frac: f_0.toDisplayString(),
+      isRhs: true,
+    });
+
+    const sourceEquationStr = `${sourceTerms.join(' ')} = ${target.rhs.toDisplayString()}`;
+    const cutInequalityStr = `${cutTerms.join(' + ')} ≥ ${f_0.toDisplayString()}`;
+    const augmentedCutStr = `-${cutTerms.length > 1 ? `(${cutTerms.join(' + ')})` : cutTerms.join(' + ')} + ${cutSlackName} = -${f_0.toDisplayString()}`;
+
+    steps.push({
+      stepIndex: steps.length + 1,
+      stepNumber: steps.length + 1,
+      type: 'CREATE_GOMORY_CUT',
+      title: `Cut #${cutNumber}: Create a Cut from the First Decision Row with the Largest Fractional RHS`,
+      description: 'CREATE A CUT FROM THE FIRST DECISION ROW WITH THE LARGEST FRACTIONAL RHS',
+      targetVar: target.varName,
+      targetRowLabel: `R${target.row + 1}`,
+      rhsValue: target.rhs.toDisplayString(),
+      floorRhs: target.floor,
+      fractionalRhs: f_0.toDisplayString(),
+      cutSlackName,
+      sourceEquationStr,
+      cutInequalityStr,
+      augmentedCutStr,
+      decomposition,
+      statusText: `GOMORY CUT #${cutNumber} DERIVED FROM ${target.varName}: ${augmentedCutStr} (LARGEST FRACTIONAL RHS: ${f_0.toDisplayString()})`,
+      hasSimplexTable: false,
+    });
+
+    // Add cut into tableau
+    let workingTableau = [];
+    for (let i = 0; i < currentTableau.length; i++) {
+      const oldRow = currentTableau[i];
+      workingTableau.push([
+        ...oldRow.slice(0, insertColIdx),
+        new Fraction(0, 1),
+        ...oldRow.slice(insertColIdx),
+      ]);
+    }
+
+    const zRowIdx = workingTableau.length - 1;
+    workingTableau.splice(zRowIdx, 0, cutRowCoeffs);
+
+    let workingBasicVars = [
       ...currentBasicVars.slice(0, zRowIdx),
       cutSlackName,
       'Z',
     ];
 
-    const newCutRowIdx = zRowIdx;
-    const cutEquationStr = `${cutCoeffsText.join(' + ')} ≥ ${f_0.toDisplayString()} ⇒ -[${cutCoeffsText.join(' + ')}] + ${cutSlackName} = -${f_0.toDisplayString()}`;
-
-    // Step: Gomory Cut Introduced
     steps.push({
-      stepIndex: steps.length,
-      title: `Gomory Cut ${cutNumber}: Derived from ${target.name} = ${target.value.toDisplayString()}`,
-      description: `Target variable ${target.name} has fractional part ${f_0.toDisplayString()}. Generated Gomory Fractional Cut: ${cutEquationStr}`,
-      explanation: `Because ${target.name} must be integer, any feasible integer point must satisfy this cut. The new cut introduces slack variable ${cutSlackName} with a negative right-hand side (-${f_0.toDisplayString()}), rendering the current tableau primal infeasible. Dual simplex will be used to restore feasibility.`,
-      tableau: augmentedTableau.map((r) => r.map((c) => c.toDisplayString())),
-      basicVars: newBasicVars,
-      colHeaders: newColHeaders,
+      stepIndex: steps.length + 1,
+      stepNumber: steps.length + 1,
+      type: 'ADD_CUT_TABLEAU',
+      title: `Cut #${cutNumber}: Add the Cut into the Simplex Table`,
+      description: 'ADD THE CUT INTO THE SIMPLEX TABLE',
+      tableau: formatTableauValues(workingTableau),
+      basicVars: [...workingBasicVars],
+      colHeaders: [...newColHeaders],
       pivot: null,
       ratios: null,
-      rowOperations: [`Appended Gomory cut row: ${cutSlackName} with RHS = -${f_0.toDisplayString()}`],
-      feasibility: 'Primal Infeasible (Cut Added)',
-      isOptimal: false,
+      statusText: `GOMORY CUT ADDED AS BASIC ROW ${cutSlackName} WITH NEGATIVE RHS (-${f_0.toDisplayString()}). PRIMAL INFEASIBLE. DUAL SIMPLEX REQUIRED`,
+      hasSimplexTable: true,
     });
 
-    // Dual Simplex Pivot on the Cut Row
-    const pivotRow = newCutRowIdx;
-    const enteringColRatios = [];
-    let pivotCol = -1;
-    let minDualRatio = null;
-    const totalCols = newColHeaders.length;
-    const zRowCurrent = augmentedTableau[augmentedTableau.length - 1];
+    // Inner Dual Simplex restoration loop: resolve ALL negative RHS rows before next cut
+    let dualPivots = 0;
+    let negRowIdx = findMostNegativeRhsRow(workingTableau);
 
-    for (let j = 0; j < totalCols - 1; j++) {
-      const a_cut_j = augmentedTableau[pivotRow][j];
-      const z_j = zRowCurrent[j];
+    while (negRowIdx !== -1 && dualPivots < MAX_DUAL_PIVOTS_PER_CUT) {
+      dualPivots++;
+      const pivotRow = negRowIdx;
+      const leavingVarName = workingBasicVars[pivotRow];
+      const nmrRatios = [];
+      let pivotCol = -1;
+      let maxNmrRatio = null;
+      const newTotalCols = newColHeaders.length;
+      const currentZRow = workingTableau[workingTableau.length - 1];
 
-      if (a_cut_j.isNegative()) {
-        const ratio = z_j.div(a_cut_j).abs();
-        enteringColRatios.push({
-          col: j,
-          colName: newColHeaders[j],
-          numerator: z_j.toDisplayString(),
-          denominator: a_cut_j.toDisplayString(),
-          value: ratio.toDisplayString(),
-        });
+      for (let j = 0; j < newTotalCols - 1; j++) {
+        const colName = newColHeaders[j];
+        if (colName.startsWith('A')) continue;
 
-        if (pivotCol === -1 || ratio.sub(minDualRatio).isNegative()) {
-          minDualRatio = ratio;
-          pivotCol = j;
+        const a_cut_j = workingTableau[pivotRow][j];
+        const z_j = currentZRow[j];
+
+        if (a_cut_j.isNegative()) {
+          const ratio = z_j.div(a_cut_j);
+          nmrRatios.push({
+            col: j,
+            colName,
+            numerator: z_j.toDisplayString(),
+            denominator: a_cut_j.toDisplayString(),
+            value: ratio.toDisplayString(),
+            ratioFrac: ratio,
+          });
+
+          if (pivotCol === -1 || ratio.sub(maxNmrRatio).isPositive()) {
+            maxNmrRatio = ratio;
+            pivotCol = j;
+          }
         }
       }
-    }
 
-    if (pivotCol === -1) {
-      // Infeasible
-      steps.push({
-        stepIndex: steps.length,
-        title: `Gomory Cut ${cutNumber}: Infeasible Integer Problem`,
-        description: `No negative entry found in cut row for dual simplex pivot.`,
-        explanation: `The integer constraints cannot be satisfied. The feasible integer space is empty.`,
-        tableau: augmentedTableau.map((r) => r.map((c) => c.toDisplayString())),
-        basicVars: newBasicVars,
-        colHeaders: newColHeaders,
-        pivot: null,
-        ratios: null,
-        rowOperations: ['Dual pivot failed: No candidate column.'],
-        feasibility: 'Infeasible',
-        isOptimal: false,
+      if (pivotCol === -1) {
+        steps.push({
+          stepIndex: steps.length + 1,
+          stepNumber: steps.length + 1,
+          type: 'INFEASIBLE_INTEGER',
+          title: 'Infeasible Integer Problem',
+          description: 'NO NEGATIVE ENTRY IN INFEASIBLE ROW FOR DUAL SIMPLEX PIVOT',
+          statusText: 'NO NEGATIVE ENTRY AVAILABLE IN INFEASIBLE ROW. PROBLEM HAS NO FEASIBLE INTEGER SOLUTION',
+          hasSimplexTable: false,
+        });
+
+        return {
+          status: 'Infeasible',
+          message: 'No feasible integer solution exists.',
+          feasibility: 'Infeasible',
+          steps,
+        };
+      }
+
+      nmrRatios.forEach((r) => {
+        r.isMax = r.col === pivotCol;
       });
 
+      const enteringVarName = newColHeaders[pivotCol];
+      const pivotVal = workingTableau[pivotRow][pivotCol];
+
+      steps.push({
+        stepIndex: steps.length + 1,
+        stepNumber: steps.length + 1,
+        type: 'NMR_PIVOT_SELECTION',
+        title: 'Display Negative Maximum Ratio and Highlight Pivot Row and Column (NMR)',
+        description: 'DISPLAY NEGATIVE MAXIMUM RATIO AND HIGHLIGHT PIVOT ROW (NMR) AND COLUMN',
+        tableau: formatTableauValues(workingTableau),
+        basicVars: [...workingBasicVars],
+        colHeaders: [...newColHeaders],
+        pivot: {
+          row: pivotRow,
+          col: pivotCol,
+          value: pivotVal.toDisplayString(),
+          enteringVar: enteringVarName,
+          leavingVar: leavingVarName,
+        },
+        ratios: nmrRatios,
+        isNMR: true,
+        colRatioLabel: ['NMR', '—'],
+        statusText: `PIVOT ROW: ${leavingVarName} (NEGATIVE RHS), PIVOT COLUMN: ${enteringVarName} (NMR = ${maxNmrRatio.toDisplayString()}), PIVOT ELEMENT: ${pivotVal.toDisplayString()}`,
+        hasSimplexTable: true,
+      });
+
+      const rowOps = [];
+      const pRowLabel = `R${pivotRow + 1}`;
+      rowOps.push({
+        rowIndex: pivotRow + 1,
+        equation: `${pRowLabel} = -1 · ${pRowLabel} (negation for negative RHS)`,
+      });
+
+      const posPivotVal = pivotVal.abs();
+      if (!posPivotVal.equals(new Fraction(1, 1))) {
+        rowOps.push({
+          rowIndex: pivotRow + 1,
+          equation: `${pRowLabel} = ${new Fraction(1, 1).div(posPivotVal).toDisplayString()} · ${pRowLabel}`,
+        });
+      }
+
+      const nextTableau = workingTableau.map((r) => r.map((c) => new Fraction(c.n, c.d)));
+      for (let j = 0; j < newTotalCols; j++) {
+        nextTableau[pivotRow][j] = nextTableau[pivotRow][j].div(pivotVal);
+      }
+
+      for (let i = 0; i < workingTableau.length; i++) {
+        if (i !== pivotRow) {
+          const factor = workingTableau[i][pivotCol];
+          const rLabel = i === workingTableau.length - 1 ? 'RZ' : `R${i + 1}`;
+          if (!factor.isZero()) {
+            const negFactor = factor.neg();
+            const signStr = negFactor.isPositive() ? '+ ' : '- ';
+            const absFactorStr = negFactor.abs().toDisplayString();
+            const factorDisplay = absFactorStr === '1' ? '' : `${absFactorStr} `;
+            rowOps.push({
+              rowIndex: i + 1,
+              equation: `${rLabel} = ${rLabel} ${signStr}${factorDisplay}${pRowLabel}`,
+            });
+
+            for (let j = 0; j < newTotalCols; j++) {
+              nextTableau[i][j] = nextTableau[i][j].sub(factor.mul(nextTableau[pivotRow][j]));
+            }
+          }
+        }
+      }
+
+      const nextBasicVars = [...workingBasicVars];
+      nextBasicVars[pivotRow] = enteringVarName;
+
+      workingTableau = nextTableau;
+      workingBasicVars = nextBasicVars;
+      negRowIdx = findMostNegativeRhsRow(workingTableau);
+
+      const postFrac = negRowIdx === -1 ? getFractionalDecisionVars(workingTableau, workingBasicVars) : [];
+      const isNowInteger = negRowIdx === -1 && postFrac.length === 0;
+
+      steps.push({
+        stepIndex: steps.length + 1,
+        stepNumber: steps.length + 1,
+        type: 'CUT_ITERATION_TABLEAU',
+        title: 'Perform Elementary Row Operations and Form Next Iteration Table',
+        description: 'PERFORM ELEMENTARY ROW OPERATIONS AND FORM NEXT ITERATION TABLE. PERFORM NEGATION ROW OPERATION FOR NEGATIVE RHS',
+        tableau: formatTableauValues(workingTableau),
+        basicVars: [...workingBasicVars],
+        colHeaders: [...newColHeaders],
+        rowOperations: rowOps,
+        pivot: null,
+        ratios: null,
+        statusText:
+          negRowIdx !== -1
+            ? 'SECONDARY NEGATIVE RHS DETECTED. CONTINUING DUAL SIMPLEX RESTORATION'
+            : isNowInteger
+              ? 'INTEGER FEASIBILITY AND OPTIMALITY ACHIEVED. ALL DECISION VARIABLES ARE INTEGER'
+              : 'DUAL PIVOT COMPLETE. SOME DECISION VARIABLES REMAIN FRACTIONAL',
+        hasSimplexTable: true,
+      });
+    }
+
+    if (negRowIdx !== -1) {
       return {
-        status: 'Infeasible',
-        message: 'No feasible integer solution exists.',
-        feasibility: 'Infeasible',
+        status: 'Dual Iteration Limit Reached',
+        error: 'Dual simplex restoration exceeded iteration limit after adding Gomory cut. Try Branch & Bound for this model.',
+        feasibility: 'Inconclusive',
         steps,
       };
     }
 
-    const enteringVarName = newColHeaders[pivotCol];
-    const leavingVarName = cutSlackName;
-    const pivotVal = augmentedTableau[pivotRow][pivotCol];
-
-    // Annotate cut introduction step with pivot details
-    const cutStep = steps[steps.length - 1];
-    cutStep.pivot = {
-      row: pivotRow,
-      col: pivotCol,
-      value: pivotVal.toDisplayString(),
-      enteringVar: enteringVarName,
-      leavingVar: leavingVarName,
-    };
-    cutStep.ratios = enteringColRatios;
-
-    // Row operations to eliminate pivot column
-    const rowOps = [];
-    const pivotRowLabel = `R${pivotRow + 1}`;
-
-    if (pivotVal.toString() !== '1') {
-      rowOps.push(`${pivotRowLabel} = ${new Fraction(1, 1).div(pivotVal).toDisplayString()} · ${pivotRowLabel}`);
-    }
-
-    for (let i = 0; i < augmentedTableau.length; i++) {
-      if (i !== pivotRow) {
-        const factor = augmentedTableau[i][pivotCol];
-        const targetLabel = i === augmentedTableau.length - 1 ? 'RZ' : `R${i + 1}`;
-        const op = formatRowOp(targetLabel, factor, pivotRowLabel);
-        if (op) rowOps.push(op);
-      }
-    }
-
-    // Execute Gauss-Jordan pivot
-    const newTableau = augmentedTableau.map((r) => r.map((c) => new Fraction(c.n, c.d)));
-
-    for (let j = 0; j < totalCols; j++) {
-      newTableau[pivotRow][j] = newTableau[pivotRow][j].div(pivotVal);
-    }
-
-    for (let i = 0; i < augmentedTableau.length; i++) {
-      if (i !== pivotRow) {
-        const factor = augmentedTableau[i][pivotCol];
-        if (!factor.isZero()) {
-          for (let j = 0; j < totalCols; j++) {
-            newTableau[i][j] = newTableau[i][j].sub(factor.mul(newTableau[pivotRow][j]));
-          }
-        }
-      }
-    }
-
-    newBasicVars[pivotRow] = enteringVarName;
-
-    currentTableau = newTableau;
+    currentTableau = workingTableau;
     currentColHeaders = newColHeaders;
-    currentBasicVars = newBasicVars;
-
-    fractionalList = checkAllIntegers(currentTableau, currentBasicVars);
-    const isNowInteger = fractionalList.length === 0;
-
-    steps.push({
-      stepIndex: steps.length,
-      title: `Tableau after Cut ${cutNumber} Pivot: ${enteringVarName} entered, ${leavingVarName} left`,
-      description: `Dual simplex restored primal feasibility. Pivoted on (${leavingVarName}, ${enteringVarName}) = ${pivotVal.toDisplayString()}.`,
-      explanation: isNowInteger
-        ? 'All decision variables now satisfy integer constraints X_n ∈ ℤ! Optimal integer solution reached.'
-        : `Cut ${cutNumber} tightened the relaxation boundary. Some decision variables remain fractional, requiring another Gomory cut.`,
-      tableau: currentTableau.map((r) => r.map((c) => c.toDisplayString())),
-      basicVars: currentBasicVars,
-      colHeaders: currentColHeaders,
-      pivot: null,
-      ratios: null,
-      rowOperations: rowOps,
-      feasibility: 'Feasible',
-      isOptimal: isNowInteger,
-    });
+    currentBasicVars = workingBasicVars;
+    fracList = getFractionalDecisionVars(currentTableau, currentBasicVars);
   }
 
-  // Extract final optimal solution
+  // Strict cut-limit guard: NEVER claim integer optimality if fractional decision variables remain!
+  if (fracList.length > 0) {
+    const remainingVars = fracList.map((f) => `${f.varName} = ${f.rhs.toDisplayString()}`).join(', ');
+    return {
+      status: 'Cut Limit Reached (Non-Integer)',
+      error: `Gomory Cutting Plane reached the maximum cut limit (${MAX_CUTS}) while fractional variables persist (${remainingVars}). Switch to Branch & Bound to solve this model to integer optimality.`,
+      feasibility: 'Fractional (Cut Limit Reached)',
+      steps,
+    };
+  }
+
+  // ── Step 13: Extract optimal and feasible values from simplex table ──
   const rhsIdx = currentColHeaders.length - 1;
   const variables = {};
   for (let j = 0; j < numVars; j++) {
-    const varName = `X${j + 1}`;
-    const rowIdx = currentBasicVars.findIndex((v) => v === varName);
-    variables[varName] = rowIdx !== -1 ? currentTableau[rowIdx][rhsIdx].toDisplayString() : '0';
+    const vName = `X${j + 1}`;
+    const rowIdx = currentBasicVars.findIndex((v) => v === vName);
+    variables[vName] = rowIdx !== -1 ? currentTableau[rowIdx][rhsIdx].toDisplayString() : '0';
   }
 
-  // Exact optimal Z calculation from decision variables
-  let zFinal = new Fraction(0, 1);
-  for (let j = 0; j < numVars; j++) {
-    const xVal = toFraction(variables[`X${j + 1}`]);
-    zFinal = zFinal.add(toFraction(objective[j] || 0).mul(xVal));
+  const slacks = {};
+  for (let j = numVars; j < rhsIdx; j++) {
+    const sName = currentColHeaders[j];
+    if (sName.startsWith('A')) continue;
+    const rowIdx = currentBasicVars.findIndex((v) => v === sName);
+    slacks[sName] = rowIdx !== -1 ? currentTableau[rowIdx][rhsIdx].toDisplayString() : '0';
   }
+
+  let finalZ = new Fraction(0, 1);
+  for (let j = 0; j < numVars; j++) {
+    const coeff = toFraction(objective[j] || 0);
+    const val = toFraction(variables[`X${j + 1}`] || 0);
+    finalZ = finalZ.add(coeff.mul(val));
+  }
+
+  const optimalVector = {
+    names: ['Z', ...Object.keys(variables), ...Object.keys(slacks)],
+    values: [finalZ.toDisplayString(), ...Object.values(variables), ...Object.values(slacks)],
+  };
+
+  steps.push({
+    stepIndex: steps.length + 1,
+    stepNumber: steps.length + 1,
+    type: 'OPTIMAL_EXTRACTION',
+    title: 'Extract Optimal and Feasible Values from Simplex Table',
+    description: 'EXTRACT OPTIMAL AND FEASIBLE VALUES FROM SIMPLEX TABLE',
+    tableau: null,
+    basicVars: null,
+    colHeaders: null,
+    pivot: null,
+    ratios: null,
+    rowOperations: null,
+    statusText: 'SOLUTION IS INTEGER OPTIMAL. ALL DECISION VARIABLES SATISFY INTEGER CONSTRAINTS',
+    hasSimplexTable: false,
+    isOptimal: true,
+    optimalVector,
+    variables,
+    slacks,
+    optimalZ: finalZ.toDisplayString(),
+    continuousZ: lpResult.optimalZ,
+  });
 
   return {
-    optimalZ: zFinal.toDisplayString(),
-    optimalZNumeric: Number(zFinal.toNumber().toFixed(4)),
+    method: 'Cutting Plane',
+    optimalZ: finalZ.toDisplayString(),
+    optimalZNumeric: Number(finalZ.toNumber().toFixed(4)),
     continuousZ: lpResult.optimalZ,
     variables,
+    slacks,
+    optimalVector,
     status: 'Optimal Integer Solution Found via Cutting Plane',
     feasibility: 'Feasible & Integer Optimal',
     steps,
   };
 }
 
-/* ============================================================
-   2. Branch and Bound Solver
-   ============================================================ */
-export function solveBranchAndBound({ isMax = true, objective = [], constraints = [] }) {
-  const result = solveCuttingPlane({ isMax, objective, constraints });
-  if (result.status === 'Unbounded' || result.status === 'Infeasible') {
-    return result;
-  }
-
-  // Transform steps into Branch and Bound tree terminology
-  const bbSteps = result.steps.map((st, idx) => {
-    if (idx === 0) {
-      return {
-        ...st,
-        title: 'Node 0 (Root): Continuous LP Relaxation',
-        description: 'Evaluating root node continuous relaxation to establish upper/lower bound.',
-        explanation: `${st.explanation} Root solution provides the initial continuous bound for branching.`,
-      };
-    } else if (idx === result.steps.length - 1) {
-      return {
-        ...st,
-        title: 'Branch & Bound: Optimal Integer Node Fathomed',
-        description: 'All sub-problem branches explored or fathomed. Optimal integer leaf found.',
-        explanation: `Terminal integer node satisfied all integer constraints X_n ∈ ℤ. Optimal integer value Z* = ${result.optimalZ}.`,
-      };
-    } else if (st.title?.includes('Cut')) {
-      const branchNum = idx;
-      return {
-        ...st,
-        title: `Node ${branchNum}: Branch Constraint Evaluated`,
-        description: `Active branch explored. Imposing bound tightening on fractional decision variable.`,
-        explanation: `Sub-problem tableau solved using dual simplex. ${st.explanation}`,
-      };
-    }
-    return st;
-  });
-
-  return {
-    ...result,
-    status: 'Optimal Integer Solution Found via Branch & Bound',
-    steps: bbSteps,
-  };
-}
+export { solveBranchAndBound } from './branchAndBoundEngine.js';

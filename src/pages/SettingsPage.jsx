@@ -1,139 +1,322 @@
-/**
- * Settings Page
- * Provides access to User Account modal, Theme preferences, and Feedback QR code panel.
- */
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import AuthModal from '../components/settings/AuthModal';
+import NumberDisplayPanel from '../components/settings/NumberDisplayPanel';
+import { NumberDisplayIcon } from '../components/common/RetroIcons';
+import { useTheme } from '../context/ThemeContext';
+import { saveRating } from '../services/api';
 
 import iconAccount from '../assets/icons/icon-account.png';
 import iconTheme from '../assets/icons/icon-theme.png';
 import iconReview from '../assets/icons/icon-review.png';
-import iconThemed from '../assets/icons/icon-themed.png';
-import iconThemel from '../assets/icons/icon-themel.png';
-import qrImage from '../assets/icons/icon-feedback.png';
+import iconThemed from '../assets/icons/icon-td.png';
+import iconThemel from '../assets/icons/icon-tl.png';
+import iconHero from '../assets/icons/icon-hero.png';
 
-/* ============================================================
-   Theme Panel Component
-   ============================================================ */
+const UAT_FEEDBACK_URL = 'https://docs.google.com/forms/d/1GAXqcWruRJ3sTgXekF2AX-D-qh3x8cbXSwPMOc9hiEo/viewform';
+
+/* ─────────────────────────────────────────────────
+   ThemePanel — 2-card theme selector:
+   [DARK THEME] and [LIGHT THEME]
+   Instant system-wide retro theme switching
+───────────────────────────────────────────────── */
 const ThemePanel = () => {
-  const [showComingSoon, setShowComingSoon] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   return (
-    <>
-      <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-        {/* Dark Theme — active default */}
-        <div style={{ textAlign: 'center' }}>
-          <Window
-            iconSrc={iconThemed}
-            altText="Dark Theme"
-            onClick={() => {}}
-          />
-          <div style={{
-            marginTop: '10px', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.12em',
-            color: '#4ade80', textShadow: '0 0 10px rgba(74,222,128,0.8)',
-          }}>
-            [ ACTIVE ]
-          </div>
-        </div>
-
-        {/* Light Theme */}
-        <div style={{ textAlign: 'center' }}>
-          <Window
-            iconSrc={iconThemel}
-            altText="Light Theme (Coming Soon)"
-            onClick={() => setShowComingSoon(true)}
-          />
-          <div style={{
-            marginTop: '10px', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.12em',
-            color: 'rgba(74,222,128,0.45)',
-          }}>
-            COMING SOON
-          </div>
-        </div>
-      </div>
-
-      {showComingSoon && (
-        <div
-          className="modal-overlay"
-          onClick={() => setShowComingSoon(false)}
-        >
-          <div
-            className="modal-box"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="retro-window-header">
-              <div className="window-dots">
-                <div className="window-dot" />
-                <div className="window-dot" />
-                <div className="window-dot" />
-              </div>
-              <div className="window-title">LIGHT THEME</div>
-            </div>
-            <div className="coming-soon-banner">
-              COMING SOON
-            </div>
-            <div style={{ padding: '0 30px 30px', textAlign: 'center' }}>
-              <p style={{ fontSize: '0.78rem', opacity: 0.6, letterSpacing: '0.08em', marginBottom: '20px' }}>
-                LIGHT THEME TRANSMISSION WILL BE AVAILABLE IN A FUTURE UPDATE.
-              </p>
-              <button
-                className="pill-button"
-                onClick={() => setShowComingSoon(false)}
-                style={{ fontSize: '0.75rem' }}
-              >
-                CLOSE
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
-};
-
-/* ============================================================
-   Feedback Panel Component
-   ============================================================ */
-const FeedbackPanel = () => {
-  return (
-    <div className="retro-window" style={{ maxWidth: '420px' }}>
-      <div className="retro-window-header">
-        <div className="window-dots">
-          <div className="window-dot" />
-          <div className="window-dot" />
-          <div className="window-dot" />
-        </div>
-        <div className="window-title">FEEDBACK</div>
-      </div>
-      <div className="retro-window-body" style={{ alignItems: 'center', padding: '30px' }}>
-        <img
-          src={qrImage}
-          alt="Feedback QR Code"
-          style={{
-            width: '100%',
-            maxWidth: '280px',
-            height: 'auto',
-            borderRadius: '8px',
-            border: '1.5px solid rgba(74,222,128,0.4)',
-            boxShadow: '0 0 20px rgba(74,222,128,0.25)',
-          }}
+    <div className="solver-grid">
+      {/* Dark Theme */}
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <Window
+          title="DARK THEME"
+          iconSrc={iconThemed}
+          altText="Dark Theme"
+          onClick={() => toggleTheme('dark')}
         />
-        <p style={{ fontSize: '0.75rem', opacity: 0.55, letterSpacing: '0.1em', textAlign: 'center', marginTop: '10px' }}>
-          SCAN TO SUBMIT FEEDBACK TRANSMISSION
-        </p>
+        <div
+          onClick={() => toggleTheme('dark')}
+          style={{
+            marginTop: '12px',
+            fontSize: '0.85rem',
+            fontWeight: 700,
+            letterSpacing: '0.15em',
+            color: theme === 'dark' ? 'var(--neon)' : 'var(--neon-dim)',
+            textShadow: theme === 'dark' ? '0 0 10px var(--neon)' : 'none',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          {theme === 'dark' ? '[ ACTIVE ]' : '[ SELECT ]'}
+        </div>
+      </div>
+
+      {/* Light Theme */}
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <Window
+          title="LIGHT THEME"
+          iconSrc={iconThemel}
+          altText="Light Theme"
+          onClick={() => toggleTheme('light')}
+        />
+        <div
+          onClick={() => toggleTheme('light')}
+          style={{
+            marginTop: '12px',
+            fontSize: '0.85rem',
+            fontWeight: 700,
+            letterSpacing: '0.15em',
+            color: theme === 'light' ? 'var(--neon)' : 'var(--neon-dim)',
+            textShadow: theme === 'light' ? '0 0 10px var(--neon)' : 'none',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          {theme === 'light' ? '[ ACTIVE ]' : '[ SELECT ]'}
+        </div>
       </div>
     </div>
   );
 };
 
-/* ============================================================
-   Settings Page Component
-   ============================================================ */
+/* ─────────────────────────────────────────────────
+   ReviewPanel — matches Feedback Form.png:
+   Two side-by-side horizontal sub-windows: [FEEDBACK QR] and [RATE 5-STAR]
+   Rating has all 5 stars in one horizontal row, no white parts, with a SUBMIT button.
+───────────────────────────────────────────────── */
+const ReviewPanel = () => {
+  const { theme } = useTheme();
+  const [rating, setRating] = useState(5);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedRating, setSubmittedRating] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    const qrSize = 280;
+    const isLight = theme === 'light';
+    const darkColor = isLight ? '#0f5132' : '#68a67f';
+    const lightColor = isLight ? '#ffffff' : '#000000';
+
+    QRCode.toCanvas(canvas, UAT_FEEDBACK_URL, {
+      width: qrSize,
+      margin: 2,
+      color: {
+        dark: darkColor,
+        light: lightColor,
+      },
+      errorCorrectionLevel: 'H', // 30% error resilience to accommodate center logo
+    })
+      .then(() => {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setQrDataUrl(canvas.toDataURL('image/png'));
+          return;
+        }
+
+        const logoImg = new Image();
+        logoImg.crossOrigin = 'anonymous';
+        logoImg.onload = () => {
+          // Center badge dimensions: ~66x66 px (around 23.5% of 280px, well within 30% QR error tolerance)
+          const logoSize = 56;
+          const badgeSize = 68;
+          const badgeX = (qrSize - badgeSize) / 2;
+          const badgeY = (qrSize - badgeSize) / 2;
+          const logoX = (qrSize - logoSize) / 2;
+          const logoY = (qrSize - logoSize) / 2;
+
+          // Draw protective plate with rounded corners
+          ctx.fillStyle = lightColor;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(badgeX, badgeY, badgeSize, badgeSize, 10);
+          } else {
+            ctx.rect(badgeX, badgeY, badgeSize, badgeSize);
+          }
+          ctx.fill();
+
+          // Draw crisp hero-matched green border around center badge
+          ctx.strokeStyle = darkColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Draw Operations Daily hero emblem in center
+          ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
+
+          setQrDataUrl(canvas.toDataURL('image/png'));
+        };
+        logoImg.onerror = () => {
+          setQrDataUrl(canvas.toDataURL('image/png'));
+        };
+        logoImg.src = iconHero;
+      })
+      .catch((err) => console.error('Failed to generate UAT QR code:', err));
+  }, [theme]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '2rem', width: '100%', maxWidth: '960px', padding: '0 16px' }}>
+      {/* 1. FEEDBACK Window with QR */}
+      <div className="retro-window-compact">
+        <div className="retro-window-header">
+          <div className="window-dots">
+            <span className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
+          </div>
+          <div className="window-title">FEEDBACK</div>
+        </div>
+        <div
+          className="retro-window-body"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            padding: '24px 20px',
+            gap: '14px',
+          }}
+        >
+          <a
+            href={UAT_FEEDBACK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Click to open Google Forms UAT Feedback Form"
+            style={{
+              display: 'inline-block',
+              textDecoration: 'none',
+              cursor: 'pointer',
+              borderRadius: '8px',
+            }}
+          >
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt="Operations Daily Feedback QR Code"
+                className="qr-code-interactive"
+              />
+            ) : (
+              <div
+                style={{
+                  width: '180px',
+                  height: '180px',
+                  borderRadius: '8px',
+                  border: '2px solid var(--border-panel)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--text-dim)',
+                  fontSize: '0.8rem',
+                  fontFamily: 'monospace',
+                }}
+              >
+                GENERATING QR...
+              </div>
+            )}
+          </a>
+          <p style={{ fontSize: '0.78rem', opacity: 0.85, letterSpacing: '0.12em', textAlign: 'center', margin: 0, fontWeight: 600, color: 'var(--text-dim)' }}>
+            SCAN OR CLICK TO SUBMIT FEEDBACK TRANSMISSION
+          </p>
+        </div>
+      </div>
+
+      {/* 2. RATE Window with 5 Stars matching Feedback Form.png */}
+      <div className="retro-window-compact">
+        <div className="retro-window-header">
+          <div className="window-dots">
+            <span className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
+          </div>
+          <div className="window-title">RATE</div>
+        </div>
+        <div
+          className="retro-window-body"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            padding: '24px 20px',
+            gap: '16px',
+          }}
+        >
+          {/* 5 4-point stars in 1 single horizontal row centered */}
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '10px', margin: '0 auto' }}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => { setRating(star); setSubmittedRating(false); }}
+                style={{
+                  background: 'transparent',
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  outline: 'none',
+                  padding: '4px',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s ease',
+                }}
+                className="hover:scale-125 focus:outline-none"
+                aria-label={`Rate ${star} stars`}
+              >
+                <svg width="36" height="36" viewBox="0 0 24 24" fill={rating >= star ? 'var(--neon)' : 'none'} stroke="var(--neon)" strokeWidth="1.5">
+                  <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+                </svg>
+              </button>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+            <div style={{ fontSize: '0.92rem', color: 'var(--neon)', fontWeight: 'bold', letterSpacing: '0.12em' }}>
+              RATING: {rating} / 5 STARS
+            </div>
+
+            {/* Explicit SUBMIT button with in-flight duplicate-click guard */}
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={async () => {
+                if (isSubmitting) return;
+                setIsSubmitting(true);
+                setSubmittedRating(false);
+                try {
+                  await saveRating(rating);
+                  setSubmittedRating(true);
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              className="pill-button"
+              style={{
+                fontSize: '0.82rem',
+                padding: '8px 28px',
+                opacity: isSubmitting ? 0.65 : 1,
+                cursor: isSubmitting ? 'wait' : 'pointer',
+              }}
+            >
+              {isSubmitting ? 'TRANSMITTING...' : 'SUBMIT RATING'}
+            </button>
+
+            {submittedRating && (
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '2px', letterSpacing: '0.1em', fontWeight: 600 }}>
+                ✔ TRANSMISSION LOGGED. THANK YOU!
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────────
+   SettingsPage — 4 cards: ACCOUNT · THEME · NUMBER DISPLAY · REVIEW
+───────────────────────────────────────────────── */
 const SettingsPage = () => {
-  const [view, setView] = useState(null);
+  const [view, setView] = useState(null); // null | 'account' | 'theme' | 'number-display' | 'review'
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -143,18 +326,28 @@ const SettingsPage = () => {
       />
 
       {!view ? (
+        /* Settings Selection — 4 cards in a row */
         <div className="settings-grid">
           <Window
+            title="ACCOUNT"
             iconSrc={iconAccount}
             onClick={() => setView('account')}
             altText="Account"
           />
           <Window
+            title="THEME"
             iconSrc={iconTheme}
             onClick={() => setView('theme')}
             altText="Change Theme"
           />
           <Window
+            title="NUMBER DISPLAY"
+            svgIcon={<NumberDisplayIcon />}
+            onClick={() => setView('number-display')}
+            altText="Number Display Settings"
+          />
+          <Window
+            title="REVIEW"
             iconSrc={iconReview}
             onClick={() => setView('review')}
             altText="Review"
@@ -164,8 +357,11 @@ const SettingsPage = () => {
         <AuthModal onClose={() => setView(null)} />
       ) : view === 'theme' ? (
         <ThemePanel />
+      ) : view === 'number-display' ? (
+        <NumberDisplayPanel />
       ) : (
-        <FeedbackPanel />
+        /* Review = Feedback QR + 5-Star Rating matching Feedback Form.png */
+        <ReviewPanel />
       )}
     </div>
   );

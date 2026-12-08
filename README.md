@@ -1,75 +1,63 @@
-# 🟢 Operations Daily
+# Operations Daily (v2.0.0)
 
-### *Simplex & Operations Research Solver System*
-
-**Operations Daily** is a specialized, web-based educational tool designed to simplify the complexities of Operations Research (OR). Featuring a high-contrast Retro-Cyberpunk aesthetic, this platform provides a powerful interface for solving Linear Programming (LP) and Integer Programming (IP) problems while offering a deep dive into the mathematical steps required to reach optimality.
+An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, and optional Google Cloud Sync via Firebase.
 
 ---
 
-## 🎯 The Mission
-The aim of **Operations Daily** is to bridge the gap between complex mathematical theory and practical application. Unlike standard calculators that only provide a final answer, our system focuses on the **educational process**. 
+## Core Modules
 
-By providing detailed Simplex tableaus, row-by-row operations, and interactive graphical visualizations, we empower students and professionals to not only find the solution but to understand the *logic* behind the algorithm.
+### 1. Operations Research Course Hub
+* **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
+* **OR II (Coming Soon):** Reserved course module slot for stochastic and advanced OR models.
 
----
+### 2. Optimization Solvers (`Given > Solution Steps > Final Answer`)
+* **Linear Programming (LP):** Big M, Dual Simplex, and Simplex Duality with step-by-step canonical tableaus, positive minimum ratio selection, elementary row operation derivations, and JSON/CSV export.
+* **Integer Programming (IP):** Cutting Plane (Gomory's Fractional Cut) and Branch & Bound with branching node tracking and exact rational arithmetic.
+* **Sensitivity Analysis (SA):** Post-optimality LP engine computing reduced costs, allowable $c_j$ ranges, shadow prices ($y_i^*$), allowable $b_i$ ranges, an interactive **100% Rule** workbench, and direct **Reinput** re-optimization.
+* **Special LP Models (SP):**
+  * **Transportation Problem:** North-West Corner, Minimum Entry (Least Cost), Vogel's Approximation Method (VAM), and Stepping Stone optimization with automatic dummy rim balancing.
+  * **Assignment Problem:** Hungarian Method (Kuhn-Munkres) with row/column reductions, minimum line covering, and optimal bipartite pairings.
+  * **Shortest Route:** Dijkstra's algorithm with iterative node relaxation trace and minimum-distance vector.
+  * **Network Flow:** Maximum Flow / Minimum Cut (Ford-Fulkerson / Edmonds-Karp augmenting paths and min-cut saturation).
+  * **Project Scheduling (PERT/CPM):** 3-time estimate expected duration ($t_e$), variance ($\sigma^2$), forward/backward pass ($ES, EF, LS, LF$), total slack, and critical path identification.
 
-## ✨ Core Features
-- **LP Solver:** Handles Maximization and Minimization problems using Simplex, Dual Simplex, and Big M methods.
-- **IP Solver:** Solves Integer Programming models using Cutting Plane and Branch & Bound techniques.
-- **Step-by-Step Tableaus:** View every iteration of the Simplex method with explicit row operation text and pivot explanations.
-- **Graphical Visualization:** Interactive, monochromatic green 2D graphs with shaded feasible regions for 2-variable models.
-- **Daily Challenge:** A new, randomized OR problem generated every 24 hours to keep your skills sharp.
-- **Persistent History:** Securely save your solver results and challenge progress to the cloud via Firebase.
+### 3. Daily Challenge Suite & Archive
+* **4 Rotating Daily Tracks:** Daily LP, Daily IP, Daily SA, and Daily SP deterministically seeded by calendar date (`YYYY-MM-DD`) starting from **August 2026** through the current local date.
+* **Challenge Integrity Lockout:** Order-invariant, cross-solver protection blocks active today's challenges from being solved inside the solver engines while permitting past archived challenges (`2026-08-01` to yesterday) to launch directly via **Run Directly in Solver** (`Archive Practice Mode`).
+* **Exact Fraction Inputs & Live Countdown:** Accepts exact integer, decimal, and rational (`a/b`) submissions with a live midnight reset countdown for active daily challenges.
 
----
+### 4. History & Cloud Sync
+* **Solver History:** Chronological log across all 8 solvers with type filters, search, JSON export, individual/bulk deletion, and one-click model reload.
+* **Challenge History:** 4 side-by-side interactive calendars bounded to August 2026–Today, highlighting completed dates, marking **TODAY**, and disabling future dates.
+* **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
 
-## ⚠️ Current Status: Under Development
-This project is currently in its **Alpha/Development Phase**. While the core math engines and UI are functional, the system is undergoing constant optimization.
-
-### **We need your eyes!**
-User testing and community feedback are vital to making this tool perfect. If you encounter:
-- Unexpected math results or solver errors.
-- Visual glitches or layout issues.
-- Navigation bugs.
-
-Feel free to leave a review here: 
-[**https://forms.gle/vyQe5Be4uDST2VLi9**](https://forms.gle/vyQe5Be4uDST2VLi9)
-
-Please let us know! 
-
----
-
-## 🛠️ Roadmap & Future Developments
-We are actively working to expand **Operations Daily** into a comprehensive OR suite. Future versions will move beyond LP/IP models to include:
-
-- **Transportation Models:** Specialized solvers for Northwest Corner, Least Cost, and Vogel’s Approximation (VAM) methods.
-- **Assignment Problems:** Full implementation of the Hungarian Method.
-- **Network Analysis:** Interactive PERT/CPM chart generators, Shortest Path (Dijkstra), and Max Flow algorithms.
-- **Goal Programming:** Multi-objective optimization modules.
-- **Advanced Challenges:** Scenario-based challenges for Inventory Management and Queuing Theory.
+### 5. Settings
+* **Account:** Google Sign-In authentication and manual cloud sync controls.
+* **Theme:** Instant **Dark Theme** and **Light Theme** switching.
+* **Number Display:** System-wide toggle between **Exact Fractions** and **Rounded Decimals** (`0` to `6` decimal places).
+* **Review:** Interactive UAT Feedback QR card and 5-star rating submission.
 
 ---
 
-## 📩 Feedback & Contributions
-We highly appreciate your input. To provide feedback or report a bug, you can:
-1. **Open an Issue:** Click the "Issues" tab in this repository and describe the problem.
-2. **Scan the QR Code:** Navigate to the **Settings > Review** section in the web app to access our feedback form.
-3. **Admin Contact:** Reach out directly via the project administration email: `project.operations.daily@gmail.com`.
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+Build & lint verification:
+
+```bash
+npm run lint
+npm run build
+```
 
 ---
 
-## 🛠️ Built With
-- **React.js** - Frontend Framework
-- **Vite** - Build Tool
-- **Tailwind CSS** - Styling (Retro Green Theme)
-- **Firebase** - Authentication & Firestore Database
-- **Chart.js / SVG** - Graphical Visualization
+## Deployment Checklist (GitHub & Vercel)
 
----
-
-## 🚀 Live Access
-View the latest deployed version here:
-[**https://apxcalyps3.github.io/Project-operations-Daily-V1/**](https://apxcalyps3.github.io/Project-operations-Daily-V1/)
-
----
-*Created as part of a comprehensive Operations Research system overhaul.*
+1. Connect the GitHub repository to Vercel (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
+2. Add your deployed Vercel domain to **Firebase Console → Authentication → Settings → Authorized Domains**.
+3. Restrict the Firebase Web API key in **Google Cloud Console → APIs & Services → Credentials** using HTTP Referrer allowlists.
+4. Review and deploy `firestore.rules` before broad public release.

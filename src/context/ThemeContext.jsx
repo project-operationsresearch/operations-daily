@@ -12,12 +12,20 @@ const ThemeContext = createContext();
    ============================================================ */
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('op_theme') || 'dark';
+    try {
+      return localStorage.getItem('op_theme') || 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('op_theme', theme);
+    try {
+      localStorage.setItem('op_theme', theme);
+    } catch {
+      // Ignore storage access restrictions in private browsing / iframes
+    }
   }, [theme]);
 
   const toggleTheme = (newTheme) => {

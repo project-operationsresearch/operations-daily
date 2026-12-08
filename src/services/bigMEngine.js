@@ -1,14 +1,11 @@
 /**
  * Big-M Simplex Engine for Linear Programming
  * Generates educational step-by-step tableaus with explicit M-penalty handling,
- * artificial/surplus variables, pivot steps, row operations, and explanations.
+ * artificial/surplus variables, pivot steps, row operations, and explanations (emathhelp.net style).
  */
 
-import { Fraction, toFraction, formatRowOp } from './fractionUtils.js';
+import { Fraction, toFraction, BigMValue, formatEroEquation } from './fractionUtils.js';
 
-/* ============================================================
-   Big-M Simplex Algorithm Solver
-   ============================================================ */
 export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
   const steps = [];
   const numVars = objective.length;
@@ -18,9 +15,7 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     return { error: 'Please provide valid objective and constraints.' };
   }
 
-  /* ------------------------------------------------------------
-     1. Coefficient Parsing & RHS Normalization
-     ------------------------------------------------------------ */
+  // Parse coefficients
   const c = objective.map((val) => toFraction(val));
   const A = constraints.map((row) =>
     Array.from({ length: numVars }, (_, j) => toFraction(row.coefficients?.[j] ?? 0))
@@ -28,7 +23,7 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
   const b = constraints.map((row) => toFraction(row.rhs ?? 0));
   const rels = constraints.map((row) => row.relation || '<=');
 
-  // If RHS is negative, multiply row by -1 and reverse inequality relation
+  // Normalize negative RHS (multiply row by -1 and invert relation)
   for (let i = 0; i < numConstraints; i++) {
     if (b[i].isNegative()) {
       b[i] = b[i].neg();
@@ -40,98 +35,105 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     }
   }
 
-  /* ------------------------------------------------------------
-     2. Auxiliary Variable Setup (Slack, Surplus, Artificial)
-     ------------------------------------------------------------ */
-  const cols = [];
+  // Determine needed slack, surplus, and artificial variables:
+  // Both slack and surplus use 'S' indexing sequentially (S1, S2, ...)
+  const decisionCols = [];
   for (let j = 0; j < numVars; j++) {
-    cols.push({ name: `X${j + 1}`, type: 'decision' });
+    decisionCols.push({ name: `X${j + 1}`, type: 'decision' });
   }
 
+  const slackCols = [];
+  const artificialCols = [];
   const constraintVars = [];
-  let slackCount = 0;
-  let surplusCount = 0;
+  let sCount = 0;
   let artificialCount = 0;
 
   for (let i = 0; i < numConstraints; i++) {
     const rel = rels[i];
     if (rel === '<=') {
-      slackCount++;
-      const sName = `S${slackCount}`;
-      cols.push({ name: sName, type: 'slack' });
+      sCount++;
+      const sName = `S${sCount}`;
+      slackCols.push({ name: sName, type: 'slack' });
       constraintVars.push({ basic: sName, slack: sName, surplus: null, artificial: null });
     } else if (rel === '>=') {
-      surplusCount++;
+      sCount++;
       artificialCount++;
-      const eName = `E${surplusCount}`;
+      const sName = `S${sCount}`;
       const aName = `A${artificialCount}`;
-      cols.push({ name: eName, type: 'surplus' });
-      cols.push({ name: aName, type: 'artificial' });
-      constraintVars.push({ basic: aName, slack: null, surplus: eName, artificial: aName });
+      slackCols.push({ name: sName, type: 'surplus' });
+      artificialCols.push({ name: aName, type: 'artificial' });
+      constraintVars.push({ basic: aName, slack: null, surplus: sName, artificial: aName });
     } else {
+      // '='
       artificialCount++;
       const aName = `A${artificialCount}`;
-      cols.push({ name: aName, type: 'artificial' });
+      artificialCols.push({ name: aName, type: 'artificial' });
       constraintVars.push({ basic: aName, slack: null, surplus: null, artificial: aName });
     }
   }
 
-  cols.push({ name: 'RHS', type: 'rhs' });
+  // Canonical column order: X_n -> S_n -> A_n -> RHS
+  const cols = [
+    ...decisionCols,
+    ...slackCols,
+    ...artificialCols,
+    { name: 'RHS', type: 'rhs' },
+  ];
   const totalCols = cols.length;
   const colHeaders = cols.map((c) => c.name);
 
-  // Big M value for exact rational calculation
-  const BIG_M = new Fraction(100000, 1);
-
-  /* ------------------------------------------------------------
-     3. Initial Tableau Construction
-     ------------------------------------------------------------ */
+  // Build Tableau with Symbolic BigMValue (c + k*M):
   let tableau = [];
   const basicVars = [];
 
   for (let i = 0; i < numConstraints; i++) {
-    const row = new Array(totalCols).fill(null).map(() => new Fraction(0, 1));
+    const row = new Array(totalCols).fill(null).map(() => new BigMValue(0, 0));
     for (let j = 0; j < numVars; j++) {
-      row[j] = A[i][j];
+      row[j] = new BigMValue(A[i][j], 0);
     }
     const cv = constraintVars[i];
     if (cv.slack) {
       const idx = colHeaders.indexOf(cv.slack);
-      row[idx] = new Fraction(1, 1);
+      row[idx] = new BigMValue(1, 0);
     }
     if (cv.surplus) {
       const idx = colHeaders.indexOf(cv.surplus);
-      row[idx] = new Fraction(-1, 1);
+      row[idx] = new BigMValue(-1, 0);
     }
     if (cv.artificial) {
       const idx = colHeaders.indexOf(cv.artificial);
-      row[idx] = new Fraction(1, 1);
+      row[idx] = new BigMValue(1, 0);
     }
-    row[totalCols - 1] = b[i];
+    row[totalCols - 1] = new BigMValue(b[i], 0);
     tableau.push(row);
     basicVars.push(cv.basic);
   }
 
-  /* ------------------------------------------------------------
-     4. Canonical Objective Row Transformation
-     ------------------------------------------------------------ */
-  const zRow = new Array(totalCols).fill(null).map(() => new Fraction(0, 1));
+  // Construct Objective Row with symbolic Big M penalty:
+  // Maximize: Max Z = sum(c_j X_j) - M * sum(A_i)  =>  Z - sum(c_j X_j) + M * sum(A_i) = 0
+  // Minimize: Min Z = sum(c_j X_j) + M * sum(A_i)  =>  Max W = -Z = -sum(c_j X_j) - M * sum(A_i)
+  //                                               =>  W + sum(c_j X_j) + M * sum(A_i) = 0
+  const zRow = new Array(totalCols).fill(null).map(() => new BigMValue(0, 0));
   for (let j = 0; j < numVars; j++) {
-    zRow[j] = isMax ? c[j].neg() : c[j];
+    zRow[j] = new BigMValue(isMax ? c[j].neg() : c[j], 0);
   }
 
-  // Set initial penalty +M on all artificial variable columns
+  // Set initial penalty +1M on all artificial variable columns
   for (let j = 0; j < totalCols - 1; j++) {
     if (colHeaders[j].startsWith('A')) {
-      zRow[j] = BIG_M;
+      zRow[j] = new BigMValue(0, 1);
     }
   }
 
-  // Substitute artificial variables out of objective row for canonical form
+  // Substitute out artificial variables from objective row so initial basis is in canonical form:
+  // For each constraint row i where basic variable is A_k:
+  // R_obj = R_obj - M * R_i.
+  // In BigMValue, subtracting M * R_i means subtracting constraint row's value from the M-coefficient (k):
   for (let i = 0; i < numConstraints; i++) {
     if (constraintVars[i].artificial) {
       for (let j = 0; j < totalCols; j++) {
-        zRow[j] = zRow[j].sub(BIG_M.mul(tableau[i][j]));
+        const constraintVal = tableau[i][j].c;
+        zRow[j] = zRow[j].sub(new BigMValue(0, constraintVal));
       }
     }
   }
@@ -140,34 +142,100 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
   const formatTableauValues = (tab) =>
     tab.map((r) => r.map((cell) => cell.toDisplayString()));
 
+  // ── Step 1: Write Canonical Given ──
+  const canonicalConstraints = constraints.map((row, i) => ({
+    coefficients: Array.from({ length: numVars }, (_, j) => A[i][j].toDisplayString()),
+    relation: rels[i] || '<=',
+    rhs: b[i].toDisplayString(),
+  }));
+
   steps.push({
-    stepIndex: 0,
-    title: 'Tableau 0: Initial Big-M Form',
-    description: `Constructed Big-M augmented system with ${slackCount} slack, ${surplusCount} surplus, and ${artificialCount} artificial variables. Penalty M = 100,000 applied to drive artificial variables out of basis.`,
-    explanation: `Initial basis: { ${basicVars.join(', ')} }. Objective row Z was adjusted by substituting out the artificial variables so that the initial basic solution is represented in canonical form.`,
+    stepIndex: 1,
+    stepNumber: 1,
+    type: 'CANONICAL_GIVEN',
+    title: 'Write Canonical Given',
+    description: `SOLVE THE ${isMax ? 'MAXIMIZATION' : 'MINIMIZATION'} PROBLEM USING BIG M METHOD`,
+    isMax,
+    objective: objective.map((v) => toFraction(v).toDisplayString()),
+    constraints: canonicalConstraints,
+    numVars,
+    hasSimplexTable: false,
+  });
+
+  // ── Step 2: Add Slack or Surplus or Artificial Variables ──
+  const augmentedEquations = [];
+  for (let i = 0; i < numConstraints; i++) {
+    const terms = [];
+    for (let j = 0; j < numVars; j++) {
+      const coeff = A[i][j];
+      terms.push({ varName: `X${j + 1}`, coeff: coeff.toDisplayString() });
+    }
+    const cv = constraintVars[i];
+    if (cv.slack) terms.push({ varName: cv.slack, coeff: '1' });
+    if (cv.surplus) terms.push({ varName: cv.surplus, coeff: '-1' });
+    if (cv.artificial) terms.push({ varName: cv.artificial, coeff: '1' });
+
+    augmentedEquations.push({
+      terms,
+      rhs: b[i].toDisplayString(),
+    });
+  }
+
+  const objVarName = isMax ? 'Z' : 'W';
+  const objEqualityTerms = [];
+  for (let j = 0; j < numVars; j++) {
+    const coeff = isMax ? c[j].neg() : c[j];
+    objEqualityTerms.push({ varName: `X${j + 1}`, coeff: coeff.toDisplayString() });
+  }
+  const artificialCoeff = 'M';
+  for (let i = 0; i < numConstraints; i++) {
+    if (constraintVars[i].artificial) {
+      objEqualityTerms.push({ varName: constraintVars[i].artificial, coeff: artificialCoeff });
+    }
+  }
+
+  steps.push({
+    stepIndex: 2,
+    stepNumber: 2,
+    type: 'AUGMENTED_SYSTEM',
+    title: 'Add Slack or Surplus or Artificial Variables to Given',
+    description: 'APPLY THE AUXILIARY VARIABLES',
+    isMax,
+    objectiveName: objVarName,
+    objTerms: objEqualityTerms,
+    augmentedEquations,
+    allVarNames: cols.filter((col) => col.type !== 'rhs').map((col) => col.name),
+    hasSimplexTable: false,
+  });
+
+  // ── Step 3: Form Iteration 0 Simplex Table ──
+  steps.push({
+    stepIndex: 3,
+    stepNumber: 3,
+    type: 'INITIAL_TABLEAU',
+    title: 'Form Iteration 0 Simplex Table',
+    description: 'FORM THE INITIAL ITERATION TABLE',
+    iterationIndex: 0,
+    objectiveName: objVarName,
     tableau: formatTableauValues(tableau),
-    basicVars: [...basicVars, 'Z'],
+    basicVars: [...basicVars, objVarName],
     colHeaders,
     pivot: null,
     ratios: null,
-    rowOperations: ['Constructed Big-M canonical form by subtracting M * (artificial rows) from row Z.'],
-    feasibility: 'Feasible (with artificials)',
-    isOptimal: false,
+    rowOperations: null,
+    statusText: 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL',
+    hasSimplexTable: true,
   });
 
-  /* ------------------------------------------------------------
-     5. Iterative Simplex Pivoting
-     ------------------------------------------------------------ */
   const MAX_ITERATIONS = 40;
   let iteration = 0;
 
   while (iteration < MAX_ITERATIONS) {
-    iteration++;
     const currentZRow = tableau[numConstraints];
 
-    // Entering variable selection: most negative reduced cost
+    // Entering variable: most negative in objective row
     let pivotCol = -1;
-    let mostNegative = new Fraction(0, 1);
+    let mostNegative = new BigMValue(0, 0);
 
     for (let j = 0; j < totalCols - 1; j++) {
       if (currentZRow[j].isNegative()) {
@@ -179,21 +247,20 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     }
 
     if (pivotCol === -1) {
-      steps[steps.length - 1].isOptimal = true;
-      steps[steps.length - 1].explanation += ' All coefficients in the objective row are non-negative. Big-M optimality achieved!';
+      // Optimality reached
       break;
     }
 
     const enteringVarName = colHeaders[pivotCol];
 
-    // Minimum Ratio Test
+    // Minimum Ratio Test (PMR)
     let pivotRow = -1;
     let minRatio = null;
     const ratioDetails = [];
 
     for (let i = 0; i < numConstraints; i++) {
-      const coeff = tableau[i][pivotCol];
-      const rhs = tableau[i][totalCols - 1];
+      const coeff = tableau[i][pivotCol].c;
+      const rhs = tableau[i][totalCols - 1].c;
 
       if (coeff.isPositive()) {
         const ratio = rhs.div(coeff);
@@ -227,18 +294,22 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
 
     if (pivotRow === -1) {
       const unboundedStep = {
-        stepIndex: steps.length,
+        stepIndex: steps.length + 1,
+        stepNumber: steps.length + 1,
+        type: 'UNBOUNDED',
         title: `Iteration ${iteration}: Unbounded Condition`,
         description: `Entering variable is ${enteringVarName}, but all column entries are ≤ 0.`,
-        explanation: 'No positive divisor exists in the pivot column for the ratio test. The solution is unbounded.',
         tableau: formatTableauValues(tableau),
-        basicVars: [...basicVars, 'Z'],
+        basicVars: [...basicVars, objVarName],
         colHeaders,
+        objectiveName: objVarName,
         pivot: null,
         ratios: ratioDetails,
-        rowOperations: ['Ratio test failed: No valid pivot candidate.'],
+        rowOperations: null,
+        statusText: 'SOLUTION IS UNBOUNDED. NO FINITE OPTIMAL SOLUTION',
         feasibility: 'Unbounded',
         isOptimal: false,
+        hasSimplexTable: true,
       };
       steps.push(unboundedStep);
       return { status: 'Unbounded', message: 'The problem is unbounded.', feasibility: 'Unbounded', steps };
@@ -247,43 +318,92 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     const leavingVarName = basicVars[pivotRow];
     const pivotVal = tableau[pivotRow][pivotCol];
 
-    const prevStep = steps[steps.length - 1];
-    prevStep.pivot = {
-      row: pivotRow,
-      col: pivotCol,
-      value: pivotVal.toDisplayString(),
-      enteringVar: enteringVarName,
-      leavingVar: leavingVarName,
-    };
-    prevStep.ratios = ratioDetails;
-    prevStep.explanation += ` Entering variable: ${enteringVarName} (most negative reduced cost). Leaving variable: ${leavingVarName} (minimum positive ratio = ${minRatio.toDisplayString()}). Pivot element: Row ${pivotRow + 1} (${leavingVarName}), Col ${enteringVarName} = ${pivotVal.toDisplayString()}.`;
+    // ── Step 4: Display Positive Minimum Ratio & Highlight Pivot Row (PMR) and Column ──
+    steps.push({
+      stepIndex: steps.length + 1,
+      stepNumber: steps.length + 1,
+      type: 'PIVOT_SELECTION',
+      title: `Display Positive Minimum Ratio and Highlight Pivot Row (PMR) and Column`,
+      description: 'SELECT THE PIVOT POINT',
+      iterationIndex: iteration,
+      tableau: formatTableauValues(tableau), // UNCHANGED current table!
+      basicVars: [...basicVars, objVarName],
+      colHeaders,
+      objectiveName: objVarName,
+      pivot: {
+        row: pivotRow,
+        col: pivotCol,
+        value: pivotVal.toDisplayString(),
+        enteringVar: enteringVarName,
+        leavingVar: leavingVarName,
+      },
+      ratios: ratioDetails,
+      rowOperations: null,
+      statusText: 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL',
+      hasSimplexTable: true,
+    });
 
-    // Calculate row operations
+    // Compute simultaneous Row Operations for all rows in the tableau:
+    // Format: aR=R for pivot row (normalization), aR+R=R for all other rows (elimination)
     const rowOps = [];
     const pivotRowLabel = `R${pivotRow + 1}`;
 
-    if (pivotVal.toString() !== '1') {
-      rowOps.push(`${pivotRowLabel} = ${new Fraction(1, 1).div(pivotVal).toDisplayString()} · ${pivotRowLabel}`);
-    } else {
-      rowOps.push(`${pivotRowLabel} is normalized (pivot = 1)`);
-    }
-
-    for (let i = 0; i < numConstraints; i++) {
-      if (i !== pivotRow) {
+    for (let i = 0; i <= numConstraints; i++) {
+      const targetRowLabel = `R${i + 1}`;
+      if (i === pivotRow) {
+        const normOp = formatEroEquation({
+          type: 'NORMALIZE',
+          factor: pivotVal,
+          pivotVal,
+          pivotRowLabel,
+          targetRowLabel,
+        });
+        if (normOp) rowOps.push({ ...normOp, rowIndex: i + 1 });
+      } else {
         const factor = tableau[i][pivotCol];
-        const op = formatRowOp(`R${i + 1}`, factor, pivotRowLabel);
-        if (op) rowOps.push(op);
+        const elimOp = formatEroEquation({
+          type: 'ELIMINATE',
+          factor,
+          pivotVal,
+          pivotRowLabel,
+          targetRowLabel,
+        });
+        if (elimOp) rowOps.push({ ...elimOp, rowIndex: i + 1 });
       }
     }
-    const zFactor = tableau[numConstraints][pivotCol];
-    const zOp = formatRowOp('RZ', zFactor, pivotRowLabel);
-    if (zOp) rowOps.push(zOp);
 
-    // Apply Gauss-Jordan Elimination
-    const newTableau = tableau.map((r) => r.map((cell) => new Fraction(cell.n, cell.d)));
+    // ── Step 5: Formulate and Perform Elementary Row Operations ──
+    // NOTE: The table has NOT changed yet in this step!
+    steps.push({
+      stepIndex: steps.length + 1,
+      stepNumber: steps.length + 1,
+      type: 'ERO_EQUATIONS',
+      title: `Formulate and Perform Elementary Row Operations`,
+      description: 'FORMULATE AND PERFORM THE ELEMENTARY ROW OPERATIONS',
+      iterationIndex: iteration,
+      tableau: formatTableauValues(tableau), // STILL UNCHANGED TABLE!
+      basicVars: [...basicVars, objVarName],
+      colHeaders,
+      objectiveName: objVarName,
+      pivot: {
+        row: pivotRow,
+        col: pivotCol,
+        value: pivotVal.toDisplayString(),
+        enteringVar: enteringVarName,
+        leavingVar: leavingVarName,
+      },
+      ratios: ratioDetails,
+      rowOperations: rowOps,
+      statusText: 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL',
+      hasSimplexTable: true,
+    });
+
+    // Apply Gauss-Jordan
+    const newTableau = tableau.map((r) => r.map((cell) => new BigMValue(cell.c, cell.k)));
+    const pVal = pivotVal.c;
 
     for (let j = 0; j < totalCols; j++) {
-      newTableau[pivotRow][j] = newTableau[pivotRow][j].div(pivotVal);
+      newTableau[pivotRow][j] = newTableau[pivotRow][j].div(pVal);
     }
 
     for (let i = 0; i <= numConstraints; i++) {
@@ -299,33 +419,57 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
 
     basicVars[pivotRow] = enteringVarName;
     tableau = newTableau;
+    iteration++;
 
     const hasNegative = tableau[numConstraints].slice(0, totalCols - 1).some((c) => c.isNegative());
+    const isNowOptimal = !hasNegative;
 
+    // ── Step 6: Perform Elementary Row Operations and Form Next Iteration Table ──
+    // NOW the table reflects the applied ERO!
     steps.push({
-      stepIndex: steps.length,
-      title: `Tableau ${iteration}: After Big-M Pivot on Row ${pivotRow + 1}, Col ${enteringVarName}`,
-      description: `Pivoted on cell (${leavingVarName}, ${enteringVarName}) = ${pivotVal.toDisplayString()}. ${enteringVarName} enters basis, replacing ${leavingVarName}.`,
-      explanation: hasNegative
-        ? 'Row operations completed. Negative coefficients remain in row Z, continuing next Big-M iteration.'
-        : 'Row operations completed. All row Z coefficients are non-negative. Optimality condition satisfied!',
-      tableau: formatTableauValues(tableau),
-      basicVars: [...basicVars, 'Z'],
+      stepIndex: steps.length + 1,
+      stepNumber: steps.length + 1,
+      type: 'NEXT_ITERATION_TABLEAU',
+      title: `Perform Elementary Row Operations and Form Iteration ${iteration} Table`,
+      description: 'FORM THE NEW ITERATION TABLE',
+      iterationIndex: iteration,
+      tableau: formatTableauValues(tableau), // NEW TABLE AFTER ERO!
+      basicVars: [...basicVars, objVarName],
       colHeaders,
+      objectiveName: objVarName,
       pivot: null,
       ratios: null,
-      rowOperations: rowOps,
-      feasibility: 'Feasible',
-      isOptimal: !hasNegative,
+      rowOperations: null,
+      statusText: isNowOptimal
+        ? 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS OPTIMAL'
+        : 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL',
+      isOptimal: isNowOptimal,
+      hasSimplexTable: true,
     });
+
+    if (isNowOptimal) break;
   }
 
-  /* ------------------------------------------------------------
-     6. Solution Extraction & Infeasibility Validation
-     ------------------------------------------------------------ */
-  // Check if any artificial variable remains in the basis with positive value
+  // Check if iteration limit was reached without reaching optimality
+  const hasNegativeRemaining = tableau[numConstraints].slice(0, totalCols - 1).some((c) => c.isNegative());
+  if (hasNegativeRemaining) {
+    return {
+      status: 'Iteration Limit Exceeded',
+      error: 'Maximum simplex iterations (40) reached. The model may be cycling, degenerate, or ill-conditioned.',
+      message: 'Maximum simplex iterations (40) reached without reaching an optimal basis.',
+      feasibility: 'Iteration Limit Exceeded',
+      steps,
+    };
+  }
+
+  // Check if any artificial variable remains in the basis with a positive value
   for (let i = 0; i < numConstraints; i++) {
     if (basicVars[i].startsWith('A') && tableau[i][totalCols - 1].isPositive()) {
+      const lastStep = steps[steps.length - 1];
+      if (lastStep) {
+        lastStep.statusText = 'SOLUTION IS INFEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL';
+        lastStep.isOptimal = false;
+      }
       return {
         status: 'Infeasible',
         message: `Artificial variable ${basicVars[i]} remains positive in the final basis with value ${tableau[i][totalCols - 1].toDisplayString()}. No feasible solution exists that satisfies all original constraints.`,
@@ -342,7 +486,7 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     variables[varName] = rowIdx !== -1 ? tableau[rowIdx][totalCols - 1].toDisplayString() : '0';
   }
 
-  // Exact optimal Z calculation from decision variables
+  // Exact optimal Z calculation from decision variables: Z* = sum(c_j * X_j*)
   let computedZ = new Fraction(0, 1);
   for (let j = 0; j < numVars; j++) {
     const xVal = toFraction(variables[`X${j + 1}`]);
@@ -356,11 +500,51 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
     slacks[name] = rowIdx !== -1 ? tableau[rowIdx][totalCols - 1].toDisplayString() : '0';
   }
 
+  // Exclude artificial variables from final optimal values vector
+  const nonRhsCols = colHeaders.filter((h) => h !== 'RHS' && !h.startsWith('A'));
+  const optimalVector = {
+    names: ['Z', ...nonRhsCols],
+    values: [
+      computedZ.toDisplayString(),
+      ...nonRhsCols.map((h) => {
+        if (variables[h] !== undefined) return variables[h];
+        if (slacks[h] !== undefined) return slacks[h];
+        return '0';
+      }),
+    ],
+  };
+
+  // ── Final Step: Extract Optimal and Feasible Values from Simplex Table ──
+  steps.push({
+    stepIndex: steps.length + 1,
+    stepNumber: steps.length + 1,
+    type: 'OPTIMAL_EXTRACTION',
+    title: 'Extract Optimal and Feasible Values from Simplex Table',
+    description: 'EXTRACT OPTIMAL AND FEASIBLE VALUES FROM SIMPLEX TABLE',
+    iterationIndex: iteration,
+    tableau: null,
+    basicVars: [...basicVars, objVarName],
+    colHeaders,
+    objectiveName: objVarName,
+    pivot: null,
+    ratios: null,
+    rowOperations: null,
+    statusText: 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS OPTIMAL',
+    hasSimplexTable: false,
+    isOptimal: true,
+    optimalVector,
+    variables,
+    slacks,
+    optimalZ: computedZ.toDisplayString(),
+  });
+
   return {
+    method: 'Big M',
     optimalZ: computedZ.toDisplayString(),
     optimalZNumeric: Number(computedZ.toNumber().toFixed(4)),
     variables,
     slacks,
+    optimalVector,
     status: 'Optimal Solution Found via Big-M',
     feasibility: 'Feasible',
     steps,

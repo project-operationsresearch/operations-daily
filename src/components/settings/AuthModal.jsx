@@ -1,148 +1,251 @@
-/**
- * Authentication Modal Component
- * Handles login, registration, and active user profile sign-out flows.
- */
-
 import React, { useState } from 'react';
-import Window from '../layout/Window';
-import iconSignup from '../../assets/icons/icon-signup.png';
-import iconLogin from '../../assets/icons/icon-login.png';
 import { useAuth } from '../../context/AuthContext';
 
-/* ============================================================
-   Auth Modal Component
-   ============================================================ */
 const AuthModal = ({ onClose }) => {
-  const { user, login, signup, logout } = useAuth();
-  const [mode, setMode] = useState(null); // 'login' or 'signup'
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [msg, setMsg] = useState('');
+  const { user, authReady, authLoading, syncStatus, lastSyncedAt, signInWithGoogle, logout, manualSync } = useAuth();
+  const [feedback, setFeedback] = useState(null); // { type: 'error' | 'success', text: string }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!username.trim()) {
-      setMsg('Please provide an email/username.');
-      return;
-    }
-    if (password.length < 6) {
-      setMsg('ACCESS CODE MUST HAVE AT LEAST 6 CHARACTERS.');
-      return;
-    }
-    
-    setMsg('AUTHENTICATING...');
-    
-    try {
-      if (mode === 'signup') {
-        await signup(username, password, username.split('@')[0]);
-      } else {
-        await login(username, password);
-      }
-      setMsg(`WELCOME, ${username.trim()}!`);
-      setTimeout(() => {
-        if (onClose) onClose();
-      }, 1000);
-    } catch (err) {
-      console.error(err);
-      setMsg(err.message || 'AUTHENTICATION FAILED.');
+  const handleGoogleSignIn = async () => {
+    setFeedback(null);
+    const result = await signInWithGoogle();
+    if (!result.ok) {
+      setFeedback({ type: 'error', text: result.message });
+    } else {
+      setFeedback({
+        type: 'success',
+        text: `AUTHENTICATED AS ${result.user?.displayName || result.user?.email}. CLOUD SYNC ACTIVE.`,
+      });
     }
   };
 
-  if (user) {
+  const handleSignOut = async () => {
+    setFeedback(null);
+    const result = await logout();
+    if (!result.ok) {
+      setFeedback({ type: 'error', text: result.message });
+    } else {
+      setFeedback({ type: 'success', text: 'SIGNED OUT. LOCAL GUEST SESSION ACTIVE.' });
+    }
+  };
+
+  if (!authReady) {
     return (
-      <div className="retro-window" style={{ maxWidth: '500px', width: '100%' }}>
+      <div className="retro-window-dialog" style={{ maxWidth: '520px', width: '100%' }}>
         <div className="retro-window-header">
           <div className="window-dots">
-            <div className="window-dot" />
-            <div className="window-dot" />
-            <div className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
           </div>
-          <div className="window-title">USER ACCOUNT</div>
+          <div className="window-title">ACCOUNT AUTHENTICATION</div>
         </div>
-        <div className="retro-window-body" style={{ alignItems: 'center', textAlign: 'center', gap: '15px' }}>
-          <p style={{ fontSize: '1.2rem', color: '#4ade80' }}>ACTIVE USER: {user.username}</p>
-          <button
-            type="button"
-            onClick={logout}
-            className="pill-button"
-            style={{ width: '200px' }}
-          >
-            SIGN OUT
-          </button>
+        <div className="retro-window-body" style={{ alignItems: 'center', textAlign: 'center', padding: '32px 24px' }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-dim)', letterSpacing: '0.1em' }}>
+            INITIALIZING FIREBASE SESSION...
+          </p>
         </div>
       </div>
     );
   }
 
-  if (mode) {
+  if (user) {
+    const syncLabel =
+      syncStatus === 'syncing'
+        ? 'SYNCING CLOUD RECORDS...'
+        : syncStatus === 'synced'
+          ? `CLOUD SYNC ACTIVE${lastSyncedAt ? ` (${new Date(lastSyncedAt).toLocaleTimeString()})` : ''}`
+          : syncStatus === 'error'
+            ? 'SYNC WARNING — LOCAL CACHE ACTIVE'
+            : 'CLOUD SYNC STANDBY';
+
     return (
-      <div className="retro-window" style={{ maxWidth: '500px', width: '100%' }}>
+      <div className="retro-window-dialog" style={{ maxWidth: '540px', width: '100%' }}>
         <div className="retro-window-header">
           <div className="window-dots">
-            <div className="window-dot" />
-            <div className="window-dot" />
-            <div className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
+            <span className="window-dot" />
           </div>
-          <div className="window-title">{mode === 'signup' ? 'SIGN UP' : 'LOG IN'}</div>
+          <div className="window-title">USER ACCOUNT & CLOUD SYNC</div>
         </div>
-        <form onSubmit={handleSubmit} className="retro-window-body" style={{ gap: '16px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '0.85rem' }}>USERNAME / CALLSIGN</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="pill-input"
-              placeholder="op_acc_address@gmail.com"
-              required
+        <div
+          className="retro-window-body"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '16px',
+            padding: '28px 24px',
+          }}
+        >
+          {user.photoURL ? (
+            <img
+              src={user.photoURL}
+              alt={user.displayName}
+              referrerPolicy="no-referrer"
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                border: '2px solid var(--neon)',
+                objectFit: 'cover',
+              }}
             />
+          ) : (
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                border: '2px solid var(--neon)',
+                background: 'var(--surface-elevated)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.5rem',
+                fontWeight: 700,
+                color: 'var(--text-main)',
+              }}
+            >
+              {(user.displayName || 'O').charAt(0).toUpperCase()}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', letterSpacing: '0.08em' }}>
+              {user.displayName}
+            </div>
+            <div style={{ fontSize: '0.88rem', color: 'var(--text-dim)' }}>{user.email}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '0.85rem' }}>ACCESS CODE</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pill-input"
-              placeholder="••••••••"
-              required
-            />
+
+          <div
+            className="status-banner-info"
+            style={{ width: '100%', fontSize: '0.82rem', padding: '10px 14px' }}
+          >
+            {syncLabel}
           </div>
-          {msg && <div style={{ color: '#4ade80', fontSize: '0.85rem' }}>{msg}</div>}
-          <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-            <button type="submit" className="pill-button" style={{ flex: 1 }}>
-              {mode === 'signup' ? 'REGISTER' : 'ENTER'}
+
+          {feedback && (
+            <div
+              className={feedback.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+              style={{ width: '100%', fontSize: '0.84rem', padding: '10px 14px' }}
+            >
+              {feedback.text}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', width: '100%', marginTop: '6px' }}>
+            <button
+              type="button"
+              onClick={manualSync}
+              disabled={authLoading || syncStatus === 'syncing'}
+              className="pill-button"
+              style={{ minWidth: '150px', fontSize: '0.84rem' }}
+            >
+              {syncStatus === 'syncing' ? 'SYNCING...' : 'SYNC NOW'}
             </button>
             <button
               type="button"
-              onClick={() => setMode(null)}
+              onClick={handleSignOut}
+              disabled={authLoading}
               className="pill-button"
-              style={{ flex: 1, borderColor: 'rgba(74, 222, 128, 0.5)' }}
+              style={{ minWidth: '150px', fontSize: '0.84rem' }}
             >
-              BACK
+              {authLoading ? 'SIGNING OUT...' : 'SIGN OUT'}
             </button>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="pill-button"
+                style={{ minWidth: '120px', fontSize: '0.84rem', opacity: 0.85 }}
+              >
+                DONE
+              </button>
+            )}
           </div>
-        </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', justifyContent: 'center' }}>
-      <Window
-        iconSrc={iconSignup}
-        altText="Sign Up"
-        onClick={() => setMode('signup')}
-        className="solver-grid"
-        style={{ width: '280px' }}
-      />
-      <Window
-        iconSrc={iconLogin}
-        altText="Log In"
-        onClick={() => setMode('login')}
-        className="solver-grid"
-        style={{ width: '280px' }}
-      />
+    <div className="retro-window-dialog" style={{ maxWidth: '540px', width: '100%' }}>
+      <div className="retro-window-header">
+        <div className="window-dots">
+          <span className="window-dot" />
+          <span className="window-dot" />
+          <span className="window-dot" />
+        </div>
+        <div className="window-title">GOOGLE ACCOUNT SIGN-IN</div>
+      </div>
+      <div
+        className="retro-window-body"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: '18px',
+          padding: '28px 24px',
+        }}
+      >
+        <div style={{ fontSize: '0.92rem', color: 'var(--text-main)', lineHeight: 1.6, maxWidth: '440px' }}>
+          Sign in with your Google account to securely synchronize solver history, daily challenge completions, and ratings across sessions and devices.
+        </div>
+
+        <div
+          className="status-banner-info"
+          style={{ width: '100%', fontSize: '0.82rem', padding: '10px 14px' }}
+        >
+          GUEST MODE ACTIVE — RECORDS ARE STORED LOCALLY UNTIL YOU SIGN IN.
+        </div>
+
+        {feedback && (
+          <div
+            className={feedback.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+            style={{ width: '100%', fontSize: '0.84rem', padding: '10px 14px' }}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', width: '100%' }}>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={authLoading}
+            className="pill-button"
+            style={{
+              minWidth: '240px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '10px',
+              fontSize: '0.88rem',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.69 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.11 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.15-1.93z"
+              />
+            </svg>
+            {authLoading ? 'CONNECTING TO GOOGLE...' : 'CONTINUE WITH GOOGLE'}
+          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="pill-button"
+              style={{ minWidth: '120px', fontSize: '0.84rem', opacity: 0.85 }}
+            >
+              BACK
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
