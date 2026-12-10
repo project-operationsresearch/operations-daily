@@ -4,33 +4,36 @@ import Navbar from './Navbar';
 
 import iconOrI from '../../assets/icons/icon-ori.png';
 import iconOrII from '../../assets/icons/icon-orii.png';
+import iconOM from '../../assets/icons/icon-om.png';
 
 const SECTION_DESCRIPTIONS = {
   solver: {
     heading: 'OPERATIONS RESEARCH II — SOLVERS',
-    body: 'Operations Research II solver engines (Dynamic Programming, Queueing Theory, Markov Chains, Inventory Control, and Decision Analysis) are currently in development.',
-    or1Hint: 'All current deterministic optimization solvers (LP, IP, SA, TP, AS, SR, NF, and PS) are available under OR I.',
+    body: 'Operations Research II solver engines (Dynamic Programming, Queueing Theory, Markov Chains, Inventory Control, and Decision Theory) are currently in development.',
+    or1Hint: 'All current deterministic optimization solvers (Linear Programming, Integer Programming, Sensitivity Analysis, Transportation, Assignment, Shortest Route, Network Flow, and Project Scheduling) are available under Operations Research I.',
   },
   challenge: {
     heading: 'OPERATIONS RESEARCH II — DAILY CHALLENGES',
     body: 'Daily Challenge tracks for Operations Research II (Stochastic Models, Queueing Systems, Markov Chains, and Dynamic Programming) are coming soon.',
-    or1Hint: 'Select OR I to access Daily LP, IP, Sensitivity Analysis, and Special Model challenges.',
+    or1Hint: 'Select Operations Research I to access Daily Linear Programming, Integer Programming, Sensitivity Analysis, and Special Model challenges.',
   },
   history: {
     heading: 'OPERATIONS RESEARCH II — HISTORY',
-    body: 'Solve logs and challenge archives for Operations Research II will become available once OR II modules launch.',
-    or1Hint: 'Select OR I to review your Solver History and Daily Challenge History.',
+    body: 'Solve logs and challenge archives for Operations Research II will become available once Operations Research II modules launch.',
+    or1Hint: 'Select Operations Research I to review your Solver History and Daily Challenge History.',
   },
 };
 
 /**
  * CourseSelectionHub
- * Reusable 2-card Operations Research course selector (OR I / OR II)
+ * Reusable 3-card Operations Research & Management course selector (OR I / OR II / OM)
  * displayed after selecting Solver, Daily Challenge, or History.
  */
 const CourseSelectionHub = ({
   section = 'solver',
   onSelectOR1,
+  onSelectOR2,
+  onSelectOM,
   backTo = '/',
   backLabel = 'RETURN TO MAIN SYSTEM',
 }) => {
@@ -53,9 +56,9 @@ const CourseSelectionHub = ({
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar backTo={backTo} label={backLabel} />
 
-      <div className="solver-grid course-selection-grid px-4">
+      <div className="course-selection-grid px-4">
         <Window
-          title="OR I"
+          title="OPERATIONS RESEARCH I"
           iconSrc={iconOrI}
           onClick={onSelectOR1}
           altText="Operations Research I"
@@ -63,11 +66,20 @@ const CourseSelectionHub = ({
         />
 
         <Window
-          title="OR II"
+          title="OPERATIONS RESEARCH II"
           iconSrc={iconOrII}
-          onClick={() => setShowComingSoonModal(true)}
+          onClick={onSelectOR2 ? onSelectOR2 : () => setShowComingSoonModal(true)}
           altText="Operations Research II"
-          comingSoon
+          comingSoon={!onSelectOR2}
+          className="course-window-card"
+        />
+
+        <Window
+          title="OPERATIONS MANAGEMENT"
+          iconSrc={iconOM}
+          onClick={onSelectOM ? onSelectOM : () => setShowComingSoonModal(true)}
+          altText="Operations Management"
+          comingSoon={!onSelectOM}
           className="course-window-card"
         />
       </div>
@@ -91,7 +103,7 @@ const CourseSelectionHub = ({
                 className="window-title"
                 style={{ fontSize: '0.88rem', letterSpacing: '0.14em' }}
               >
-                OR II — COMING SOON
+                OPERATIONS RESEARCH II — COMING SOON
               </div>
             </div>
 
@@ -151,7 +163,7 @@ const CourseSelectionHub = ({
                     if (onSelectOR1) onSelectOR1();
                   }}
                 >
-                  OPEN OR I
+                  OPEN OPERATIONS RESEARCH I
                 </button>
               </div>
             </div>

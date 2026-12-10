@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DailyModelDisplay from '../challenge/DailyModelDisplay';
+import OR2ChallengeDisplay from '../challenge/OR2ChallengeDisplay';
+import OMChallengeDisplay from '../challenge/OMChallengeDisplay';
 import { FractionValue } from '../solver/SimplexTableau';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatNumericValue, formatEmbeddedFractions } from '../../services/numberFormatService';
@@ -33,12 +35,32 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
 
   const trackTitle =
     track === 'LP'
-      ? 'DAILY LP (LINEAR PROGRAMMING)'
+      ? 'DAILY LINEAR PROGRAMMING'
       : track === 'IP'
-      ? 'DAILY IP (INTEGER PROGRAMMING)'
+      ? 'DAILY INTEGER PROGRAMMING'
       : track === 'SA'
-      ? 'DAILY SA (SENSITIVITY ANALYSIS)'
-      : 'DAILY SP (SPECIAL LP MODELS)';
+      ? 'DAILY SENSITIVITY ANALYSIS'
+      : track === 'OR2_DP'
+      ? 'DAILY OPERATIONS RESEARCH II — DYNAMIC & GOAL PROGRAMMING'
+      : track === 'OR2_ST'
+      ? 'DAILY OPERATIONS RESEARCH II — QUEUEING & MARKOV CHAINS'
+      : track === 'OR2_DG'
+      ? 'DAILY OPERATIONS RESEARCH II — INVENTORY, DECISION & GAME THEORY'
+      : track === 'OR2_NL'
+      ? 'DAILY OPERATIONS RESEARCH II — NONLINEAR PROGRAMMING'
+      : track === 'OM_ST'
+      ? 'DAILY OPERATIONS MANAGEMENT — SCHEDULING THEORY'
+      : track === 'OM_FL'
+      ? 'DAILY OPERATIONS MANAGEMENT — FACILITY LOCATION'
+      : track === 'OM_LY'
+      ? 'DAILY OPERATIONS MANAGEMENT — FACILITY LAYOUT & LINE BALANCING'
+      : track === 'OM_FC'
+      ? 'DAILY OPERATIONS MANAGEMENT — FORECASTING & AGGREGATE PLANNING'
+      : track === 'OM_CB'
+      ? 'DAILY OPERATIONS MANAGEMENT — COST–BENEFIT ANALYSIS'
+      : track === 'OM_LQ'
+      ? 'DAILY OPERATIONS MANAGEMENT — LEAN, MAINTENANCE & QUALITY'
+      : 'DAILY SPECIAL MODELS';
 
   // Compute exact optimal LP/IP key only when the user has already solved it and expands the solution key
   const computedLpIpKey = useMemo(() => {
@@ -65,6 +87,16 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
     if (!isPastDate || !model) return;
 
     const navMeta = { autoRun: true, archiveDateKey: dateKey };
+
+    if ((String(track).startsWith('OR2_') || String(track).startsWith('OM_')) && model.solverRoute && model.solverModel) {
+      navigate(model.solverRoute, {
+        state: {
+          model: model.solverModel,
+          ...navMeta,
+        },
+      });
+      return;
+    }
 
     if (track === 'LP') {
       const formattedModel = {
@@ -405,7 +437,11 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                 </div>
 
                 {/* Render based on Track */}
-                {track === 'LP' || track === 'IP' ? (
+                {String(track).startsWith('OM_') ? (
+                  <OMChallengeDisplay model={model} />
+                ) : String(track).startsWith('OR2_') ? (
+                  <OR2ChallengeDisplay model={model} />
+                ) : track === 'LP' || track === 'IP' ? (
                   <DailyModelDisplay model={model} />
                 ) : track === 'SA' ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', color: 'var(--text-main)' }}>

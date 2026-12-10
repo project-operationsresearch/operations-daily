@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import StepNavigator from './StepNavigator';
 import OptimalSummaryCard from './OptimalSummaryCard';
 import { FractionValue } from './SimplexTableau';
-import { exportModelToJSON, exportSchedulingToCSV } from '../../services/exportService';
+import { exportModelToJSON, exportSchedulingToCSV, exportCrashingToCSV } from '../../services/exportService';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatNumericValue, formatEmbeddedFractions } from '../../services/numberFormatService';
 
@@ -22,6 +22,106 @@ const ProjectSchedulingResults = ({ results, method = 'PERT/CPM' }) => {
   }, [results]);
 
   if (!results || !Array.isArray(results.tasks)) return null;
+
+  if (results.method === 'CPM CRASHING') {
+    const cSteps = results.steps || [];
+    const safeC = Math.min(Math.max(0, activeStep), cSteps.length - 1);
+    const curC = cSteps[safeC];
+    const isFinalC = safeC === cSteps.length - 1;
+    const exportBtn = {
+      fontSize: '0.82rem',
+      fontWeight: 700,
+      padding: '6px 12px',
+      borderRadius: '4px',
+      backgroundColor: 'var(--btn-bg)',
+      color: 'var(--btn-text)',
+      border: '1px solid var(--btn-border)',
+      cursor: 'pointer',
+      fontFamily: 'inherit',
+    };
+
+    return (
+      <div className="tabular-nums" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', color: 'var(--text-main)' }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 700, letterSpacing: '0.12em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
+          CPM PROJECT CRASHING (TIME–COST TRADE-OFF) RESULTS
+        </div>
+        <StepNavigator activeStep={safeC} totalSteps={cSteps.length} onStepChange={setActiveStep} />
+        <div className="solver-card-subtle" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ fontWeight: 800 }}>{curC.title}</div>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>{curC.description}</div>
+
+          {curC.type === 'GIVEN' && (
+            <div className="solver-table-wrapper">
+              <table className="solver-table-full">
+                <thead>
+                  <tr><th>ACTIVITY</th><th>PREDECESSORS</th><th>NORMAL TIME</th><th>CRASH TIME</th><th>MAX CRASH</th><th>NORMAL COST</th><th>CRASH COST</th><th>COST SLOPE / UNIT</th></tr>
+                </thead>
+                <tbody>
+                  {curC.tasks.map((t) => (
+                    <tr key={t.task}>
+                      <td style={{ fontWeight: 700 }}>{t.task}</td>
+                      <td>{t.predecessors.length ? t.predecessors.join(', ') : '—'}</td>
+                      <td><FractionValue value={t.normalTime} /></td>
+                      <td><FractionValue value={t.crashTime} /></td>
+                      <td><FractionValue value={t.maxCrash} /></td>
+                      <td><FractionValue value={t.normalCost} /></td>
+                      <td><FractionValue value={t.crashCost} /></td>
+                      <td style={{ fontWeight: 700 }}>{Number.isFinite(t.crashSlope) ? <FractionValue value={t.crashSlope} /> : 'NOT CRASHABLE'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {curC.type === 'CRASH_ITERATION' && (
+            <div className="solver-info-box">
+              <div><strong>CRASHED ACTIVITY(S):</strong> {curC.crashedActivities.map((c) => `${c.task} (-${c.amount} @ slope ${c.slope})`).join(', ')}</div>
+              <div><strong>NEW PROJECT DURATION:</strong> <FractionValue value={curC.duration} /></div>
+              <div><strong>INCREMENTAL DIRECT COST:</strong> <FractionValue value={curC.incrementalDirectCost} /></div>
+              <div><strong>CUMULATIVE DIRECT COST:</strong> <FractionValue value={curC.cumulativeDirectCost} /> · <strong>INDIRECT COST:</strong> <FractionValue value={curC.indirectCost} /> · <strong>TOTAL COST:</strong> <FractionValue value={curC.totalCost} /></div>
+              <div><strong>ACTIVE CRITICAL PATH(S):</strong> {(curC.criticalPaths || []).join(' | ')}</div>
+            </div>
+          )}
+
+          {isFinalC && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="solver-card-elevated" style={{ padding: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '10px' }}>
+                <div><strong>NORMAL DURATION:</strong> <FractionValue value={curC.initialDuration} /></div>
+                <div><strong>FINAL DURATION:</strong> <FractionValue value={curC.finalDuration} /></div>
+                <div><strong>FINAL DIRECT COST:</strong> <FractionValue value={curC.finalDirectCost} /></div>
+                <div><strong>OPTIMAL MIN TOTAL COST:</strong> <FractionValue value={curC.minTotalCostSchedule.totalCost} /> (at Duration <FractionValue value={curC.minTotalCostSchedule.duration} />)</div>
+              </div>
+              <div className="solver-table-wrapper">
+                <table className="solver-table-full">
+                  <thead>
+                    <tr><th>STEP</th><th>CRASHED</th><th>DURATION</th><th>DIRECT COST</th><th>INDIRECT COST</th><th>TOTAL COST</th><th>CRITICAL PATH(S)</th></tr>
+                  </thead>
+                  <tbody>
+                    {curC.iterations.map((it) => (
+                      <tr key={it.iteration} style={it.iteration === curC.minTotalCostSchedule.iteration ? { background: 'var(--surface-highlight)', fontWeight: 700 } : undefined}>
+                        <td>{it.iteration}</td>
+                        <td>{it.crashedActivities.length ? it.crashedActivities.map((c) => `${c.task}(-${c.amount})`).join(', ') : 'NORMAL'}</td>
+                        <td><FractionValue value={it.duration} /></td>
+                        <td><FractionValue value={it.cumulativeDirectCost} /></td>
+                        <td><FractionValue value={it.indirectCost} /></td>
+                        <td><FractionValue value={it.totalCost} /></td>
+                        <td>{(it.criticalPaths || []).join(' | ')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" style={exportBtn} onClick={() => exportModelToJSON(results, 'cpm_project_crashing')}>EXPORT JSON ⤓</button>
+                <button type="button" style={exportBtn} onClick={() => exportCrashingToCSV(results)}>EXPORT CRASHING CSV ⤓</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const isPert = String(method || '').toUpperCase().includes('PERT');
   const resolvedTasks = results.tasks;

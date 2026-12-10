@@ -111,3 +111,401 @@ export const TrashIcon = ({ className = 'w-3.5 h-3.5', style = {} }) => (
     <line x1="14" y1="11" x2="14" y2="17" />
   </svg>
 );
+
+// 3. OR II — Dynamic Programming Icon (Multi-stage layered node recursion)
+export const DPIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="34" y1="100" x2="86" y2="54" stroke="currentColor" strokeWidth="4.5" strokeDasharray="6 4" />
+    <line x1="34" y1="100" x2="86" y2="146" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="86" y1="54" x2="138" y2="54" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="86" y1="146" x2="138" y2="54" stroke="currentColor" strokeWidth="5.5" />
+    <line x1="86" y1="146" x2="138" y2="146" stroke="currentColor" strokeWidth="4.5" strokeDasharray="6 4" />
+    <line x1="138" y1="54" x2="172" y2="100" stroke="currentColor" strokeWidth="5.5" />
+    <line x1="138" y1="146" x2="172" y2="100" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="34" cy="100" r="13" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="86" cy="54" r="12" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="86" cy="146" r="12" fill="currentColor" stroke="currentColor" strokeWidth="5" />
+    <circle cx="138" cy="54" r="12" fill="currentColor" stroke="currentColor" strokeWidth="5" />
+    <circle cx="138" cy="146" r="12" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="172" cy="100" r="13" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <text x="100" y="186" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="22">
+      fₙ(s)
+    </text>
+  </svg>
+);
+
+// 4. OR II — Queueing Theory Icon (Arrival queue buffer + server + departure)
+export const QTIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <text x="34" y="64" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="24">
+      λ
+    </text>
+    <path d="M18 96 H46 M38 88 L46 96 L38 104" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="52" y="70" width="66" height="52" rx="8" stroke="currentColor" strokeWidth="5" fill="none" />
+    <line x1="74" y1="70" x2="74" y2="122" stroke="currentColor" strokeWidth="4" />
+    <line x1="96" y1="70" x2="96" y2="122" stroke="currentColor" strokeWidth="4" />
+    <circle cx="63" cy="96" r="5" fill="currentColor" />
+    <circle cx="85" cy="96" r="5" fill="currentColor" />
+    <circle cx="107" cy="96" r="5" fill="currentColor" />
+    <circle cx="152" cy="96" r="24" stroke="currentColor" strokeWidth="5" fill="none" />
+    <text x="152" y="104" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="24">
+      μ
+    </text>
+    <path d="M176 96 H192 M186 90 L192 96 L186 102" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <text x="100" y="166" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="20">
+      A/S/c
+    </text>
+  </svg>
+);
+
+// 5. OR II — Markov Chains Icon (3-state transition graph with self-loop)
+export const MCIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <path d="M62 66 Q100 32 138 66" stroke="currentColor" strokeWidth="4.5" fill="none" />
+    <path d="M132 54 L140 67 L126 67" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M142 96 L112 138" stroke="currentColor" strokeWidth="4.5" />
+    <path d="M88 138 L58 96" stroke="currentColor" strokeWidth="4.5" />
+    <path d="M100 164 C118 188 82 188 100 164" stroke="currentColor" strokeWidth="4" fill="none" />
+    <circle cx="50" cy="80" r="20" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="150" cy="80" r="20" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="100" cy="148" r="20" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <text x="50" y="87" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">S₁</text>
+    <text x="150" y="87" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">S₂</text>
+    <text x="100" y="155" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">S₃</text>
+  </svg>
+);
+
+// 6. OR II — Inventory Control Icon (EOQ Sawtooth Cycle)
+export const ICIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="28" y1="30" x2="28" y2="152" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="28" y1="152" x2="178" y2="152" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <polyline points="28,54 78,152 78,54 128,152 128,54 174,142" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" fill="none" />
+    <line x1="28" y1="114" x2="174" y2="114" stroke="currentColor" strokeWidth="3.5" strokeDasharray="7 5" />
+    <text x="50" y="44" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="20">Q*</text>
+    <text x="156" y="106" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="16">ROP</text>
+  </svg>
+);
+
+// 7. OR II — Decision Theory Icon (Decision Square -> Chance Circles)
+export const DTIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="48" y1="100" x2="96" y2="56" stroke="currentColor" strokeWidth="5" />
+    <line x1="48" y1="100" x2="96" y2="144" stroke="currentColor" strokeWidth="5" />
+    <line x1="112" y1="56" x2="162" y2="38" stroke="currentColor" strokeWidth="4" />
+    <line x1="112" y1="56" x2="162" y2="74" stroke="currentColor" strokeWidth="4" />
+    <line x1="112" y1="144" x2="162" y2="126" stroke="currentColor" strokeWidth="4" />
+    <line x1="112" y1="144" x2="162" y2="162" stroke="currentColor" strokeWidth="4" />
+    <rect x="24" y="84" width="32" height="32" rx="4" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="104" cy="56" r="14" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <circle cx="104" cy="144" r="14" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="5" />
+    <polygon points="166,38 176,32 176,44" fill="currentColor" />
+    <polygon points="166,74 176,68 176,80" fill="currentColor" />
+    <polygon points="166,126 176,120 176,132" fill="currentColor" />
+    <polygon points="166,162 176,156 176,168" fill="currentColor" />
+    <text x="58" y="182" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">EMV</text>
+  </svg>
+);
+
+export const DAIcon = DTIcon;
+
+// 8. OR II — Game Theory Icon (2x2 Payoff Saddle Matrix)
+export const GTIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <rect x="44" y="38" width="112" height="104" rx="8" stroke="currentColor" strokeWidth="5" fill="none" />
+    <line x1="100" y1="38" x2="100" y2="142" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="44" y1="90" x2="156" y2="90" stroke="currentColor" strokeWidth="4.5" />
+    <text x="72" y="72" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="22">A</text>
+    <text x="128" y="72" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="22">B</text>
+    <circle cx="72" cy="116" r="10" fill="currentColor" />
+    <text x="128" y="124" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="22">v*</text>
+    <text x="100" y="176" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">MINIMAX</text>
+  </svg>
+);
+
+// 9. OR II — Goal Programming Icon (Concentric Priority Target + Deviations)
+export const GPIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <circle cx="100" cy="88" r="56" stroke="currentColor" strokeWidth="5" fill="none" />
+    <circle cx="100" cy="88" r="36" stroke="currentColor" strokeWidth="4.5" strokeDasharray="8 5" fill="none" />
+    <circle cx="100" cy="88" r="14" fill="currentColor" />
+    <line x1="28" y1="88" x2="172" y2="88" stroke="currentColor" strokeWidth="3.5" />
+    <line x1="100" y1="18" x2="100" y2="156" stroke="currentColor" strokeWidth="3.5" />
+    <text x="100" y="182" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      d⁻ / d⁺
+    </text>
+  </svg>
+);
+
+// 10. OR II — Nonlinear / Parabolic Programming Icon (Parabola + Tangent Optimum)
+export const NLPIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="28" y1="146" x2="174" y2="146" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <line x1="100" y1="26" x2="100" y2="156" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 5" />
+    <path d="M36 140 Q100 -10 164 140" stroke="currentColor" strokeWidth="6" fill="none" strokeLinecap="round" />
+    <line x1="56" y1="65" x2="144" y2="65" stroke="currentColor" strokeWidth="4" />
+    <circle cx="100" cy="65" r="10" fill="currentColor" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      ∇f = 0
+    </text>
+  </svg>
+);
+
+// 11. Course Hub — Operations Management (OM) Icon (Gear + Flow Arrow)
+export const OMIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <circle cx="88" cy="92" r="32" stroke="currentColor" strokeWidth="5.5" />
+    <circle cx="88" cy="92" r="12" fill="currentColor" />
+    <path
+      d="M88 46 V58 M88 126 V138 M42 92 H54 M122 92 H134 M55 59 L64 68 M112 116 L121 125 M55 125 L64 116 M112 68 L121 59"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+    />
+    <path d="M132 76 H172 M162 66 L172 76 L162 86" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M132 108 H172 M162 98 L172 108 L162 118" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    <text x="100" y="178" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="22">
+      OPS MGMT
+    </text>
+  </svg>
+);
+
+// 12. OM — Scheduling Theory (ST) Icon (Gantt Sequence Bars & Timeline)
+export const STIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="30" y1="34" x2="30" y2="148" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="30" y1="148" x2="176" y2="148" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <rect x="38" y="46" width="54" height="20" rx="4" fill="currentColor" />
+    <rect x="68" y="78" width="66" height="20" rx="4" stroke="currentColor" strokeWidth="4.5" fill="var(--bg-panel, #000)" />
+    <rect x="104" y="110" width="62" height="20" rx="4" fill="currentColor" />
+    <line x1="142" y1="36" x2="142" y2="148" stroke="currentColor" strokeWidth="3.5" strokeDasharray="6 5" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="19">
+      C_max
+    </text>
+  </svg>
+);
+
+// 13. OM — Facility Location (FL) Icon (Coordinate Grid & Weighted Centroid)
+export const FLIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="32" y1="32" x2="32" y2="148" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="32" y1="148" x2="174" y2="148" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="60" y1="62" x2="106" y2="92" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 4" />
+    <line x1="152" y1="54" x2="106" y2="92" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 4" />
+    <line x1="138" y1="126" x2="106" y2="92" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 4" />
+    <circle cx="60" cy="62" r="9" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="152" cy="54" r="9" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="138" cy="126" r="9" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="106" cy="92" r="13" fill="currentColor" />
+    <line x1="106" y1="70" x2="106" y2="114" stroke="var(--bg-panel, #000)" strokeWidth="3.5" />
+    <line x1="84" y1="92" x2="128" y2="92" stroke="var(--bg-panel, #000)" strokeWidth="3.5" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="19">
+      (x*, y*)
+    </text>
+  </svg>
+);
+
+// 14. OM — Facility Layout & Line Balancing (LY) Icon (2x2 Department Swap Grid)
+export const LYIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <rect x="40" y="36" width="54" height="46" rx="6" stroke="currentColor" strokeWidth="4.5" fill="none" />
+    <rect x="106" y="36" width="54" height="46" rx="6" stroke="currentColor" strokeWidth="4.5" fill="none" />
+    <rect x="40" y="94" width="54" height="46" rx="6" stroke="currentColor" strokeWidth="4.5" fill="none" />
+    <rect x="106" y="94" width="54" height="46" rx="6" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.18" />
+    <path d="M74 60 L126 116 M116 116 H126 V106" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M126 60 L74 116 M84 116 H74 V106" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <text x="100" y="178" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      CRAFT / RPW
+    </text>
+  </svg>
+);
+
+// 15. Home — Visual Optimization Graphing Icon (2D Feasible Region & Optimal Vertex)
+export const VisualIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    {/* Coordinate axes */}
+    <path d="M36 28 V152 H174" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M29 36 L36 26 L43 36" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M166 145 L176 152 L166 159" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+
+    {/* Shaded LP feasible region polygon */}
+    <polygon
+      points="36,152 36,68 92,68 134,110 134,152"
+      fill="currentColor"
+      fillOpacity="0.2"
+    />
+
+    {/* Constraint boundary lines */}
+    <line x1="36" y1="68" x2="152" y2="68" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="64" y1="40" x2="162" y2="138" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="134" y1="48" x2="134" y2="152" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+
+    {/* Iso-profit objective line tangent at optimal vertex */}
+    <line x1="58" y1="42" x2="148" y2="104" stroke="currentColor" strokeWidth="3.5" strokeDasharray="6 5" strokeLinecap="round" />
+
+    {/* Feasible corner vertices */}
+    <circle cx="36" cy="68" r="6" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4" />
+    <circle cx="134" cy="110" r="6" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4" />
+    <circle cx="134" cy="152" r="6" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="4" />
+
+    {/* Highlighted optimal corner vertex */}
+    <circle cx="92" cy="68" r="9.5" fill="currentColor" />
+    <circle cx="92" cy="68" r="14" stroke="currentColor" strokeWidth="2.5" opacity="0.65" />
+
+    <text x="100" y="182" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      GRAPH / NET
+    </text>
+  </svg>
+);
+
+// 16. OM — Forecasting & Aggregate Planning (FC) Icon (Trend Curve + Forecast Projection)
+export const ForecastingIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <path d="M32 32 V146 H172" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <line x1="32" y1="112" x2="172" y2="112" stroke="currentColor" strokeWidth="2" strokeDasharray="4 6" opacity="0.45" />
+    <line x1="32" y1="76" x2="172" y2="76" stroke="currentColor" strokeWidth="2" strokeDasharray="4 6" opacity="0.45" />
+    <polyline
+      points="46,126 74,98 102,108 130,74"
+      stroke="currentColor"
+      strokeWidth="4.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+    <line x1="130" y1="74" x2="164" y2="48" stroke="currentColor" strokeWidth="4.5" strokeDasharray="7 5" strokeLinecap="round" />
+    <polygon points="168,45 154,48 162,58" fill="currentColor" />
+    <circle cx="46" cy="126" r="5.5" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="3.5" />
+    <circle cx="74" cy="98" r="5.5" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="3.5" />
+    <circle cx="102" cy="108" r="5.5" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="3.5" />
+    <circle cx="130" cy="74" r="7" fill="currentColor" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      FORECAST
+    </text>
+  </svg>
+);
+
+// 17. OM — Cost–Benefit Analysis (CB) Icon (Balanced Scale / Benefit-to-Cost Ratio)
+export const CostBenefitIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <line x1="100" y1="34" x2="100" y2="142" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="68" y1="142" x2="132" y2="142" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" />
+    <line x1="42" y1="62" x2="158" y2="46" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <circle cx="100" cy="54" r="6.5" fill="currentColor" />
+    {/* Left pan (Costs) */}
+    <path d="M42 62 L28 96 H56 L42 62 Z" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" fill="none" />
+    <path d="M26 96 C26 110 58 110 58 96 Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="3.5" />
+    {/* Right pan (Benefits) */}
+    <path d="M158 46 L144 82 H172 L158 46 Z" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" fill="none" />
+    <path d="M142 82 C142 96 174 96 174 82 Z" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="3.5" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      B / C ≥ 1
+    </text>
+  </svg>
+);
+
+// 18. OM — Lean, Total Productive Maintenance & Quality (LQ) Icon (Control Limits + Cpk Gauge)
+export const LeanQualityIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    <rect x="30" y="34" width="140" height="110" rx="8" stroke="currentColor" strokeWidth="4.5" fill="none" />
+    {/* UCL and LCL dashed lines */}
+    <line x1="42" y1="54" x2="158" y2="54" stroke="currentColor" strokeWidth="3" strokeDasharray="6 4" />
+    <line x1="42" y1="124" x2="158" y2="124" stroke="currentColor" strokeWidth="3" strokeDasharray="6 4" />
+    {/* Center Line */}
+    <line x1="42" y1="89" x2="158" y2="89" stroke="currentColor" strokeWidth="2.5" opacity="0.55" />
+    {/* SPC Control Signal */}
+    <polyline
+      points="46,96 68,72 90,104 114,68 136,92 156,82"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+    <circle cx="68" cy="72" r="5" fill="currentColor" />
+    <circle cx="114" cy="68" r="5" fill="currentColor" />
+    <circle cx="156" cy="82" r="5.5" fill="var(--bg-panel, #000)" stroke="currentColor" strokeWidth="3.5" />
+    <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="18">
+      OEE / SPC
+    </text>
+  </svg>
+);

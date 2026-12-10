@@ -13,7 +13,7 @@ import iconSP from '../assets/icons/icon-sp.png';
  * SolverCoursePage
  * Course hub displayed after selecting SOLVER on the Home screen:
  * [OR I] -> /solver/or-1 (LP, IP, SA, SP)
- * [OR II] -> Coming Soon modal
+ * [OR II] -> /solver/or-2 (DP, QT, MC, IC, DA, GT, GP, NLP)
  */
 export const SolverCoursePage = () => {
   const navigate = useNavigate();
@@ -22,6 +22,8 @@ export const SolverCoursePage = () => {
     <CourseSelectionHub
       section="solver"
       onSelectOR1={() => navigate('/solver/or-1')}
+      onSelectOR2={() => navigate('/solver/or-2')}
+      onSelectOM={() => navigate('/solver/om')}
       backTo="/"
       backLabel="RETURN TO MAIN SYSTEM"
     />
@@ -43,31 +45,31 @@ const SolverPage = () => {
       {/* 4 Cards Grid matching Solver.png */}
       <div className="simplex-solver-grid px-4">
         <Window
-          title="LP SOLVER"
+          title="LINEAR PROGRAMMING"
           iconSrc={iconLP}
           onClick={() => navigate('/solver/lp')}
-          altText="LP Solver"
+          altText="Linear Programming Solver"
         />
 
         <Window
-          title="IP SOLVER"
+          title="INTEGER PROGRAMMING"
           iconSrc={iconIP}
           onClick={() => navigate('/solver/ip')}
-          altText="IP Solver"
+          altText="Integer Programming Solver"
         />
 
         <Window
-          title="SA SOLVER"
+          title="SENSITIVITY ANALYSIS"
           iconSrc={iconSA}
           onClick={() => navigate('/solver/sensitivity')}
-          altText="SA Solver (Sensitivity Analysis)"
+          altText="Sensitivity Analysis Solver"
         />
 
         <Window
-          title="SP SOLVER"
+          title="SPECIAL MODELS"
           iconSrc={iconSP}
           onClick={() => navigate('/solver/special')}
-          altText="SP Solver (Special Models)"
+          altText="Special Models Solver"
         />
       </div>
     </div>

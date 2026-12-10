@@ -20,6 +20,8 @@ const HistoryPage = () => {
       <CourseSelectionHub
         section="history"
         onSelectOR1={() => setSelectedCourse('OR1')}
+        onSelectOR2={() => setSelectedCourse('OR2')}
+        onSelectOM={() => setSelectedCourse('OM')}
         backTo="/"
         backLabel="RETURN TO MAIN SYSTEM"
       />
@@ -50,9 +52,9 @@ const HistoryPage = () => {
           />
         </div>
       ) : view === 'solvers' ? (
-        <SolverHistoryList />
+        <SolverHistoryList course={selectedCourse} />
       ) : (
-        <ChallengeCalendarView />
+        <ChallengeCalendarView course={selectedCourse} />
       )}
     </div>
   );

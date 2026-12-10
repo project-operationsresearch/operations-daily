@@ -201,7 +201,7 @@ const SolverResults = ({ results, isMax }) => {
                 color: 'var(--text-main)',
               }}
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
                 {/* Primal Box */}
                 <div style={{ padding: '14px 16px', border: '1.5px solid var(--table-border)', borderRadius: '6px', background: 'var(--surface-subtle)' }}>
                   <div style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '8px', color: 'var(--text-dim)' }}>
@@ -701,7 +701,7 @@ const SolverResults = ({ results, isMax }) => {
           {/* Tableau Steps (Intermediate Iterations or Terminal Infeasible/Unbounded Tableau) */}
           {currentStep.tableau && (!isLastStep || !isOptimalStep) && currentStep.type !== 'OPTIMAL_EXTRACTION' && (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap', width: '100%' }}>
-              <div style={{ flex: '1 1 540px', minWidth: '320px', overflowX: 'auto' }}>
+              <div style={{ flex: '1 1 540px', minWidth: 0, width: '100%', overflowX: 'auto' }}>
                 <SimplexTableau
                   iterationIndex={currentStep.iterationIndex ?? safeStep}
                   basicVars={currentStep.basicVars || []}

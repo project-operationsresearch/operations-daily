@@ -21,8 +21,16 @@ import { CHALLENGE_KEYS } from './dailyChallengesService';
 export { CHALLENGE_KEYS };
 
 const SOLVE_HISTORY_KEY = 'operations_daily_solve_history';
-const VALID_SOLVE_TYPES = new Set(['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']);
-const VALID_CHALLENGE_TYPES = new Set(['LP', 'IP', 'SA', 'SP']);
+const VALID_SOLVE_TYPES = new Set([
+  'LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS',
+  'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP',
+  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ',
+]);
+const VALID_CHALLENGE_TYPES = new Set([
+  'LP', 'IP', 'SA', 'SP',
+  'OR2_DP', 'OR2_ST', 'OR2_DG', 'OR2_NL',
+  'OM_ST', 'OM_FL', 'OM_LY', 'OM_FC', 'OM_CB', 'OM_LQ',
+]);
 
 function getAuthenticatedUid() {
   const user = auth.currentUser;
@@ -343,6 +351,16 @@ export async function fetchAllChallengeHistoryFromCloud() {
     IP: getChallengeHistory('IP'),
     SA: getChallengeHistory('SA'),
     SP: getChallengeHistory('SP'),
+    OR2_DP: getChallengeHistory('OR2_DP'),
+    OR2_ST: getChallengeHistory('OR2_ST'),
+    OR2_DG: getChallengeHistory('OR2_DG'),
+    OR2_NL: getChallengeHistory('OR2_NL'),
+    OM_ST: getChallengeHistory('OM_ST'),
+    OM_FL: getChallengeHistory('OM_FL'),
+    OM_LY: getChallengeHistory('OM_LY'),
+    OM_FC: getChallengeHistory('OM_FC'),
+    OM_CB: getChallengeHistory('OM_CB'),
+    OM_LQ: getChallengeHistory('OM_LQ'),
   };
 
   const uid = getAuthenticatedUid();

@@ -300,7 +300,7 @@ const SensitivityResults = ({ results, onApplyReinput = null }) => {
       {st.reducedCostCalculations && st.reducedCostCalculations.length > 0 && (
         <div className="solver-card-subtle" style={{ fontSize: '0.88rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div style={{ fontWeight: 800, color: 'var(--text-main)' }}>ITEMIZED REDUCED COST EVALUATIONS:</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '6px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '6px' }}>
             {st.reducedCostCalculations.map((calc, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{displayVariable(calc.varName)}:</span>
@@ -815,7 +815,7 @@ const SensitivityResults = ({ results, onApplyReinput = null }) => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: '16px',
             width: '100%',
           }}

@@ -26,38 +26,38 @@ const SpecialSolversPage = () => {
       {/* 5-Card Horizontal Row matching SP Solvers.png */}
       <div className="special-solver-grid px-4">
         <Window
-          title="TP SOLVER"
+          title="TRANSPORTATION"
           iconSrc={iconTP}
           onClick={() => navigate('/solver/special/transportation')}
-          altText="TP Solver (Transportation Problem)"
+          altText="Transportation Problem Solver"
         />
 
         <Window
-          title="AS SOLVER"
+          title="ASSIGNMENT"
           iconSrc={iconAS}
           onClick={() => navigate('/solver/special/assignment')}
-          altText="AS Solver (Assignment Problem)"
+          altText="Assignment Problem Solver"
         />
 
         <Window
-          title="SR SOLVER"
+          title="SHORTEST ROUTE"
           iconSrc={iconSR}
           onClick={() => navigate('/solver/special/shortest-route')}
-          altText="SR Solver (Shortest Route Problem)"
+          altText="Shortest Route Problem Solver"
         />
 
         <Window
-          title="NF SOLVER"
+          title="NETWORK FLOW"
           iconSrc={iconNF}
           onClick={() => navigate('/solver/special/network-flow')}
-          altText="NF Solver (Network Flow Problem)"
+          altText="Network Flow Problem Solver"
         />
 
         <Window
-          title="PS SOLVER"
+          title="PROJECT SCHEDULING"
           iconSrc={iconPS}
           onClick={() => navigate('/solver/special/project-scheduling')}
-          altText="PS Solver (Project Scheduling PERT/CPM)"
+          altText="Project Scheduling Solver"
         />
       </div>
     </div>
