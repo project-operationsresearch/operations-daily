@@ -416,6 +416,71 @@ export async function syncUserCloudData() {
   return { synced: true, syncedAt: new Date().toISOString() };
 }
 
+/* ── Bug Reports (Silent Google Forms Submission) ── */
+
+const GFORMS_BUG_REPORT_ENDPOINT =
+  'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
+const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
+const APP_VERSION_LABEL = 'v3.0.3';
+
+export async function submitBugReport({ module = 'Other', severity = 'Medium', description = '', contact = '' } = {}) {
+  const cleanDescription = String(description || '').trim().slice(0, 2000);
+  if (!cleanDescription) {
+    return { ok: false, error: 'EMPTY_DESCRIPTION' };
+  }
+  const cleanModule = String(module || 'Other').trim().slice(0, 80);
+  const cleanSeverity = String(severity || 'Medium').trim().slice(0, 40);
+  const cleanContact = String(contact || '').trim().slice(0, 200);
+
+  let hash = '';
+  let theme = '';
+  let viewport = '';
+  let userAgent = '';
+  try {
+    hash = window.location.hash || '/';
+    theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    viewport = `${window.innerWidth}x${window.innerHeight}`;
+    userAgent = navigator.userAgent || '';
+  } catch {
+    // Non-browser context: skip client metadata
+  }
+
+  const report = [
+    `Version: ${APP_VERSION_LABEL}`,
+    `Severity: ${cleanSeverity}`,
+    `Module: ${cleanModule}`,
+    `Description: ${cleanDescription}`,
+    cleanContact ? `Contact: ${cleanContact}` : null,
+    '--- Client Context ---',
+    `Route: ${hash}`,
+    `Theme: ${theme}`,
+    `Viewport: ${viewport}`,
+    `User Agent: ${userAgent}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  try {
+    const formData = new URLSearchParams();
+    formData.append(GFORMS_BUG_REPORT_FIELD, report);
+    formData.append('fvv', '1');
+    formData.append('pageHistory', '0');
+
+    await fetch(GFORMS_BUG_REPORT_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData,
+    });
+  } catch (gFormsErr) {
+    console.warn('Silent Google Forms bug report warning:', gFormsErr);
+  }
+
+  return { ok: true };
+}
+
 /* ── Ratings & App Reviews ── */
 
 const GFORMS_RATING_ENDPOINT =

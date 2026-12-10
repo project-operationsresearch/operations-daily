@@ -7,7 +7,7 @@ import NumberDisplayPanel from '../components/settings/NumberDisplayPanel';
 import ReferencesPanel from '../components/settings/ReferencesPanel';
 import { NumberDisplayIcon, ReferencesIcon } from '../components/common/RetroIcons';
 import { useTheme } from '../context/ThemeContext';
-import { saveRating } from '../services/api';
+import { saveRating, submitBugReport } from '../services/api';
 
 import iconAccount from '../assets/icons/icon-account.png';
 import iconTheme from '../assets/icons/icon-theme.png';
@@ -75,6 +75,140 @@ const ThemePanel = () => {
           }}
         >
           {theme === 'light' ? '[ ACTIVE ]' : '[ SELECT ]'}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────────
+   BugReportPanel — in-app silent bug report form (Google Forms)
+───────────────────────────────────────────────── */
+const BUG_MODULES = [
+  'OR I Solvers',
+  'OR II Solvers',
+  'OM Solvers',
+  'Daily Challenges',
+  'History / Cloud Sync',
+  'Settings / Theme',
+  'UI / Layout',
+  'Other',
+];
+const BUG_SEVERITIES = ['Low', 'Medium', 'High / Critical'];
+
+const BugReportPanel = () => {
+  const [moduleName, setModuleName] = useState(BUG_MODULES[0]);
+  const [severity, setSeverity] = useState('Medium');
+  const [description, setDescription] = useState('');
+  const [contact, setContact] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [validationError, setValidationError] = useState('');
+
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
+    if (!description.trim()) {
+      setValidationError('PLEASE DESCRIBE THE BUG BEFORE SUBMITTING.');
+      setSubmitted(false);
+      return;
+    }
+    setValidationError('');
+    setIsSubmitting(true);
+    setSubmitted(false);
+    try {
+      const res = await submitBugReport({ module: moduleName, severity, description, contact });
+      if (res?.ok) {
+        setSubmitted(true);
+        setDescription('');
+        setContact('');
+        setModuleName(BUG_MODULES[0]);
+        setSeverity('Medium');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="retro-window-compact bug-report-window">
+      <div className="retro-window-header">
+        <div className="window-dots">
+          <span className="window-dot" />
+          <span className="window-dot" />
+          <span className="window-dot" />
+        </div>
+        <div className="window-title">REPORT A BUG</div>
+      </div>
+      <div className="retro-window-body bug-report-body">
+        <div className="bug-report-row">
+          <label className="bug-report-field">
+            <span className="bug-report-label">MODULE</span>
+            <select value={moduleName} onChange={(e) => setModuleName(e.target.value)} className="pill-select">
+              {BUG_MODULES.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <label className="bug-report-field">
+            <span className="bug-report-label">SEVERITY</span>
+            <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="pill-select">
+              {BUG_SEVERITIES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <label className="bug-report-field">
+          <span className="bug-report-label">DESCRIPTION &amp; STEPS TO REPRODUCE *</span>
+          <textarea
+            value={description}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              if (validationError) setValidationError('');
+              if (submitted) setSubmitted(false);
+            }}
+            maxLength={2000}
+            rows={5}
+            placeholder="What went wrong? Include the steps you took, what you expected, and what actually happened."
+            className="bug-report-textarea"
+          />
+        </label>
+
+        <label className="bug-report-field">
+          <span className="bug-report-label">CONTACT (OPTIONAL)</span>
+          <input
+            type="text"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            maxLength={200}
+            placeholder="Email or name (only if you want a follow-up)"
+            className="pill-input"
+          />
+        </label>
+
+        {validationError && (
+          <div className="bug-report-error" role="alert">{validationError}</div>
+        )}
+
+        <div className="bug-report-actions">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={handleSubmit}
+            className="pill-button"
+            style={{
+              fontSize: '0.82rem',
+              padding: '8px 28px',
+              opacity: isSubmitting ? 0.65 : 1,
+              cursor: isSubmitting ? 'wait' : 'pointer',
+            }}
+          >
+            {isSubmitting ? 'TRANSMITTING...' : 'SUBMIT BUG REPORT'}
+          </button>
+          {submitted && (
+            <span className="bug-report-success">✔ BUG REPORT LOGGED. THANK YOU!</span>
+          )}
         </div>
       </div>
     </div>
@@ -309,6 +443,9 @@ const ReviewPanel = () => {
           </div>
         </div>
       </div>
+
+      {/* 3. REPORT A BUG Window (full-width below FEEDBACK + RATE) */}
+      <BugReportPanel />
     </div>
   );
 };

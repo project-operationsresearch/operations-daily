@@ -1,4 +1,4 @@
-# Operations Daily (v3.0.2)
+# Operations Daily (v3.0.3)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (5 Cards) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, **Settings**, and **Visual** (*Coming Soon* — interactive LP Feasible Region, Network/Flow, PERT/CPM, and Decision Tree graphing), paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 3.0.2` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (5 Cards) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, **Settings**, and **Visual** (*Coming Soon* — interactive LP Feasible Region, Network/Flow, PERT/CPM, and Decision Tree graphing), paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 3.0.3` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.
@@ -57,7 +57,7 @@ An educational and professional Operations Research suite engineered with dual h
 * **Account:** Google Sign-In authentication and manual cloud sync controls.
 * **Theme:** Instant **Dark Theme** and **Light Theme** switching.
 * **Number Display:** System-wide toggle between **Exact Fractions** and **Rounded Decimals** (`0` to `6` decimal places).
-* **Review:** Interactive SUS Feedback QR card and 5-star rating submission.
+* **Review:** Interactive SUS Feedback QR card, 5-star rating submission, and an in-app **Report a Bug** form (module, severity, steps, optional contact) that submits silently to Google Forms with auto-collected client context.
 * **References:** Curated textbook, online solver, and open learning resource catalog with category/course filters and live search.
 
 ---

@@ -831,6 +831,92 @@ body {
   align-items: center;
 }
 
+/* ─── Report a Bug Panel (Dual-Theme) ─── */
+.retro-window-compact.bug-report-window {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
+.bug-report-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 22px);
+  color: var(--text-main);
+  font-family: var(--font-retro);
+}
+
+.bug-report-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.bug-report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bug-report-field .pill-select,
+.bug-report-field .pill-input {
+  width: 100%;
+}
+
+.bug-report-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.bug-report-textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-panel);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-family: var(--font-retro);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  outline: none;
+}
+
+.bug-report-textarea:focus {
+  border-color: var(--neon);
+  box-shadow: var(--glow-shadow);
+}
+
+.bug-report-error {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.bug-report-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.bug-report-success {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--success-text);
+}
+
 /* ─── Additional References Settings Panel (Dual-Theme) ─── */
 .retro-window.references-window {
   height: min(76vh, 720px) !important;
