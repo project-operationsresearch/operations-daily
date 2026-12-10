@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import logoMain from '../../assets/logo-main.png';
+import FormulaTicker from '../common/FormulaTicker';
 
 const Header = () => {
 
@@ -14,9 +15,10 @@ const Header = () => {
         />
         <div className="logo-meta">
           <span className="logo-subtitle">A WEBSITE FOR LEARNING OPERATIONS RESEARCH</span>
-          <span className="logo-version">VER 2.0.0</span>
+          <span className="logo-version">VERSION 3.0.0</span>
         </div>
       </Link>
+      <FormulaTicker />
     </header>
   );
 };

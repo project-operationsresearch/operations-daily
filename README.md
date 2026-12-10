@@ -1,14 +1,16 @@
-# Operations Daily (v2.0.0)
+# Operations Daily (v3.0.0)
 
-An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, and optional Google Cloud Sync via Firebase.
+An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
 ---
 
 ## Core Modules
 
-### 1. Operations Research Course Hub
+### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
+* **Home Navigation (5 Cards) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, **Settings**, and **Visual** (*Coming Soon* — interactive LP Feasible Region, Network/Flow, PERT/CPM, and Decision Tree graphing), paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 3.0.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
-* **OR II (Coming Soon):** Reserved course module slot for stochastic and advanced OR models.
+* **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
+* **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.
 
 ### 2. Optimization Solvers (`Given > Solution Steps > Final Answer`)
 * **Linear Programming (LP):** Big M, Dual Simplex, and Simplex Duality with step-by-step canonical tableaus, positive minimum ratio selection, elementary row operation derivations, and JSON/CSV export.
@@ -19,16 +21,36 @@ An educational and professional Operations Research suite engineered with dual h
   * **Assignment Problem:** Hungarian Method (Kuhn-Munkres) with row/column reductions, minimum line covering, and optimal bipartite pairings.
   * **Shortest Route:** Dijkstra's algorithm with iterative node relaxation trace and minimum-distance vector.
   * **Network Flow:** Maximum Flow / Minimum Cut (Ford-Fulkerson / Edmonds-Karp augmenting paths and min-cut saturation).
-  * **Project Scheduling (PERT/CPM):** 3-time estimate expected duration ($t_e$), variance ($\sigma^2$), forward/backward pass ($ES, EF, LS, LF$), total slack, and critical path identification.
+  * **Project Scheduling (PERT/CPM & Crashing):** 3-time estimate expected duration ($t_e$), variance ($\sigma^2$), forward/backward pass ($ES, EF, LS, LF$), critical path identification, plus **CPM Project Crashing (Time–Cost Trade-Off)** with exact minimum-cost hitting-set iteration steps.
+* **OR II Solvers (`/solver/or-2`):**
+  * **Dynamic Programming (DP):** Stagecoach network recursion, 0/1 & Unbounded Integer Knapsack, and Resource Allocation with selectable **Backward ($N \to 1$)** and **Forward ($1 \to N$)** Bellman recursion.
+  * **Queueing Theory (QT):** Exact Markovian ($M/M/1$, $M/M/s$, $M/M/1/K$, $M/M/s/K$), Deterministic ($M/D/1$), Pollaczek–Khinchine ($M/G/1$), Erlang-$k$ ($M/E_k/1$), and Kingman / Allen–Cunneen ($G/G/c$) approximation metrics ($\rho, P_0, P_K, L_s, L_q, W_s, W_q$) with optional economic cost analysis.
+  * **Markov Chains (MC):** $n$-step transition matrices ($P^n$), exact rational steady-state equilibrium ($\pi^*$), and absorbing chain Fundamental Matrix ($N = (I-Q)^{-1}$, $B = NR$).
+  * **Inventory Control (IC):** Classic EOQ, EPQ production lot sizing, All-Units Quantity Discounts, and stochastic Reorder Point / Safety Stock.
+  * **Decision Theory (DT):** Decision Making Under **Certainty** (ranked payoffs & per-state optima), **Risk** (EMV, EOL, standard deviation $\sigma$, Most Likely Future, EVwPI, EVPI), and **Uncertainty** (Maximax, Maximin, Minimax Regret, Hurwicz, Laplace).
+  * **Game Theory (GT):** Saddle point detection, iterated dominance reduction, $2\times2$ analytical mixed strategies, $2\times n$ / $m\times 2$ graphical envelopes, and general $m\times n$ LP reduction.
+  * **Goal Programming (GP):** Weighted and Preemptive ($P_1 \gg P_2 \gg \dots$) goal deviation optimization via Big-M Simplex.
+  * **Nonlinear & Parabolic Programming (NLP):** 1D Parabolic calculus optimization, 2D Parabolic/Quadratic KKT active-set evaluation, Lagrange Multipliers with Bordered Hessian classification, and 1D Golden-Section Search.
+* **Operations Management Solvers (`/solver/om` — Balanced 3×2 Hub):**
+  * **Scheduling Theory (`ST SOLVER`):** Single-machine dispatching (`SPT`, `EDD`, `WSPT`, and `Moore–Hodgson` minimum tardy jobs), 2-machine and 3-machine Flow Shop sequencing (`Johnson's Rule`), and Parallel Machines `LPT` heuristic.
+  * **Facility Location (`FL SOLVER`):** Center of Gravity (weighted Euclidean centroid), Rectilinear ($L_1$) Weighted Median, Locational Break-Even crossover & cost minimization, and Weighted Factor Rating.
+  * **Facility Layout & Line Balancing (`LY SOLVER`):** CRAFT-style From–To Pairwise Exchange layout optimization and Assembly Line Balancing via Ranked Positional Weight (`RPW`).
+  * **Forecasting & Aggregate Planning (`FC SOLVER`):** Simple Moving Average, Weighted Moving Average, Single Exponential Smoothing, Holt's Double Exponential Smoothing, Linear Regression Trend + Multiplicative Seasonal Indexes, MAD/MSE/RMSE/MAPE/CFE/Tracking Signal bias diagnostics, and Chase vs. Level vs. Mixed Aggregate Planning.
+  * **Cost–Benefit Analysis (`CB SOLVER`):** Single-Project NPV, Annual Worth, Conventional & Modified BCR, Profitability Index, IRR, Simple & Discounted Payback, Multi-Alternative Incremental BCR ($\Delta B / \Delta C$), and $\pm 2\%$ discount-rate sensitivity snapshots.
+  * **Lean, Total Productive Maintenance & Quality (`LQ SOLVER`):** OEE, TEEP & Six Big Losses, MTBF/MTTR/Inherent Availability + Series & Parallel system reliability, Lean Takt Time / Kanban Container Sizing / VSM PCE / RTY, FMEA RPN & Pareto (80/20) analysis, and Process Capability ($C_p, C_{pk}, \text{DPMO}$) + SPC Control Charts ($\bar{X}$–$R$, $p$-chart, $c$-chart).
 
 ### 3. Daily Challenge Suite & Archive
-* **4 Rotating Daily Tracks:** Daily LP, Daily IP, Daily SA, and Daily SP deterministically seeded by calendar date (`YYYY-MM-DD`) starting from **August 2026** through the current local date.
+* **14 Course-Scoped Rotating Tracks:**
+  * **OR I:** Daily LP, Daily IP, Daily SA, and Daily SP.
+  * **OR II:** Daily DP/GP (`OR2_DP`), Daily QT/MC (`OR2_ST`), Daily IC/DT/GT (`OR2_DG`), and Daily NLP (`OR2_NL`).
+  * **OM:** Daily Scheduling Theory (`OM_ST`), Daily Facility Location (`OM_FL`), Daily Facility Layout (`OM_LY`), Daily Forecasting & Planning (`OM_FC`), Daily Cost–Benefit Analysis (`OM_CB`), and Daily Lean & Quality (`OM_LQ`).
+  * All deterministically seeded by calendar date (`YYYY-MM-DD`) starting from **August 2026** through the current local date.
 * **Challenge Integrity Lockout:** Order-invariant, cross-solver protection blocks active today's challenges from being solved inside the solver engines while permitting past archived challenges (`2026-08-01` to yesterday) to launch directly via **Run Directly in Solver** (`Archive Practice Mode`).
 * **Exact Fraction Inputs & Live Countdown:** Accepts exact integer, decimal, and rational (`a/b`) submissions with a live midnight reset countdown for active daily challenges.
 
 ### 4. History & Cloud Sync
-* **Solver History:** Chronological log across all 8 solvers with type filters, search, JSON export, individual/bulk deletion, and one-click model reload.
-* **Challenge History:** 4 side-by-side interactive calendars bounded to August 2026–Today, highlighting completed dates, marking **TODAY**, and disabling future dates.
+* **Solver History:** Course-scoped chronological log across all 22 OR I, OR II & OM solvers (`DT` also backward-compatibly displays legacy `DA` records) with complete-word filter chips, search, JSON export, individual/bulk deletion, and one-click model reload.
+* **Challenge History:** Course-scoped interactive calendars (4 for OR I, 4 for OR II, 6 for OM) bounded to August 2026–Today, highlighting completed dates, marking **TODAY**, and disabling future dates.
 * **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
 
 ### 5. Settings

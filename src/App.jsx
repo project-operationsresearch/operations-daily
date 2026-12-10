@@ -23,6 +23,22 @@ const AssignmentSolverPage = lazy(() => import('./pages/AssignmentSolverPage'));
 const ShortestRouteSolverPage = lazy(() => import('./pages/ShortestRouteSolverPage'));
 const NetworkFlowSolverPage = lazy(() => import('./pages/NetworkFlowSolverPage'));
 const ProjectSchedulingSolverPage = lazy(() => import('./pages/ProjectSchedulingSolverPage'));
+const OR2SolverHubPage = lazy(() => import('./pages/OR2SolverHubPage'));
+const DynamicProgrammingSolverPage = lazy(() => import('./pages/or2/DynamicProgrammingSolverPage'));
+const QueueingSolverPage = lazy(() => import('./pages/or2/QueueingSolverPage'));
+const MarkovChainSolverPage = lazy(() => import('./pages/or2/MarkovChainSolverPage'));
+const InventorySolverPage = lazy(() => import('./pages/or2/InventorySolverPage'));
+const DecisionAnalysisSolverPage = lazy(() => import('./pages/or2/DecisionAnalysisSolverPage'));
+const GameTheorySolverPage = lazy(() => import('./pages/or2/GameTheorySolverPage'));
+const GoalProgrammingSolverPage = lazy(() => import('./pages/or2/GoalProgrammingSolverPage'));
+const NonlinearProgrammingSolverPage = lazy(() => import('./pages/or2/NonlinearProgrammingSolverPage'));
+const OMSolverHubPage = lazy(() => import('./pages/OMSolverHubPage'));
+const SchedulingTheorySolverPage = lazy(() => import('./pages/om/SchedulingTheorySolverPage'));
+const FacilityLocationSolverPage = lazy(() => import('./pages/om/FacilityLocationSolverPage'));
+const FacilityLayoutSolverPage = lazy(() => import('./pages/om/FacilityLayoutSolverPage'));
+const ForecastingSolverPage = lazy(() => import('./pages/om/ForecastingSolverPage'));
+const CostBenefitSolverPage = lazy(() => import('./pages/om/CostBenefitSolverPage'));
+const LeanQualitySolverPage = lazy(() => import('./pages/om/LeanQualitySolverPage'));
 const DailyChallengePage = lazy(() => import('./pages/DailyChallengePage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -103,6 +119,23 @@ function App() {
                     <Route path="/solver/special/shortest-route" element={<ShortestRouteSolverPage />} />
                     <Route path="/solver/special/network-flow" element={<NetworkFlowSolverPage />} />
                     <Route path="/solver/special/project-scheduling" element={<ProjectSchedulingSolverPage />} />
+                    <Route path="/solver/or-2" element={<OR2SolverHubPage />} />
+                    <Route path="/solver/or-2/dynamic-programming" element={<DynamicProgrammingSolverPage />} />
+                    <Route path="/solver/or-2/queueing" element={<QueueingSolverPage />} />
+                    <Route path="/solver/or-2/markov-chains" element={<MarkovChainSolverPage />} />
+                    <Route path="/solver/or-2/inventory" element={<InventorySolverPage />} />
+                    <Route path="/solver/or-2/decision-theory" element={<DecisionAnalysisSolverPage />} />
+                    <Route path="/solver/or-2/decision-analysis" element={<DecisionAnalysisSolverPage />} />
+                    <Route path="/solver/or-2/game-theory" element={<GameTheorySolverPage />} />
+                    <Route path="/solver/or-2/goal-programming" element={<GoalProgrammingSolverPage />} />
+                    <Route path="/solver/or-2/nonlinear-programming" element={<NonlinearProgrammingSolverPage />} />
+                    <Route path="/solver/om" element={<OMSolverHubPage />} />
+                    <Route path="/solver/om/scheduling-theory" element={<SchedulingTheorySolverPage />} />
+                    <Route path="/solver/om/facility-location" element={<FacilityLocationSolverPage />} />
+                    <Route path="/solver/om/facility-layout" element={<FacilityLayoutSolverPage />} />
+                    <Route path="/solver/om/forecasting" element={<ForecastingSolverPage />} />
+                    <Route path="/solver/om/cost-benefit" element={<CostBenefitSolverPage />} />
+                    <Route path="/solver/om/lean-quality" element={<LeanQualitySolverPage />} />
                     <Route path="/challenge" element={<DailyChallengePage />} />
                     <Route path="/history" element={<HistoryPage />} />
                     <Route path="/settings" element={<SettingsPage />} />

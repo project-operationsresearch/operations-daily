@@ -448,7 +448,7 @@ const NetworkFlowResults = ({ results, edges = [] }) => {
             </table>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px', fontSize: '0.88rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', fontSize: '0.88rem' }}>
             <div className="solver-info-box">
               <div style={{ color: 'var(--text-main)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: '0.82rem' }}>
                 SOURCE-CONNECTED PARTITION (S)

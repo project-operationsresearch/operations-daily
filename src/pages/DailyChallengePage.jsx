@@ -4,8 +4,11 @@ import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import CourseSelectionHub from '../components/layout/CourseSelectionHub';
 import DailyModelDisplay from '../components/challenge/DailyModelDisplay';
+import OR2ChallengeDisplay from '../components/challenge/OR2ChallengeDisplay';
+import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
 import SubmissionForm from '../components/challenge/SubmissionForm';
 import CountdownTimer from '../components/challenge/CountdownTimer';
+import { DPIcon, QTIcon, ICIcon, NLPIcon, STIcon, FLIcon, LYIcon, ForecastingIcon, CostBenefitIcon, LeanQualityIcon } from '../components/common/RetroIcons';
 
 import iconDailyLP from '../assets/icons/icon-lp.png';
 import iconDailyIP from '../assets/icons/icon-ip.png';
@@ -17,6 +20,7 @@ import {
   getDailyIPModel,
   getDailySAModel,
   getDailySPModel,
+  getChallengeModelForDate,
   getDayKey,
   clampChallengeDateKey,
   isCurrentDailyDate,
@@ -34,7 +38,17 @@ import { formatNumericValue, formatEmbeddedFractions } from '../services/numberF
 const DailyChallengePage = () => {
   const location = useLocation();
   const { formatConfig } = useNumberFormat();
-  const [selectedCourse, setSelectedCourse] = useState(() => (location.state?.track ? 'OR1' : null));
+  const detectCourse = (t) => {
+    const up = String(t || '').toUpperCase();
+    if (up.startsWith('OR2_')) return 'OR2';
+    if (up.startsWith('OM_')) return 'OM';
+    return 'OR1';
+  };
+  const [selectedCourse, setSelectedCourse] = useState(() => {
+    const t = location.state?.track;
+    if (!t) return null;
+    return detectCourse(t);
+  });
   const [selectedChallenge, setSelectedChallenge] = useState(() => location.state?.track || null);
   const [activeDateKey, setActiveDateKey] = useState(() =>
     clampChallengeDateKey(location.state?.dateKey || getDayKey())
@@ -44,7 +58,7 @@ const DailyChallengePage = () => {
 
   useEffect(() => {
     if (location.state?.track) {
-      setSelectedCourse('OR1');
+      setSelectedCourse(detectCourse(location.state.track));
       setSelectedChallenge(location.state.track);
       setFeedback(null);
       setUserSingleAnswer('');
@@ -72,6 +86,11 @@ const DailyChallengePage = () => {
   };
 
   const getActiveModel = () => {
+    if (!selectedChallenge) return null;
+    const up = String(selectedChallenge).toUpperCase();
+    if (up.startsWith('OR2_') || up.startsWith('OM_')) {
+      return getChallengeModelForDate(selectedChallenge, activeDateKey);
+    }
     switch (selectedChallenge) {
       case 'LP':
         return getDailyLPModel(activeDateKey);
@@ -203,6 +222,8 @@ const DailyChallengePage = () => {
       <CourseSelectionHub
         section="challenge"
         onSelectOR1={() => setSelectedCourse('OR1')}
+        onSelectOR2={() => setSelectedCourse('OR2')}
+        onSelectOM={() => setSelectedCourse('OM')}
         backTo="/"
         backLabel="RETURN TO MAIN SYSTEM"
       />
@@ -217,37 +238,105 @@ const DailyChallengePage = () => {
       />
 
       {!selectedChallenge ? (
-        /* 4-Card Daily Challenge Selection */
+        /* Daily Challenge Selection Hub (OR I, OR II, or OM) */
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div className="daily-challenge-grid px-4">
-            <Window
-              title="DAILY LP"
-              iconSrc={iconDailyLP}
-              onClick={() => handleSelectTrackFromHub('LP')}
-              altText="Daily LP Challenge"
-            />
+          {selectedCourse === 'OM' ? (
+            <div className="om-challenge-grid px-4">
+              <Window
+                title="DAILY SCHEDULING THEORY"
+                svgIcon={<STIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_ST')}
+                altText="Daily Scheduling Theory Challenge"
+              />
+              <Window
+                title="DAILY FACILITY LOCATION"
+                svgIcon={<FLIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_FL')}
+                altText="Daily Facility Location Challenge"
+              />
+              <Window
+                title="DAILY FACILITY LAYOUT"
+                svgIcon={<LYIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_LY')}
+                altText="Daily Facility Layout & Line Balancing Challenge"
+              />
+              <Window
+                title="DAILY FORECASTING & PLANNING"
+                svgIcon={<ForecastingIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_FC')}
+                altText="Daily Forecasting & Aggregate Planning Challenge"
+              />
+              <Window
+                title="DAILY COST–BENEFIT ANALYSIS"
+                svgIcon={<CostBenefitIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_CB')}
+                altText="Daily Cost–Benefit Analysis Challenge"
+              />
+              <Window
+                title="DAILY LEAN & QUALITY"
+                svgIcon={<LeanQualityIcon />}
+                onClick={() => handleSelectTrackFromHub('OM_LQ')}
+                altText="Daily Lean, Total Productive Maintenance & Quality Challenge"
+              />
+            </div>
+          ) : selectedCourse === 'OR2' ? (
+            <div className="daily-challenge-grid px-4">
+              <Window
+                title="DAILY DYNAMIC & GOAL"
+                svgIcon={<DPIcon />}
+                onClick={() => handleSelectTrackFromHub('OR2_DP')}
+                altText="Daily Dynamic & Goal Programming Challenge"
+              />
+              <Window
+                title="DAILY QUEUEING & MARKOV"
+                svgIcon={<QTIcon />}
+                onClick={() => handleSelectTrackFromHub('OR2_ST')}
+                altText="Daily Queueing & Markov Chains Challenge"
+              />
+              <Window
+                title="DAILY INVENTORY, DECISION & GAME"
+                svgIcon={<ICIcon />}
+                onClick={() => handleSelectTrackFromHub('OR2_DG')}
+                altText="Daily Inventory, Decision & Game Theory Challenge"
+              />
+              <Window
+                title="DAILY NONLINEAR PROGRAMMING"
+                svgIcon={<NLPIcon />}
+                onClick={() => handleSelectTrackFromHub('OR2_NL')}
+                altText="Daily Nonlinear & Parabolic Programming Challenge"
+              />
+            </div>
+          ) : (
+            <div className="daily-challenge-grid px-4">
+              <Window
+                title="DAILY LINEAR PROGRAMMING"
+                iconSrc={iconDailyLP}
+                onClick={() => handleSelectTrackFromHub('LP')}
+                altText="Daily Linear Programming Challenge"
+              />
 
-            <Window
-              title="DAILY IP"
-              iconSrc={iconDailyIP}
-              onClick={() => handleSelectTrackFromHub('IP')}
-              altText="Daily IP Challenge"
-            />
+              <Window
+                title="DAILY INTEGER PROGRAMMING"
+                iconSrc={iconDailyIP}
+                onClick={() => handleSelectTrackFromHub('IP')}
+                altText="Daily Integer Programming Challenge"
+              />
 
-            <Window
-              title="DAILY SA"
-              iconSrc={iconDailySA}
-              onClick={() => handleSelectTrackFromHub('SA')}
-              altText="Daily SA Challenge"
-            />
+              <Window
+                title="DAILY SENSITIVITY ANALYSIS"
+                iconSrc={iconDailySA}
+                onClick={() => handleSelectTrackFromHub('SA')}
+                altText="Daily Sensitivity Analysis Challenge"
+              />
 
-            <Window
-              title="DAILY SP"
-              iconSrc={iconDailySP}
-              onClick={() => handleSelectTrackFromHub('SP')}
-              altText="Daily SP Challenge"
-            />
-          </div>
+              <Window
+                title="DAILY SPECIAL MODELS"
+                iconSrc={iconDailySP}
+                onClick={() => handleSelectTrackFromHub('SP')}
+                altText="Daily Special Models Challenge"
+              />
+            </div>
+          )}
         </div>
       ) : (
         /* Active or Archived Challenge View */
@@ -334,16 +423,20 @@ const DailyChallengePage = () => {
               className="retro-window-body"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-                gap: 'clamp(28px, 4vw, 56px)',
-                padding: 'clamp(28px, 3.5vw, 44px)',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+                gap: 'clamp(20px, 3vw, 48px)',
+                padding: 'clamp(16px, 3vw, 40px)',
                 alignItems: 'center',
                 alignContent: 'center',
                 minHeight: '100%',
               }}
             >
               {/* Left Column: Problem Display */}
-              {selectedChallenge === 'LP' || selectedChallenge === 'IP' ? (
+              {String(selectedChallenge).startsWith('OM_') ? (
+                <OMChallengeDisplay model={activeModel} />
+              ) : String(selectedChallenge).startsWith('OR2_') ? (
+                <OR2ChallengeDisplay model={activeModel} />
+              ) : selectedChallenge === 'LP' || selectedChallenge === 'IP' ? (
                 <DailyModelDisplay model={activeModel} />
               ) : selectedChallenge === 'SA' ? (
                 <div className="space-y-5 font-mono" style={{ color: 'var(--text-main)' }}>

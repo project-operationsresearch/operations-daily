@@ -1203,3 +1203,347 @@ export function solveScheduling({ tasks }) {
     steps,
   };
 }
+
+/* =========================================================================
+   6. CPM PROJECT CRASHING (TIME–COST TRADE-OFF)
+   ========================================================================= */
+
+export function solveProjectCrashing({
+  tasks = [],
+  targetDuration = null,
+  indirectCostPerPeriod = 0,
+}) {
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    return { error: 'Please provide at least one project activity for CPM Crashing.' };
+  }
+
+  const indCost = Number(indirectCostPerPeriod || 0);
+  if (!Number.isFinite(indCost) || indCost < 0) {
+    return { error: 'Indirect cost per period must be a finite non-negative number.' };
+  }
+
+  const hasTarget = targetDuration !== null && targetDuration !== undefined && String(targetDuration).trim() !== '';
+  const targetDur = hasTarget ? Number(targetDuration) : null;
+  if (hasTarget && (!Number.isFinite(targetDur) || targetDur < 0)) {
+    return { error: 'Target project duration must be a finite non-negative number.' };
+  }
+
+  const cleanTasks = [];
+  const seen = new Set();
+
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i];
+    const name = String(t.task || '').trim().toUpperCase();
+    if (!name) return { error: `Activity row #${i + 1} is missing an activity ID.` };
+    if (seen.has(name)) return { error: `Duplicate activity ID "${name}".` };
+    seen.add(name);
+
+    const nt = Number(t.normalTime);
+    const ct = Number(t.crashTime);
+    const nc = Number(t.normalCost);
+    const cc = Number(t.crashCost);
+
+    if (![nt, ct, nc, cc].every(Number.isFinite)) {
+      return { error: `Activity "${name}" must have valid numeric normal/crash times and costs.` };
+    }
+    if (ct < 0 || nt < ct) {
+      return { error: `Activity "${name}" must satisfy 0 ≤ Crash Time (${ct}) ≤ Normal Time (${nt}).` };
+    }
+    if (nc < 0 || cc < nc) {
+      return { error: `Activity "${name}" must satisfy 0 ≤ Normal Cost (${nc}) ≤ Crash Cost (${cc}).` };
+    }
+
+    const preds = Array.from(
+      new Set(
+        String(t.predecessor || '')
+          .split(/[,;\s]+/)
+          .map((p) => p.trim().toUpperCase())
+          .filter((p) => p && p !== '-' && p !== 'NONE')
+      )
+    );
+
+    const maxCrash = Number((nt - ct).toFixed(6));
+    const slope = maxCrash > 0 ? (cc - nc) / maxCrash : Infinity;
+
+    cleanTasks.push({
+      task: name,
+      predecessors: preds,
+      normalTime: nt,
+      crashTime: ct,
+      normalCost: nc,
+      crashCost: cc,
+      maxCrash,
+      crashSlope: Number.isFinite(slope) ? Number(slope.toFixed(4)) : Infinity,
+      remainingCrash: maxCrash,
+      currentDuration: nt,
+    });
+  }
+
+  const taskMap = {};
+  const successors = {};
+  const inDegree = {};
+  cleanTasks.forEach((t) => {
+    taskMap[t.task] = t;
+    successors[t.task] = [];
+    inDegree[t.task] = 0;
+  });
+
+  for (const t of cleanTasks) {
+    for (const p of t.predecessors) {
+      if (!taskMap[p]) return { error: `Activity "${t.task}" references unknown predecessor "${p}".` };
+      if (p === t.task) return { error: `Activity "${t.task}" cannot be its own predecessor.` };
+      successors[p].push(t.task);
+      inDegree[t.task]++;
+    }
+  }
+
+  const queue = cleanTasks.filter((t) => inDegree[t.task] === 0).map((t) => t.task);
+  const topo = [];
+  while (queue.length > 0) {
+    const u = queue.shift();
+    topo.push(u);
+    for (const v of successors[u]) {
+      inDegree[v]--;
+      if (inDegree[v] === 0) queue.push(v);
+    }
+  }
+  if (topo.length < cleanTasks.length) {
+    return { error: 'Circular precedence dependency detected in project network.' };
+  }
+
+  const evalNetwork = () => {
+    const es = {};
+    const ef = {};
+    const ls = {};
+    const lf = {};
+    for (const u of topo) {
+      const t = taskMap[u];
+      es[u] = t.predecessors.length > 0 ? Math.max(...t.predecessors.map((p) => ef[p])) : 0;
+      ef[u] = Number((es[u] + t.currentDuration).toFixed(6));
+    }
+    const duration = Math.max(...topo.map((u) => ef[u]));
+    for (let i = topo.length - 1; i >= 0; i--) {
+      const u = topo[i];
+      const succs = successors[u];
+      lf[u] = succs.length > 0 ? Math.min(...succs.map((v) => ls[v])) : duration;
+      ls[u] = Number((lf[u] - taskMap[u].currentDuration).toFixed(6));
+    }
+
+    const isCrit = {};
+    topo.forEach((u) => {
+      isCrit[u] = Math.abs(ls[u] - es[u]) < 1e-6;
+    });
+
+    // Enumerate all tight critical paths from start critical nodes to terminal critical nodes
+    const critStarts = topo.filter((u) => isCrit[u] && Math.abs(es[u]) < 1e-6);
+    const criticalPaths = [];
+    const dfs = (u, path) => {
+      const tightSuccs = successors[u].filter(
+        (v) => isCrit[v] && Math.abs(ef[u] - es[v]) < 1e-6
+      );
+      if (tightSuccs.length === 0) {
+        if (Math.abs(ef[u] - duration) < 1e-6) {
+          criticalPaths.push([...path]);
+        }
+        return;
+      }
+      for (const v of tightSuccs) {
+        dfs(v, [...path, v]);
+      }
+    };
+    critStarts.forEach((s) => dfs(s, [s]));
+
+    return { duration: Number(duration.toFixed(4)), criticalPaths, isCrit };
+  };
+
+  const initialNet = evalNetwork();
+  const initialDuration = initialNet.duration;
+  const initialDirectCost = Number(cleanTasks.reduce((acc, t) => acc + t.normalCost, 0).toFixed(2));
+  let cumDirectCost = initialDirectCost;
+
+  const round2 = (v) => Number(v.toFixed(2));
+  const iterations = [
+    {
+      iteration: 0,
+      crashedActivities: [],
+      deltaTime: 0,
+      incrementalDirectCost: 0,
+      cumulativeDirectCost: initialDirectCost,
+      indirectCost: round2(initialDuration * indCost),
+      totalCost: round2(initialDirectCost + initialDuration * indCost),
+      duration: initialDuration,
+      criticalPaths: initialNet.criticalPaths.map((p) => p.join(' → ')),
+      durationsSnapshot: Object.fromEntries(cleanTasks.map((t) => [t.task, t.currentDuration])),
+    },
+  ];
+
+  let curNet = initialNet;
+  let guard = 0;
+
+  while (guard++ < 100) {
+    if (targetDur !== null && curNet.duration <= targetDur + 1e-6) break;
+
+    const paths = curNet.criticalPaths;
+    // Collect crashable activities appearing on at least one critical path
+    const crashableSet = new Set();
+    paths.forEach((p) => {
+      p.forEach((act) => {
+        if (taskMap[act].remainingCrash > 1e-6 && Number.isFinite(taskMap[act].crashSlope)) {
+          crashableSet.add(act);
+        }
+      });
+    });
+
+    const candidates = Array.from(crashableSet).sort(
+      (a, b) => taskMap[a].crashSlope - taskMap[b].crashSlope
+    );
+    if (candidates.length === 0) break;
+
+    // Every critical path must contain at least one crashable activity
+    const everyPathCrashable = paths.every((p) => p.some((act) => crashableSet.has(act)));
+    if (!everyPathCrashable) break;
+
+    // Exact minimum-cost hitting set across all active critical paths
+    let bestCost = Infinity;
+    let bestSubset = null;
+
+    const searchHittingSet = (pathIdx, chosen, costSoFar) => {
+      if (costSoFar >= bestCost - 1e-9) return;
+      if (pathIdx === paths.length) {
+        bestCost = costSoFar;
+        bestSubset = [...chosen];
+        return;
+      }
+      const path = paths[pathIdx];
+      if (path.some((act) => chosen.includes(act))) {
+        searchHittingSet(pathIdx + 1, chosen, costSoFar);
+        return;
+      }
+      const pathCrashables = path.filter((act) => crashableSet.has(act))
+        .sort((a, b) => taskMap[a].crashSlope - taskMap[b].crashSlope);
+      for (const act of pathCrashables) {
+        searchHittingSet(
+          pathIdx + 1,
+          [...chosen, act],
+          costSoFar + taskMap[act].crashSlope
+        );
+      }
+    };
+
+    searchHittingSet(0, [], 0);
+    if (!bestSubset || bestSubset.length === 0) break;
+
+    // Crash step size: 1 unit (or remaining gap to target / remainingCrash if smaller)
+    const minRem = Math.min(...bestSubset.map((act) => taskMap[act].remainingCrash));
+    let stepSize = Math.min(1, minRem);
+    if (targetDur !== null) {
+      const gap = curNet.duration - targetDur;
+      if (gap > 0 && gap < stepSize) stepSize = Number(gap.toFixed(4));
+    }
+    if (stepSize <= 1e-6) break;
+
+    // Temporarily apply stepSize and verify duration decreases (or clamp if another non-critical path becomes tight mid-unit)
+    bestSubset.forEach((act) => {
+      taskMap[act].currentDuration = Number((taskMap[act].currentDuration - stepSize).toFixed(4));
+      taskMap[act].remainingCrash = Number((taskMap[act].remainingCrash - stepSize).toFixed(4));
+    });
+
+    const nextNet = evalNetwork();
+    const actualDrop = Number((curNet.duration - nextNet.duration).toFixed(4));
+    const incCost = round2(bestCost * stepSize);
+    cumDirectCost = round2(cumDirectCost + incCost);
+    const indTotal = round2(nextNet.duration * indCost);
+
+    iterations.push({
+      iteration: iterations.length,
+      crashedActivities: bestSubset.map((act) => ({
+        task: act,
+        amount: stepSize,
+        slope: taskMap[act].crashSlope,
+        newDuration: taskMap[act].currentDuration,
+      })),
+      deltaTime: actualDrop,
+      incrementalDirectCost: incCost,
+      cumulativeDirectCost: cumDirectCost,
+      indirectCost: indTotal,
+      totalCost: round2(cumDirectCost + indTotal),
+      duration: nextNet.duration,
+      criticalPaths: nextNet.criticalPaths.map((p) => p.join(' → ')),
+      durationsSnapshot: Object.fromEntries(cleanTasks.map((t) => [t.task, t.currentDuration])),
+    });
+
+    curNet = nextNet;
+    if (actualDrop <= 1e-6) break;
+  }
+
+  const finalRow = iterations[iterations.length - 1];
+  const minTotalCostSchedule = iterations.reduce((best, cur) =>
+    cur.totalCost < best.totalCost ? cur : best
+  );
+
+  const steps = [
+    {
+      stepIndex: 1,
+      type: 'GIVEN',
+      title: 'Normal vs Crash Activity Schedule & Slopes',
+      description: `INITIAL NORMAL DURATION: ${initialDuration} · NORMAL DIRECT COST: ${initialDirectCost}`,
+      tasks: cleanTasks.map((t) => ({
+        task: t.task,
+        predecessors: t.predecessors,
+        normalTime: t.normalTime,
+        crashTime: t.crashTime,
+        normalCost: t.normalCost,
+        crashCost: t.crashCost,
+        maxCrash: t.maxCrash,
+        crashSlope: t.crashSlope,
+      })),
+      indirectCostPerPeriod: indCost,
+      targetDuration: targetDur,
+    },
+    ...iterations.slice(1).map((it) => ({
+      stepIndex: it.iteration + 1,
+      type: 'CRASH_ITERATION',
+      title: `Crash Step ${it.iteration}: Compress [${it.crashedActivities.map((c) => c.task).join(', ')}]`,
+      description: `DURATION REDUCED TO ${it.duration} · CUMULATIVE DIRECT COST = ${it.cumulativeDirectCost} · TOTAL COST = ${it.totalCost}`,
+      ...it,
+    })),
+    {
+      stepIndex: iterations.length + 1,
+      type: 'FINAL_ANSWER',
+      title: 'Final Time–Cost Crashing Trade-Off Summary',
+      description: `COMPRESSED FROM ${initialDuration} TO ${finalRow.duration}`,
+      initialDuration,
+      finalDuration: finalRow.duration,
+      initialDirectCost,
+      finalDirectCost: finalRow.cumulativeDirectCost,
+      finalTotalCost: finalRow.totalCost,
+      targetDuration: targetDur,
+      targetReached: targetDur === null ? true : finalRow.duration <= targetDur + 1e-6,
+      minTotalCostSchedule,
+      iterations,
+      finalActivities: cleanTasks.map((t) => ({
+        task: t.task,
+        normalTime: t.normalTime,
+        finalTime: t.currentDuration,
+        crashedBy: Number((t.normalTime - t.currentDuration).toFixed(4)),
+        addedDirectCost: round2((t.normalTime - t.currentDuration) * (Number.isFinite(t.crashSlope) ? t.crashSlope : 0)),
+      })),
+    },
+  ];
+
+  return {
+    method: 'CPM CRASHING',
+    tasks: cleanTasks,
+    initialDuration,
+    finalDuration: finalRow.duration,
+    initialDirectCost,
+    finalDirectCost: finalRow.cumulativeDirectCost,
+    finalTotalCost: finalRow.totalCost,
+    indirectCostPerPeriod: indCost,
+    targetDuration: targetDur,
+    targetReached: targetDur === null ? true : finalRow.duration <= targetDur + 1e-6,
+    minTotalCostSchedule,
+    iterations,
+    steps,
+  };
+}

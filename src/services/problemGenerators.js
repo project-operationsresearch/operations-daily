@@ -462,3 +462,19 @@ export function generateRandomProjectSchedulingProblem() {
 
   return pickRandom(templates)();
 }
+
+export function generateRandomProjectCrashingProblem() {
+  return {
+    method: 'CPM CRASHING',
+    targetDuration: '9',
+    indirectCostPerPeriod: '150',
+    tasks: [
+      { task: 'A', predecessor: '', normalTime: '4', crashTime: '2', normalCost: '400', crashCost: '600' },
+      { task: 'B', predecessor: 'A', normalTime: '5', crashTime: '3', normalCost: '500', crashCost: '800' },
+      { task: 'C', predecessor: 'A', normalTime: '3', crashTime: '2', normalCost: '300', crashCost: '420' },
+      { task: 'D', predecessor: 'B', normalTime: '4', crashTime: '2', normalCost: '450', crashCost: '750' },
+      { task: 'E', predecessor: 'C', normalTime: '5', crashTime: '3', normalCost: '400', crashCost: '640' },
+      { task: 'F', predecessor: 'D, E', normalTime: '2', crashTime: '1', normalCost: '250', crashCost: '450' },
+    ],
+  };
+}

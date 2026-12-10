@@ -51,7 +51,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["LP", "IP", "SA", "SENSITIVITY", "TP", "AS", "SR", "NF", "PS"],
+          "enum": ["LP", "IP", "SA", "SENSITIVITY", "TP", "AS", "SR", "NF", "PS", "DP", "QT", "MC", "IC", "DA", "DT", "GT", "GP", "NLP", "ST", "FL", "LY", "FC", "CB", "LQ"],
           "maxLength": 20
         },
         "timestamp": {
@@ -89,7 +89,7 @@
         },
         "type": {
           "type": "string",
-          "enum": ["LP", "IP", "SA", "SP"],
+          "enum": ["LP", "IP", "SA", "SP", "OR2_DP", "OR2_ST", "OR2_DG", "OR2_NL", "OM_ST", "OM_FL", "OM_LY", "OM_FC", "OM_CB", "OM_LQ"],
           "maxLength": 10
         },
         "solvedAt": {

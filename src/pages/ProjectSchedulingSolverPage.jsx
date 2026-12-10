@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import ActionLimitModal from '../components/common/ActionLimitModal';
 import { TrashIcon } from '../components/common/RetroIcons';
-import { solveScheduling } from '../services/specialSolversEngine';
+import { solveScheduling, solveProjectCrashing } from '../services/specialSolversEngine';
 import { saveSolveRecord } from '../services/api';
-import { generateRandomProjectSchedulingProblem } from '../services/problemGenerators';
+import { generateRandomProjectSchedulingProblem, generateRandomProjectCrashingProblem } from '../services/problemGenerators';
 import { checkMatchesCurrentDailyProblem, isPastDailyDate } from '../services/dailyChallengesService';
 import ProjectSchedulingResults from '../components/solver/ProjectSchedulingResults';
 
@@ -19,6 +19,12 @@ const ProjectSchedulingSolverPage = () => {
     { task: '', predecessor: '', optTime: '', likelyTime: '', pessTime: '' },
     { task: '', predecessor: '', optTime: '', likelyTime: '', pessTime: '' },
   ]);
+  const [crashTasks, setCrashTasks] = useState([
+    { task: 'A', predecessor: '', normalTime: '4', crashTime: '2', normalCost: '400', crashCost: '600' },
+    { task: 'B', predecessor: 'A', normalTime: '5', crashTime: '3', normalCost: '500', crashCost: '800' },
+  ]);
+  const [targetDuration, setTargetDuration] = useState('');
+  const [indirectCostPerPeriod, setIndirectCostPerPeriod] = useState('100');
 
   const [results, setResults] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -35,47 +41,92 @@ const ProjectSchedulingSolverPage = () => {
     explanation: '',
   });
 
+  const isCrashing = method === 'CPM CRASHING';
+  const activeList = isCrashing ? crashTasks : tasks;
+
   const handleAddRow = () => {
-    if (tasks.length >= 15) {
+    if (activeList.length >= 15) {
       setLimitModal({
         isOpen: true,
         title: 'PROJECT ACTIVITY CAPACITY REACHED',
         actionType: 'ACTIVITY EXPANSION',
         limitType: 'MAX',
-        currentValue: tasks.length,
+        currentValue: activeList.length,
         boundaryValue: 15,
         message: 'Cannot add more project activities. Maximum capacity is 15 activities.',
-        explanation: 'The PERT/CPM scheduling engine supports up to 15 activities to calculate early/late schedules and critical path networks without cyclic stagnation.',
+        explanation: 'The scheduling engine supports up to 15 activities to calculate early/late schedules and critical path networks without cyclic stagnation.',
       });
       return;
     }
-    setTasks(prev => [
-      ...prev,
-      { task: '', predecessor: '', optTime: '', likelyTime: '', pessTime: '' },
-    ]);
+    if (isCrashing) {
+      setCrashTasks((prev) => [
+        ...prev,
+        { task: '', predecessor: '', normalTime: '', crashTime: '', normalCost: '', crashCost: '' },
+      ]);
+    } else {
+      setTasks((prev) => [
+        ...prev,
+        { task: '', predecessor: '', optTime: '', likelyTime: '', pessTime: '' },
+      ]);
+    }
   };
 
   const handleTaskChange = (index, field, value) => {
-    const updated = [...tasks];
-    updated[index][field] = value;
-    setTasks(updated);
+    if (isCrashing) {
+      setCrashTasks((prev) => prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)));
+    } else {
+      const updated = [...tasks];
+      updated[index][field] = value;
+      setTasks(updated);
+    }
   };
 
   const handleRemoveRow = (index) => {
-    if (tasks.length <= 1) {
+    if (activeList.length <= 1) {
       setLimitModal({
         isOpen: true,
         title: 'MINIMUM ACTIVITY THRESHOLD',
         actionType: 'ACTIVITY REDUCTION',
         limitType: 'MIN',
-        currentValue: tasks.length,
+        currentValue: activeList.length,
         boundaryValue: 1,
         message: 'Cannot remove project activity. A minimum of 1 activity is required.',
         explanation: 'A project scheduling model requires at least one defined task to construct a project activity breakdown.',
       });
       return;
     }
-    setTasks(prev => prev.filter((_, i) => i !== index));
+    if (isCrashing) {
+      setCrashTasks((prev) => prev.filter((_, i) => i !== index));
+    } else {
+      setTasks((prev) => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const executeCrashingSolve = ({ crashTasksVal, targetDurVal, indirectVal }) => {
+    setErrorMsg(null);
+    setResults(null);
+    const res = solveProjectCrashing({
+      tasks: crashTasksVal,
+      targetDuration: targetDurVal,
+      indirectCostPerPeriod: indirectVal,
+    });
+    if (res.error) {
+      setErrorMsg(res.error);
+      return;
+    }
+    setResults(res);
+    saveSolveRecord('PS', {
+      title: 'PROJECT SCHEDULING (CPM CRASHING)',
+      method: 'CPM CRASHING',
+      initialDuration: res.initialDuration,
+      finalDuration: res.finalDuration,
+      model: {
+        method: 'CPM CRASHING',
+        targetDuration: targetDurVal,
+        indirectCostPerPeriod: indirectVal,
+        crashTasks: crashTasksVal.map((t) => ({ ...t })),
+      },
+    });
   };
 
   const executeSchedulingSolve = ({ methodVal, tasksVal, archiveDateKey }) => {
@@ -170,6 +221,31 @@ const ProjectSchedulingSolverPage = () => {
       verifiedArchiveDateKeyRef.current = validArchiveKey;
 
       const nextMethod = m.method || method;
+      setMethod(nextMethod);
+
+      if (nextMethod === 'CPM CRASHING' && Array.isArray(m.crashTasks)) {
+        const nextCrash = m.crashTasks.map((t) => ({
+          task: String(t.task ?? ''),
+          predecessor: String(t.predecessor ?? ''),
+          normalTime: String(t.normalTime ?? ''),
+          crashTime: String(t.crashTime ?? ''),
+          normalCost: String(t.normalCost ?? ''),
+          crashCost: String(t.crashCost ?? ''),
+        }));
+        setCrashTasks(nextCrash);
+        if (m.targetDuration !== undefined) setTargetDuration(String(m.targetDuration));
+        if (m.indirectCostPerPeriod !== undefined) setIndirectCostPerPeriod(String(m.indirectCostPerPeriod));
+        if (shouldAutoRun) {
+          executeCrashingSolve({
+            crashTasksVal: nextCrash,
+            targetDurVal: m.targetDuration ?? '',
+            indirectVal: m.indirectCostPerPeriod ?? '0',
+          });
+        }
+        navigate(location.pathname, { replace: true, state: {} });
+        return;
+      }
+
       const nextTasks =
         m.tasks && Array.isArray(m.tasks)
           ? m.tasks.map((t) => ({
@@ -181,7 +257,6 @@ const ProjectSchedulingSolverPage = () => {
             }))
           : tasks;
 
-      setMethod(nextMethod);
       setTasks(nextTasks);
 
       if (shouldAutoRun && validArchiveKey) {
@@ -197,6 +272,14 @@ const ProjectSchedulingSolverPage = () => {
   }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRunAnalysis = () => {
+    if (isCrashing) {
+      executeCrashingSolve({
+        crashTasksVal: crashTasks,
+        targetDurVal: targetDuration,
+        indirectVal: indirectCostPerPeriod,
+      });
+      return;
+    }
     executeSchedulingSolve({
       methodVal: method,
       tasksVal: tasks,
@@ -209,6 +292,13 @@ const ProjectSchedulingSolverPage = () => {
     verifiedArchiveDateKeyRef.current = null;
     setErrorMsg(null);
     setResults(null);
+    if (isCrashing) {
+      const prob = generateRandomProjectCrashingProblem();
+      setCrashTasks(prob.tasks);
+      setTargetDuration(prob.targetDuration);
+      setIndirectCostPerPeriod(prob.indirectCostPerPeriod);
+      return;
+    }
     const prob = generateRandomProjectSchedulingProblem();
     setMethod(prob.method);
     setTasks(prob.tasks);
@@ -219,6 +309,15 @@ const ProjectSchedulingSolverPage = () => {
     verifiedArchiveDateKeyRef.current = null;
     setErrorMsg(null);
     setResults(null);
+    if (isCrashing) {
+      setTargetDuration('');
+      setIndirectCostPerPeriod('0');
+      setCrashTasks([
+        { task: '', predecessor: '', normalTime: '', crashTime: '', normalCost: '', crashCost: '' },
+        { task: '', predecessor: '', normalTime: '', crashTime: '', normalCost: '', crashCost: '' },
+      ]);
+      return;
+    }
     setMethod('PERT/CPM');
     setTasks([
       { task: '', predecessor: '', optTime: '', likelyTime: '', pessTime: '' },
@@ -251,11 +350,12 @@ const ProjectSchedulingSolverPage = () => {
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-main)' }}>METHOD</span>
                   <select
                     value={method}
-                    onChange={(e) => setMethod(e.target.value)}
+                    onChange={(e) => { setMethod(e.target.value); setErrorMsg(null); }}
                     className="pill-select"
                     style={{ minWidth: '180px' }}
                   >
                     <option value="PERT/CPM">PERT/CPM</option>
+                    <option value="CPM CRASHING">CPM CRASHING (TIME-COST)</option>
                   </select>
                 </div>
 
@@ -264,10 +364,10 @@ const ProjectSchedulingSolverPage = () => {
                   <button
                     type="button"
                     className="pill-button"
-                    onClick={() => handleRemoveRow(tasks.length - 1)}
+                    onClick={() => handleRemoveRow(activeList.length - 1)}
                     style={{ fontSize: '0.85rem', padding: '3px 10px', minWidth: '28px', lineHeight: 1 }}
                     title="Remove Activity (-)"
-                    disabled={tasks.length <= 1}
+                    disabled={activeList.length <= 1}
                   >
                     -
                   </button>
@@ -284,12 +384,56 @@ const ProjectSchedulingSolverPage = () => {
                     +
                   </button>
                 </div>
+                {isCrashing && (
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                      TARGET DURATION (OPT):
+                      <input type="number" min="0" step="any" placeholder="Max Crash" value={targetDuration} onChange={(e) => setTargetDuration(e.target.value)} className="pill-input" style={{ width: '96px', marginLeft: '6px', textAlign: 'center' }} />
+                    </label>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                      INDIRECT COST / PERIOD:
+                      <input type="number" min="0" step="any" value={indirectCostPerPeriod} onChange={(e) => setIndirectCostPerPeriod(e.target.value)} className="pill-input" style={{ width: '90px', marginLeft: '6px', textAlign: 'center' }} />
+                    </label>
+                  </div>
+                )}
               </div>
 
           {/* Precedence Table matching scheduling solver */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '16px' }}>
             <div style={{ overflowX: 'auto', paddingBottom: '8px', width: '100%' }}>
-              <table style={{ width: '100%', minWidth: '640px' }}>
+              {isCrashing ? (
+                <table style={{ width: '100%', minWidth: '640px' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: '40px', fontSize: '0.8rem' }}>#</th>
+                      <th style={{ fontSize: '0.8rem' }}>TASK</th>
+                      <th style={{ fontSize: '0.8rem' }}>PREDECESSOR</th>
+                      <th style={{ fontSize: '0.8rem' }}>NORMAL TIME</th>
+                      <th style={{ fontSize: '0.8rem' }}>CRASH TIME</th>
+                      <th style={{ fontSize: '0.8rem' }}>NORMAL COST</th>
+                      <th style={{ fontSize: '0.8rem' }}>CRASH COST</th>
+                      <th style={{ width: '50px', fontSize: '0.8rem' }}>DEL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crashTasks.map((task, i) => (
+                      <tr key={i}>
+                        <td style={{ padding: '6px', textAlign: 'center', fontSize: '0.86rem', color: 'var(--text-dim)', fontWeight: 600 }}>{i + 1}</td>
+                        <td style={{ padding: '6px' }}><input type="text" value={task.task} onChange={(e) => handleTaskChange(i, 'task', e.target.value.toUpperCase())} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px', fontWeight: 700 }} /></td>
+                        <td style={{ padding: '6px' }}><input type="text" value={task.predecessor} onChange={(e) => handleTaskChange(i, 'predecessor', e.target.value.toUpperCase())} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px' }} /></td>
+                        <td style={{ padding: '6px' }}><input type="number" step="any" value={task.normalTime} onChange={(e) => handleTaskChange(i, 'normalTime', e.target.value)} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px' }} /></td>
+                        <td style={{ padding: '6px' }}><input type="number" step="any" value={task.crashTime} onChange={(e) => handleTaskChange(i, 'crashTime', e.target.value)} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px' }} /></td>
+                        <td style={{ padding: '6px' }}><input type="number" step="any" value={task.normalCost} onChange={(e) => handleTaskChange(i, 'normalCost', e.target.value)} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px' }} /></td>
+                        <td style={{ padding: '6px' }}><input type="number" step="any" value={task.crashCost} onChange={(e) => handleTaskChange(i, 'crashCost', e.target.value)} className="pill-input" style={{ width: '100%', textAlign: 'center', padding: '3px' }} /></td>
+                        <td style={{ padding: '6px', textAlign: 'center' }}>
+                          <button type="button" onClick={() => handleRemoveRow(i)} className="row-del-btn" disabled={crashTasks.length <= 1}><TrashIcon className="w-3.5 h-3.5" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table style={{ width: '100%', minWidth: '640px' }}>
                 <thead>
                   <tr>
                     <th style={{ letterSpacing: '0.1em', fontSize: '0.82rem', textTransform: 'uppercase', width: '40px' }}>
@@ -384,6 +528,7 @@ const ProjectSchedulingSolverPage = () => {
                   ))}
                 </tbody>
               </table>
+              )}
             </div>
 
           </div>

@@ -45,6 +45,11 @@ select:-webkit-autofill {
   padding: 3px 8px;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--bg-primary, #000000);
   color: var(--text-main, #4ade80);
@@ -52,6 +57,7 @@ body {
   letter-spacing: 0.025em;
   line-height: 1.45;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -61,6 +67,7 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -73,6 +80,7 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
@@ -107,7 +115,8 @@ body {
   align-items: center;
   justify-content: space-between;
   min-height: 100vh;
-  padding: 0 16px 16px 16px;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   box-sizing: border-box;
 }
 
@@ -195,8 +204,8 @@ body {
 /* ─── Top-Left Curved Return Arrow Button (Matching Drafts) ─── */
 .top-return-arrow-btn {
   position: fixed;
-  top: clamp(14px, 2.5vh, 28px);
-  left: clamp(14px, 2.2vw, 36px);
+  top: max(clamp(12px, 2vh, 24px), env(safe-area-inset-top));
+  left: max(clamp(12px, 2vw, 32px), env(safe-area-inset-left));
   z-index: 100;
   background: var(--bg-panel, #000000);
   border: 1.5px solid var(--neon);
@@ -208,6 +217,7 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--neon);
+  touch-action: manipulation;
   transition: all 0.2s ease;
 }
 
@@ -252,16 +262,16 @@ body {
   flex: 1 1 auto;
 }
 
-/* ─── Home Grid — 4 icons in a strictly single horizontal row maximizing screen space ─── */
+/* ─── Home Grid — 5 icons in a single horizontal row on desktop ─── */
 .home-grid {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   justify-content: center !important;
   align-items: center !important;
-  gap: clamp(12px, 2.2vw, 32px);
+  gap: clamp(8px, 1.4vw, 22px);
   width: 100%;
-  max-width: 1520px;
+  max-width: 1560px;
   padding: 12px 16px;
   margin: auto 0;
   box-sizing: border-box;
@@ -270,8 +280,8 @@ body {
 .home-grid .window-card {
   flex: 1 1 0 !important;
   width: auto !important;
-  min-width: clamp(140px, 18vw, 240px);
-  max-width: clamp(260px, 22vw, 340px) !important;
+  min-width: clamp(120px, 15vw, 200px);
+  max-width: clamp(220px, 18vw, 280px) !important;
   aspect-ratio: 479 / 436;
   height: auto;
 }
@@ -281,6 +291,58 @@ body {
   height: 100%;
   object-fit: contain !important;
   display: block;
+}
+
+/* ─── Home Formula Spotlight (Borderless Minimalist Display) ─── */
+.formula-ticker {
+  width: calc(100% - 32px);
+  max-width: 820px;
+  margin: 10px auto 0;
+  padding: 2px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+  font-family: var(--font-retro);
+  color: var(--text-main);
+}
+
+.formula-ticker-topic {
+  font-family: var(--font-display, 'Orbitron', monospace);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  line-height: 1.25;
+}
+
+.formula-ticker-equation {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--neon);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+[data-theme='light'] .formula-ticker-equation {
+  color: var(--text-main);
+}
+
+.formula-ticker-note {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 
 /* ─── Solver 2-Card Grid (History Selection: Solver History / Challenge History) ─── */
@@ -427,6 +489,59 @@ body {
 .daily-challenge-grid .scripted-window-icon {
   width: 90%;
   height: 90%;
+}
+
+/* 8 OR II Solvers: 4-column x 2-row CSS Grid on desktop */
+.or2-solver-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 28px);
+  width: 100%;
+  max-width: 1520px;
+  padding: 12px 16px;
+  margin: auto 0;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.or2-solver-grid .window-card {
+  width: 100%;
+  max-width: 340px;
+  justify-self: center;
+  aspect-ratio: 479 / 436;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 3-Course Selection Hub & 6-Card (3x2) OM Grids */
+.course-selection-grid,
+.om-solver-grid,
+.om-challenge-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 3vw, 40px);
+  width: 100%;
+  max-width: 1320px;
+  padding: 14px 16px;
+  margin: auto 0;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.course-selection-grid .window-card,
+.om-solver-grid .window-card,
+.om-challenge-grid .window-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 360px !important;
+  justify-self: center;
+  aspect-ratio: 479 / 436;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 3 Settings Cards: Account, Theme, Review */
@@ -738,6 +853,7 @@ td input:focus {
   cursor: pointer;
   transition: transform 0.25s ease, filter 0.25s ease;
   user-select: none;
+  touch-action: manipulation;
 }
 
 .window-card:hover {
@@ -805,10 +921,11 @@ td input:focus {
 }
 
 .scripted-window-header {
-  height: clamp(36px, 4.2vh, 44px);
+  min-height: clamp(38px, 4.4vh, 48px);
+  height: auto;
   background: var(--header-bg, #0d2818);
   border-bottom: 2px solid var(--border-panel, #333333);
-  padding: 0 clamp(10px, 1.2vw, 16px);
+  padding: 6px clamp(10px, 1.2vw, 14px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -843,16 +960,20 @@ td input:focus {
 
 .scripted-window-title {
   font-family: var(--font-display, 'Orbitron', monospace);
-  font-size: clamp(0.88rem, 1.1vw, 1.05rem);
+  font-size: clamp(0.68rem, 0.92vw, 0.88rem);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   color: var(--text-main, #4ade80);
   text-transform: uppercase;
   text-shadow: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.22;
+  flex: 1 1 auto;
+  min-width: 0;
   transition: text-shadow 0.25s ease;
 }
 
@@ -860,20 +981,21 @@ td input:focus {
   color: var(--text-main, #052e16);
 }
 
-/* ─── Course Selection Card (OR I / OR II) Centered Title & Dual-Theme Coming Soon ─── */
+/* ─── Course Selection Card Centered Title & Dual-Theme Coming Soon ─── */
 .course-window-card .scripted-window-header {
   position: relative;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 8px;
 }
 
 .course-window-card .scripted-window-dots {
-  position: absolute;
-  left: clamp(10px, 1.2vw, 16px);
+  position: static;
+  flex-shrink: 0;
 }
 
 .course-window-card .scripted-window-title {
   text-align: center;
-  padding: 0 56px;
+  padding: 0 18px 0 0;
 }
 
 .window-card-coming-soon .scripted-window-icon {
@@ -1216,6 +1338,7 @@ td input:focus {
   letter-spacing: 0.08em;
   padding: 7px 18px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: all 0.2s ease;
   text-transform: uppercase;
   box-shadow: 0 0 12px var(--neon-faint), inset 0 0 8px var(--neon-faint);
@@ -1275,6 +1398,7 @@ td input:focus {
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
   transition: all 0.2s ease;
   font-family: var(--font-retro);
   box-shadow: 0 0 10px var(--neon-faint), inset 0 0 8px var(--neon-faint);
@@ -1361,6 +1485,7 @@ td input:focus {
   letter-spacing: 0.15em;
   padding: 10px 28px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: all 0.25s ease;
   align-self: flex-start;
   text-transform: uppercase;
@@ -1614,6 +1739,8 @@ td input:focus {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
+  padding: 12px;
   backdrop-filter: blur(4px);
 }
 
@@ -1735,6 +1862,7 @@ td input:focus {
   background: var(--bg-panel, #000000);
   color: var(--text-main);
   cursor: pointer;
+  touch-action: manipulation;
   transition: all 0.2s ease;
   font-family: var(--font-retro);
   text-align: left;
@@ -1936,6 +2064,11 @@ td input:focus {
 }
 
 /* ─── Shared Special Solver Container Utilities (Replaces Duplicated Inline Style Objects) ─── */
+.solver-table-wrapper,
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
 .solver-table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -1955,14 +2088,404 @@ td input:focus {
   gap: 8px;
 }
 
-/* ─── Responsive ─── */
-@media (max-width: 860px) {
-  .retro-window-body { padding: 18px; max-height: none; }
-  .calendar-table { min-width: 260px; }
+/* ─── Responsive Portrait & Mobile Orientation Fixes ─── */
+@media (max-width: 900px) {
+  .home-grid,
+  .simplex-solver-grid,
+  .daily-challenge-grid,
+  .settings-grid,
+  .special-solver-grid,
+  .or2-solver-grid,
+  .solver-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    padding: 8px 12px;
+    align-items: stretch;
+  }
+
+  .home-grid .window-card,
+  .simplex-solver-grid .window-card,
+  .daily-challenge-grid .window-card,
+  .settings-grid .window-card,
+  .special-solver-grid .window-card,
+  .or2-solver-grid .window-card,
+  .solver-grid .window-card {
+    flex: initial !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .home-grid .window-card:nth-child(5),
+  .special-solver-grid .window-card:nth-child(5) {
+    grid-column: 1 / -1;
+    max-width: calc(50% - 7px) !important;
+    justify-self: center;
+  }
+
+  .course-selection-grid,
+  .om-solver-grid,
+  .om-challenge-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    padding: 8px 12px;
+    align-items: stretch;
+  }
+
+  .course-selection-grid .window-card,
+  .om-solver-grid .window-card,
+  .om-challenge-grid .window-card {
+    max-width: 100% !important;
+  }
+
+  .course-selection-grid .window-card:nth-child(3) {
+    grid-column: 1 / -1;
+    max-width: calc(50% - 7px) !important;
+    justify-self: center;
+  }
+
+  .retro-window {
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .retro-window-body {
+    overflow-y: visible;
+    padding: 16px 14px 22px;
+  }
+
+  .calendar-table {
+    min-width: 240px;
+  }
+
+  .formula-ticker {
+    width: 100%;
+    margin: 8px auto 0;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+
+  .formula-ticker-topic {
+    font-size: 0.72rem;
+  }
+
+  .formula-ticker-equation {
+    font-size: 0.94rem;
+  }
+
+  .formula-ticker-note {
+    font-size: 0.78rem;
+  }
 }
 
-@media (max-width: 540px) {
-  .page-shell { padding: 12px 8px; justify-content: flex-start; }
-  .app-header { padding: 12px 0 16px; }
-  .logo-image { height: 76px; }
+@media (max-width: 640px) {
+  .page-shell {
+    max-width: 100vw;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    justify-content: flex-start;
+  }
+
+  .app-header {
+    min-height: auto;
+    padding: 12px 58px 14px;
+  }
+
+  .logo-image {
+    height: clamp(48px, 14vw, 72px);
+    max-width: 100%;
+  }
+
+  .logo-subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .logo-version {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+  }
+
+  .top-return-arrow-btn {
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  .return-arrow-svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .retro-window-header {
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .window-title {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.22;
+    min-width: 0;
+  }
+
+  .solver-stage-bar {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+
+  .solver-stage-item {
+    font-size: 0.7rem;
+    padding: 4px 7px;
+  }
+
+  .scripted-window-header {
+    min-height: 32px;
+    padding: 5px 8px;
+    gap: 5px;
+  }
+
+  .scripted-window-dots {
+    gap: 4px;
+  }
+
+  .scripted-window-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scripted-window-title {
+    font-size: clamp(0.54rem, 1.9vw, 0.78rem);
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+
+  .course-window-card .scripted-window-title {
+    padding: 0 10px 0 0;
+  }
+
+  .modal-box,
+  .retro-window-dialog {
+    max-height: calc(100dvh - 24px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .solver-grid,
+  .course-selection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .course-selection-grid .window-card:nth-child(3) {
+    grid-column: auto;
+    max-width: 100% !important;
+  }
+
+  .calendar-table {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* ─── Mobile Landscape Orientation Optimization ─── */
+@media (orientation: landscape) and (max-height: 540px) {
+  .page-shell {
+    max-width: 100vw;
+    padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    justify-content: flex-start;
+  }
+
+  .app-header {
+    min-height: auto;
+    padding: 6px 64px 6px;
+  }
+
+  .logo-image {
+    height: 42px;
+    max-width: 70vw;
+  }
+
+  .logo-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .logo-subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .logo-version {
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+  }
+
+  .top-return-arrow-btn {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  .return-arrow-svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .simplex-solver-grid,
+  .daily-challenge-grid,
+  .settings-grid,
+  .or2-solver-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 6px 12px;
+  }
+
+  .home-grid,
+  .special-solver-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 6px 12px;
+  }
+
+  .home-grid .window-card:nth-child(5),
+  .special-solver-grid .window-card:nth-child(5) {
+    grid-column: auto;
+    max-width: 100% !important;
+  }
+
+  .solver-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 560px;
+    margin: 0 auto;
+    gap: 14px;
+    padding: 6px 12px;
+  }
+
+  .course-selection-grid,
+  .om-solver-grid,
+  .om-challenge-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    max-width: 780px;
+    margin: 0 auto;
+    gap: 10px 12px;
+    padding: 4px 12px;
+  }
+
+  .course-selection-grid .window-card:nth-child(3) {
+    grid-column: auto;
+    max-width: 100% !important;
+  }
+
+  .scripted-window-header {
+    min-height: 30px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+
+  .scripted-window-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    line-height: 1.15;
+  }
+
+  .course-window-card .scripted-window-title {
+    padding: 0 6px 0 0;
+  }
+
+  .home-grid .scripted-window-header,
+  .special-solver-grid .scripted-window-header {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .home-grid .scripted-window-dots,
+  .special-solver-grid .scripted-window-dots {
+    gap: 3px;
+  }
+
+  .home-grid .scripted-window-dot,
+  .special-solver-grid .scripted-window-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .home-grid .scripted-window-title,
+  .special-solver-grid .scripted-window-title {
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .home-grid .window-card,
+  .simplex-solver-grid .window-card,
+  .daily-challenge-grid .window-card,
+  .settings-grid .window-card,
+  .special-solver-grid .window-card,
+  .or2-solver-grid .window-card,
+  .solver-grid .window-card {
+    flex: initial !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .retro-window {
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .retro-window-body {
+    overflow-y: visible;
+    padding: 14px 16px 20px;
+  }
+
+  .modal-overlay {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .modal-box,
+  .retro-window-dialog {
+    max-height: calc(100dvh - 24px);
+    min-height: 0;
+    overflow-y: auto;
+    margin: auto;
+  }
+
+  .formula-ticker {
+    width: 100%;
+    margin: 4px auto 0;
+    padding: 2px 6px;
+    gap: 2px;
+  }
+
+  .formula-ticker-topic {
+    font-size: 0.66rem;
+  }
+
+  .formula-ticker-equation {
+    font-size: 0.84rem;
+  }
+
+  .formula-ticker-note {
+    font-size: 0.72rem;
+  }
 }

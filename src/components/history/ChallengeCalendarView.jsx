@@ -18,13 +18,23 @@ import {
    Strictly bounded from August 2026 to Today.
    Performs a single batched cloud sync for all 4 tracks.
 ───────────────────────────────────────────────── */
-const ChallengeCalendarView = () => {
+const ChallengeCalendarView = ({ course = 'OR1' }) => {
   const [inspectModal, setInspectModal] = useState(null); // { track, dateKey, record, model }
   const [solvedByTrack, setSolvedByTrack] = useState(() => ({
     LP: getChallengeHistory('LP'),
     IP: getChallengeHistory('IP'),
     SA: getChallengeHistory('SA'),
     SP: getChallengeHistory('SP'),
+    OR2_DP: getChallengeHistory('OR2_DP'),
+    OR2_ST: getChallengeHistory('OR2_ST'),
+    OR2_DG: getChallengeHistory('OR2_DG'),
+    OR2_NL: getChallengeHistory('OR2_NL'),
+    OM_ST: getChallengeHistory('OM_ST'),
+    OM_FL: getChallengeHistory('OM_FL'),
+    OM_LY: getChallengeHistory('OM_LY'),
+    OM_FC: getChallengeHistory('OM_FC'),
+    OM_CB: getChallengeHistory('OM_CB'),
+    OM_LQ: getChallengeHistory('OM_LQ'),
   }));
 
   useEffect(() => {
@@ -55,8 +65,14 @@ const ChallengeCalendarView = () => {
   return (
     <div className="retro-window" style={{ maxWidth: '1220px', width: '100%' }}>
       <div className="retro-window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <div className="window-title">CHALLENGE HISTORY</div>
-        <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', letterSpacing: '0.1em', fontWeight: 700 }}>
+        <div className="window-title" style={{ minWidth: 0, flex: '1 1 auto' }}>
+          {course === 'OM'
+            ? 'OPERATIONS MANAGEMENT CHALLENGE HISTORY'
+            : course === 'OR2'
+            ? 'OPERATIONS RESEARCH II CHALLENGE HISTORY'
+            : 'OPERATIONS RESEARCH I CHALLENGE HISTORY'}
+        </div>
+        <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', letterSpacing: '0.1em', fontWeight: 700, flexShrink: 0 }}>
           ARCHIVE RANGE: AUG 2026 — TODAY
         </div>
       </div>
@@ -151,39 +167,119 @@ const ChallengeCalendarView = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
             gap: '20px',
             justifyItems: 'center',
           }}
         >
-          <CalendarSection
-            title="DAILY LP"
-            storageKey={CHALLENGE_KEYS.LP}
-            track="LP"
-            solvedDates={solvedByTrack.LP}
-            onInspectChallenge={handleInspectChallenge}
-          />
-          <CalendarSection
-            title="DAILY IP"
-            storageKey={CHALLENGE_KEYS.IP}
-            track="IP"
-            solvedDates={solvedByTrack.IP}
-            onInspectChallenge={handleInspectChallenge}
-          />
-          <CalendarSection
-            title="DAILY SA"
-            storageKey={CHALLENGE_KEYS.SA}
-            track="SA"
-            solvedDates={solvedByTrack.SA}
-            onInspectChallenge={handleInspectChallenge}
-          />
-          <CalendarSection
-            title="DAILY SP"
-            storageKey={CHALLENGE_KEYS.SP}
-            track="SP"
-            solvedDates={solvedByTrack.SP}
-            onInspectChallenge={handleInspectChallenge}
-          />
+          {course === 'OM' ? (
+            <>
+              <CalendarSection
+                title="DAILY SCHEDULING THEORY"
+                storageKey={CHALLENGE_KEYS.OM_ST}
+                track="OM_ST"
+                solvedDates={solvedByTrack.OM_ST}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY FACILITY LOCATION"
+                storageKey={CHALLENGE_KEYS.OM_FL}
+                track="OM_FL"
+                solvedDates={solvedByTrack.OM_FL}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY FACILITY LAYOUT"
+                storageKey={CHALLENGE_KEYS.OM_LY}
+                track="OM_LY"
+                solvedDates={solvedByTrack.OM_LY}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY FORECASTING & PLANNING"
+                storageKey={CHALLENGE_KEYS.OM_FC}
+                track="OM_FC"
+                solvedDates={solvedByTrack.OM_FC}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY COST–BENEFIT ANALYSIS"
+                storageKey={CHALLENGE_KEYS.OM_CB}
+                track="OM_CB"
+                solvedDates={solvedByTrack.OM_CB}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY LEAN & QUALITY"
+                storageKey={CHALLENGE_KEYS.OM_LQ}
+                track="OM_LQ"
+                solvedDates={solvedByTrack.OM_LQ}
+                onInspectChallenge={handleInspectChallenge}
+              />
+            </>
+          ) : course === 'OR2' ? (
+            <>
+              <CalendarSection
+                title="DAILY DYNAMIC & GOAL"
+                storageKey={CHALLENGE_KEYS.OR2_DP}
+                track="OR2_DP"
+                solvedDates={solvedByTrack.OR2_DP}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY QUEUEING & MARKOV"
+                storageKey={CHALLENGE_KEYS.OR2_ST}
+                track="OR2_ST"
+                solvedDates={solvedByTrack.OR2_ST}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY INVENTORY, DECISION & GAME"
+                storageKey={CHALLENGE_KEYS.OR2_DG}
+                track="OR2_DG"
+                solvedDates={solvedByTrack.OR2_DG}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY NONLINEAR PROGRAMMING"
+                storageKey={CHALLENGE_KEYS.OR2_NL}
+                track="OR2_NL"
+                solvedDates={solvedByTrack.OR2_NL}
+                onInspectChallenge={handleInspectChallenge}
+              />
+            </>
+          ) : (
+            <>
+              <CalendarSection
+                title="DAILY LINEAR PROGRAMMING"
+                storageKey={CHALLENGE_KEYS.LP}
+                track="LP"
+                solvedDates={solvedByTrack.LP}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY INTEGER PROGRAMMING"
+                storageKey={CHALLENGE_KEYS.IP}
+                track="IP"
+                solvedDates={solvedByTrack.IP}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY SENSITIVITY ANALYSIS"
+                storageKey={CHALLENGE_KEYS.SA}
+                track="SA"
+                solvedDates={solvedByTrack.SA}
+                onInspectChallenge={handleInspectChallenge}
+              />
+              <CalendarSection
+                title="DAILY SPECIAL MODELS"
+                storageKey={CHALLENGE_KEYS.SP}
+                track="SP"
+                solvedDates={solvedByTrack.SP}
+                onInspectChallenge={handleInspectChallenge}
+              />
+            </>
+          )}
         </div>
       </div>
 

@@ -10,12 +10,48 @@ import { checkMatchesCurrentDailyProblem } from '../../services/dailyChallengesS
 import { exportHistoryToJSON } from '../../services/exportService';
 import { TrashIcon } from '../common/RetroIcons';
 
-const SolverHistoryList = () => {
+const OR1_TYPES = new Set(['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']);
+const OR2_TYPES = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP']);
+const OM_TYPES = new Set(['ST', 'FL', 'LY', 'FC', 'CB', 'LQ']);
+
+const TYPE_DISPLAY_LABELS = {
+  ALL: 'ALL',
+  LP: 'LINEAR PROGRAMMING',
+  IP: 'INTEGER PROGRAMMING',
+  SA: 'SENSITIVITY ANALYSIS',
+  SENSITIVITY: 'SENSITIVITY ANALYSIS',
+  TP: 'TRANSPORTATION',
+  AS: 'ASSIGNMENT',
+  SR: 'SHORTEST ROUTE',
+  NF: 'NETWORK FLOW',
+  PS: 'PROJECT SCHEDULING',
+  DP: 'DYNAMIC PROGRAMMING',
+  QT: 'QUEUEING THEORY',
+  MC: 'MARKOV CHAINS',
+  IC: 'INVENTORY CONTROL',
+  DA: 'DECISION THEORY',
+  DT: 'DECISION THEORY',
+  GT: 'GAME THEORY',
+  GP: 'GOAL PROGRAMMING',
+  NLP: 'NONLINEAR PROGRAMMING',
+  ST: 'SCHEDULING THEORY',
+  FL: 'FACILITY LOCATION',
+  LY: 'FACILITY LAYOUT',
+  FC: 'FORECASTING & PLANNING',
+  CB: 'COST–BENEFIT ANALYSIS',
+  LQ: 'LEAN, MAINTENANCE & QUALITY',
+};
+
+const SolverHistoryList = ({ course = 'OR1' }) => {
   const navigate = useNavigate();
   const [history, setHistory] = useState([]);
   const [selectedType, setSelectedType] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    setSelectedType('ALL');
+  }, [course]);
 
   useEffect(() => {
     setHistory(getSolveHistory());
@@ -57,6 +93,34 @@ const SolverHistoryList = () => {
       navigate('/solver/special/network-flow', { state: { model: modelToLoad } });
     } else if (normType === 'PS') {
       navigate('/solver/special/project-scheduling', { state: { model: modelToLoad } });
+    } else if (normType === 'DP') {
+      navigate('/solver/or-2/dynamic-programming', { state: { model: modelToLoad } });
+    } else if (normType === 'QT') {
+      navigate('/solver/or-2/queueing', { state: { model: modelToLoad } });
+    } else if (normType === 'MC') {
+      navigate('/solver/or-2/markov-chains', { state: { model: modelToLoad } });
+    } else if (normType === 'IC') {
+      navigate('/solver/or-2/inventory', { state: { model: modelToLoad } });
+    } else if (normType === 'DA' || normType === 'DT') {
+      navigate('/solver/or-2/decision-theory', { state: { model: modelToLoad } });
+    } else if (normType === 'GT') {
+      navigate('/solver/or-2/game-theory', { state: { model: modelToLoad } });
+    } else if (normType === 'GP') {
+      navigate('/solver/or-2/goal-programming', { state: { model: modelToLoad } });
+    } else if (normType === 'NLP') {
+      navigate('/solver/or-2/nonlinear-programming', { state: { model: modelToLoad } });
+    } else if (normType === 'ST') {
+      navigate('/solver/om/scheduling-theory', { state: { model: modelToLoad } });
+    } else if (normType === 'FL') {
+      navigate('/solver/om/facility-location', { state: { model: modelToLoad } });
+    } else if (normType === 'LY') {
+      navigate('/solver/om/facility-layout', { state: { model: modelToLoad } });
+    } else if (normType === 'FC') {
+      navigate('/solver/om/forecasting', { state: { model: modelToLoad } });
+    } else if (normType === 'CB') {
+      navigate('/solver/om/cost-benefit', { state: { model: modelToLoad } });
+    } else if (normType === 'LQ') {
+      navigate('/solver/om/lean-quality', { state: { model: modelToLoad } });
     } else {
       navigate('/solver/lp', { state: { model: modelToLoad } });
     }
@@ -74,15 +138,27 @@ const SolverHistoryList = () => {
     setConfirmClear(false);
   };
 
-  const filterTabs = ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
+  const isOR2 = course === 'OR2';
+  const isOM = course === 'OM';
+  const filterTabs = isOM
+    ? ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
+    : isOR2
+    ? ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP']
+    : ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
+
+  const courseHistory = useMemo(() => {
+    const allowedSet = isOM ? OM_TYPES : isOR2 ? OR2_TYPES : OR1_TYPES;
+    return history.filter((item) => allowedSet.has(String(item.type || 'LP').toUpperCase()));
+  }, [history, isOR2, isOM]);
 
   const filteredHistory = useMemo(() => {
-    return history.filter((item) => {
+    return courseHistory.filter((item) => {
       const normType = String(item.type || '').toUpperCase();
       const matchesType =
         selectedType === 'ALL' ||
         normType === selectedType ||
-        (selectedType === 'SA' && normType === 'SENSITIVITY');
+        (selectedType === 'SA' && normType === 'SENSITIVITY') ||
+        (selectedType === 'DT' && normType === 'DA');
 
       if (!matchesType) return false;
 
@@ -92,16 +168,23 @@ const SolverHistoryList = () => {
       const desc = String(item.description || '').toLowerCase();
       const time = String(item.timestamp || '').toLowerCase();
       const method = String(item.details?.method || '').toLowerCase();
-      return desc.includes(q) || time.includes(q) || method.includes(q) || normType.includes(q);
+      const fullLabel = String(TYPE_DISPLAY_LABELS[normType] || '').toLowerCase();
+      return desc.includes(q) || time.includes(q) || method.includes(q) || normType.toLowerCase().includes(q) || fullLabel.includes(q);
     });
-  }, [history, selectedType, searchQuery]);
+  }, [courseHistory, selectedType, searchQuery]);
 
   return (
     <div className="retro-window" style={{ maxWidth: '850px', width: '100%' }}>
-      <div className="retro-window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div className="window-title">SOLVER HISTORY</div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', letterSpacing: '0.1em', fontWeight: 700 }}>
-          {history.length} {history.length === 1 ? 'RECORD' : 'RECORDS'}
+      <div className="retro-window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="window-title" style={{ minWidth: 0, flex: '1 1 auto' }}>
+          {isOM
+            ? 'OPERATIONS MANAGEMENT SOLVER HISTORY'
+            : isOR2
+            ? 'OPERATIONS RESEARCH II SOLVER HISTORY'
+            : 'OPERATIONS RESEARCH I SOLVER HISTORY'}
+        </div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', letterSpacing: '0.1em', fontWeight: 700, flexShrink: 0 }}>
+          {courseHistory.length} {courseHistory.length === 1 ? 'RECORD' : 'RECORDS'}
         </div>
       </div>
 
@@ -133,7 +216,7 @@ const SolverHistoryList = () => {
                     fontFamily: 'inherit',
                   }}
                 >
-                  {t}
+                  {TYPE_DISPLAY_LABELS[t] || t}
                 </button>
               );
             })}
@@ -317,7 +400,8 @@ const SolverHistoryList = () => {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '12px',
+                    flexWrap: 'wrap',
+                    gap: '8px 12px',
                     fontSize: '0.86rem',
                     letterSpacing: '0.08em',
                     cursor: 'pointer',
@@ -352,18 +436,17 @@ const SolverHistoryList = () => {
                       flexShrink: 0,
                     }}
                   >
-                    {item.type}
+                    {TYPE_DISPLAY_LABELS[String(item.type || '').toUpperCase()] || item.type}
                   </span>
                   <span
                     style={{
-                      flex: 1,
+                      flex: '1 1 180px',
+                      minWidth: 0,
                       textTransform: 'uppercase',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
+                      overflowWrap: 'break-word',
                     }}
                   >
-                    {item.description || `SOLVED ${item.type} PROBLEM ${item.timestamp}`}
+                    {item.description || `SOLVED ${TYPE_DISPLAY_LABELS[String(item.type || '').toUpperCase()] || item.type} PROBLEM ${item.timestamp}`}
                   </span>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
                     <span

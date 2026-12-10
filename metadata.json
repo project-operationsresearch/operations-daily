@@ -1,5 +1,5 @@
 {
   "name": "Operations Daily",
-  "description": "Operations research suite featuring LP & IP solvers, Sensitivity Analysis (c_j & b_i allowable ranges, shadow prices, 100% rule), Special LP models (Transportation, Assignment, Shortest Route, Network Flow, Scheduling), and 4 rotating daily challenges in a retro-cyberpunk green aesthetic.",
+  "description": "Operations research and management suite (OR I, OR II & OM) featuring Linear Programming, Integer Programming, Sensitivity Analysis, Special Models (incl. CPM Crashing), Dynamic Programming (Backward & Forward), Queueing Theory (M/M/1 to G/G/c), Markov Chains, Inventory Control, Decision Theory, Game Theory, Goal Programming, Nonlinear Programming, Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, Lean, Maintenance & Quality, and rotating daily challenges in a retro-cyberpunk green aesthetic.",
   "requestFrame": "true"
 }

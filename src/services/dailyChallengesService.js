@@ -17,11 +17,26 @@ import {
   solveScheduling,
 } from './specialSolversEngine';
 
+import {
+  OR2_CHALLENGE_KEYS,
+  getOR2ChallengeModelForDate,
+  matchesOR2ModelForDateAndTrack,
+  checkMatchesOR2CurrentDailyProblem,
+} from './or2DailyChallengesService';
+import {
+  OM_CHALLENGE_KEYS,
+  getOMChallengeModelForDate,
+  matchesOMModelForDateAndTrack,
+  checkMatchesOMCurrentDailyProblem,
+} from './omDailyChallengesService';
+
 export const CHALLENGE_KEYS = {
   LP: 'op_challenge_lp_solved',
   IP: 'op_challenge_ip_solved',
   SA: 'op_challenge_sa_solved',
   SP: 'op_challenge_sp_solved',
+  ...OR2_CHALLENGE_KEYS,
+  ...OM_CHALLENGE_KEYS,
 };
 
 export const APP_LAUNCH_YEAR = 2026;
@@ -134,7 +149,7 @@ function getDateHash(dateStr) {
 const LP_POOL = [
   {
     type: 'LP',
-    title: 'DAILY LP PROBLEM',
+    title: 'DAILY LINEAR PROGRAMMING',
     objective: 'MAXIMIZE Z = 5X₁ + 4X₂',
     rawObjective: [5, 4],
     isMax: true,
@@ -147,7 +162,7 @@ const LP_POOL = [
   },
   {
     type: 'LP',
-    title: 'DAILY LP PROBLEM',
+    title: 'DAILY LINEAR PROGRAMMING',
     objective: 'MAXIMIZE Z = 3X₁ + 5X₂',
     rawObjective: [3, 5],
     isMax: true,
@@ -161,7 +176,7 @@ const LP_POOL = [
   },
   {
     type: 'LP',
-    title: 'DAILY LP PROBLEM',
+    title: 'DAILY LINEAR PROGRAMMING',
     objective: 'MAXIMIZE Z = 40X₁ + 30X₂',
     rawObjective: [40, 30],
     isMax: true,
@@ -174,7 +189,7 @@ const LP_POOL = [
   },
   {
     type: 'LP',
-    title: 'DAILY LP PROBLEM',
+    title: 'DAILY LINEAR PROGRAMMING',
     objective: 'MINIMIZE Z = 2X₁ + 3X₂',
     rawObjective: [2, 3],
     isMax: false,
@@ -187,7 +202,7 @@ const LP_POOL = [
   },
   {
     type: 'LP',
-    title: 'DAILY LP PROBLEM',
+    title: 'DAILY LINEAR PROGRAMMING',
     objective: 'MAXIMIZE Z = 6X₁ + 5X₂',
     rawObjective: [6, 5],
     isMax: true,
@@ -211,7 +226,7 @@ export function getDailyLPModel(dateStr = getDayKey()) {
 const IP_POOL = [
   {
     type: 'IP',
-    title: 'DAILY IP PROBLEM',
+    title: 'DAILY INTEGER PROGRAMMING',
     objective: 'MINIMIZE Z = 6X₁ + 7X₂ + 8X₃',
     rawObjective: [6, 7, 8],
     isMax: false,
@@ -226,7 +241,7 @@ const IP_POOL = [
   },
   {
     type: 'IP',
-    title: 'DAILY IP PROBLEM',
+    title: 'DAILY INTEGER PROGRAMMING',
     objective: 'MAXIMIZE Z = 8X₁ + 5X₂',
     rawObjective: [8, 5],
     isMax: true,
@@ -240,7 +255,7 @@ const IP_POOL = [
   },
   {
     type: 'IP',
-    title: 'DAILY IP PROBLEM',
+    title: 'DAILY INTEGER PROGRAMMING',
     objective: 'MAXIMIZE Z = 7X₁ + 9X₂',
     rawObjective: [7, 9],
     isMax: true,
@@ -254,7 +269,7 @@ const IP_POOL = [
   },
   {
     type: 'IP',
-    title: 'DAILY IP PROBLEM',
+    title: 'DAILY INTEGER PROGRAMMING',
     objective: 'MAXIMIZE Z = 11X₁ + 4X₂',
     rawObjective: [11, 4],
     isMax: true,
@@ -408,7 +423,7 @@ export function getDailySAModel(dateStr = getDayKey()) {
 
   return {
     type: 'SA',
-    title: 'DAILY SA PROBLEM',
+    title: 'DAILY SENSITIVITY ANALYSIS',
     primalModel,
     tableau,
     prompt: selected.prompt,
@@ -447,7 +462,7 @@ export function getDailySPModel(dateStr = getDayKey()) {
     return {
       type: 'SP',
       subType: 'TRANSPORTATION',
-      title: 'DAILY SP PROBLEM (TRANSPORTATION)',
+      title: 'DAILY SPECIAL MODELS (TRANSPORTATION)',
       prompt: 'DETERMINE THE OPTIMAL MINIMUM TRANSPORTATION COST',
       inputLabel: 'Z:',
       tableType: 'TRANSPORTATION',
@@ -471,7 +486,7 @@ export function getDailySPModel(dateStr = getDayKey()) {
     return {
       type: 'SP',
       subType: 'ASSIGNMENT',
-      title: 'DAILY SP PROBLEM (ASSIGNMENT)',
+      title: 'DAILY SPECIAL MODELS (ASSIGNMENT)',
       prompt: 'DETERMINE THE MINIMAL ASSIGNMENT COST',
       inputLabel: 'Z:',
       tableType: 'ASSIGNMENT',
@@ -494,7 +509,7 @@ export function getDailySPModel(dateStr = getDayKey()) {
     return {
       type: 'SP',
       subType: 'SHORTEST_PATH',
-      title: 'DAILY SP PROBLEM (SHORTEST ROUTE)',
+      title: 'DAILY SPECIAL MODELS (SHORTEST ROUTE)',
       prompt: 'DETERMINE THE SHORTEST DISTANCE FROM A TO D',
       inputLabel: 'DIST:',
       tableType: 'EDGES',
@@ -520,7 +535,7 @@ export function getDailySPModel(dateStr = getDayKey()) {
     return {
       type: 'SP',
       subType: 'NETWORK_FLOW',
-      title: 'DAILY SP PROBLEM (NETWORK FLOW)',
+      title: 'DAILY SPECIAL MODELS (NETWORK FLOW)',
       prompt: 'DETERMINE THE MAXIMUM FLOW CAPACITY FROM S TO T',
       inputLabel: 'FLOW:',
       tableType: 'CAPACITIES',
@@ -542,7 +557,7 @@ export function getDailySPModel(dateStr = getDayKey()) {
     return {
       type: 'SP',
       subType: 'SCHEDULING',
-      title: 'DAILY SP PROBLEM (PERT/CPM)',
+      title: 'DAILY SPECIAL MODELS (PROJECT SCHEDULING)',
       prompt: 'DETERMINE THE EXPECTED PROJECT DURATION',
       inputLabel: 'DUR:',
       tableType: 'TASKS',
@@ -555,6 +570,12 @@ export function getDailySPModel(dateStr = getDayKey()) {
 
 export function getChallengeModelForDate(track = 'LP', dateStr = getDayKey()) {
   const norm = String(track).toUpperCase();
+  if (norm.startsWith('OR2_')) {
+    return getOR2ChallengeModelForDate(norm, dateStr);
+  }
+  if (norm.startsWith('OM_')) {
+    return getOMChallengeModelForDate(norm, dateStr);
+  }
   switch (norm) {
     case 'LP':
       return getDailyLPModel(dateStr);
@@ -726,7 +747,16 @@ function matchesProjectScheduling(candidate, target) {
   return candSorted.every((s, idx) => s === targetSorted[idx]);
 }
 
+const OR2_SOLVER_TRACKS = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP']);
+const OM_SOLVER_TRACKS = new Set(['ST', 'FL', 'LY', 'FC', 'CB', 'LQ']);
+
 function matchesModelForDateAndTrack(normTrack, candidateModel, dateKey) {
+  if (OR2_SOLVER_TRACKS.has(normTrack)) {
+    return matchesOR2ModelForDateAndTrack(normTrack, candidateModel, dateKey);
+  }
+  if (OM_SOLVER_TRACKS.has(normTrack)) {
+    return matchesOMModelForDateAndTrack(normTrack, candidateModel, dateKey);
+  }
   if (normTrack === 'LP') {
     return matchesLinearProgram(candidateModel, getDailyLPModel(dateKey));
   }
@@ -844,6 +874,18 @@ export function checkMatchesCurrentDailyProblem(track, candidateModel, options =
           "CHALLENGE INTEGRITY LOCKOUT: This project activity schedule matches today's active Daily SP Challenge. Current daily problems cannot be solved via the general solver. Please solve it directly in the Daily Challenge section.",
       };
     }
+  }
+
+  // OR II Solvers (DP, QT, MC, IC, DA, DT, GT, GP, NLP)
+  if (OR2_SOLVER_TRACKS.has(normTrack)) {
+    const or2Lock = checkMatchesOR2CurrentDailyProblem(normTrack, candidateModel, todayKey);
+    if (or2Lock) return or2Lock;
+  }
+
+  // Operations Management Solvers (ST, FL, LY, FC, CB, LQ)
+  if (OM_SOLVER_TRACKS.has(normTrack)) {
+    const omLock = checkMatchesOMCurrentDailyProblem(normTrack, candidateModel, todayKey);
+    if (omLock) return omLock;
   }
 
   return { isMatch: false };
