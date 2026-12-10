@@ -2,6 +2,7 @@ import React from 'react';
 import OR2ResultsShell from './OR2ResultsShell';
 import { FractionValue } from '../SimplexTableau';
 import { exportModelToJSON, exportGoalProgrammingToCSV } from '../../../services/exportService';
+import { formatVariable } from '../../../services/mathFormatting';
 
 const GoalProgrammingResults = ({ results, onReset }) => {
   return (
@@ -19,7 +20,13 @@ const GoalProgrammingResults = ({ results, onReset }) => {
                   <strong>HARD SYSTEM CONSTRAINTS:</strong>
                   {step.systemConstraints.map((sc, i) => (
                     <div key={i}>
-                      {sc.coefficients.map((c, j) => `${j > 0 ? ' + ' : ''}${c}·X${j + 1}`).join('')} {sc.relation} {sc.rhs}
+                      {sc.coefficients.map((c, j) => (
+                        <React.Fragment key={j}>
+                          {j > 0 ? ' + ' : ''}
+                          {c}·X<sub>{j + 1}</sub>
+                        </React.Fragment>
+                      ))}{' '}
+                      {sc.relation} {sc.rhs}
                     </div>
                   ))}
                 </div>
@@ -33,8 +40,16 @@ const GoalProgrammingResults = ({ results, onReset }) => {
                     {step.goals.map((g) => (
                       <tr key={g.index}>
                         <td style={{ fontWeight: 700 }}>{g.label}</td>
-                        <td>P{g.priority}</td>
-                        <td>{g.coefficients.map((c, j) => `${j > 0 ? ' + ' : ''}${c}X${j + 1}`).join('')} + d{g.index}⁻ - d{g.index}⁺</td>
+                        <td>P<sub>{g.priority}</sub></td>
+                        <td>
+                          {g.coefficients.map((c, j) => (
+                            <React.Fragment key={j}>
+                              {j > 0 ? ' + ' : ''}
+                              {c}X<sub>{j + 1}</sub>
+                            </React.Fragment>
+                          ))}{' '}
+                          + d<sub>{g.index}</sub><sup>−</sup> - d<sub>{g.index}</sub><sup>+</sup>
+                        </td>
                         <td><FractionValue value={g.target} /></td>
                         <td>{g.direction}</td>
                       </tr>
@@ -49,11 +64,11 @@ const GoalProgrammingResults = ({ results, onReset }) => {
         if (step.type === 'PRIORITY_RESOLUTION') {
           return (
             <div className="solver-info-box">
-              <div><strong>RESOLVED PRIORITY:</strong> {step.priority}</div>
+              <div><strong>RESOLVED PRIORITY:</strong> {formatVariable(step.priority)}</div>
               <div><strong>MINIMIZED DEVIATION OBJECTIVE (Z*):</strong> <FractionValue value={step.achievedZ} /></div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
                 {Object.entries(step.variables || {}).map(([k, v]) => (
-                  <span key={k}><strong>{k}:</strong> <FractionValue value={v} /></span>
+                  <span key={k}><strong>{formatVariable(k)}:</strong> <FractionValue value={v} /></span>
                 ))}
               </div>
             </div>
@@ -65,7 +80,7 @@ const GoalProgrammingResults = ({ results, onReset }) => {
           <div className="solver-card-elevated" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '1rem', fontWeight: 800 }}>
               {Object.entries(step.decisionVariables || {}).map(([k, v]) => (
-                <span key={k}>{k}* = <FractionValue value={v} /></span>
+                <span key={k}>{formatVariable(k)}* = <FractionValue value={v} /></span>
               ))}
             </div>
             <div className="solver-table-wrapper">
@@ -77,7 +92,7 @@ const GoalProgrammingResults = ({ results, onReset }) => {
                   {step.goalOutcomes.map((g) => (
                     <tr key={g.label}>
                       <td style={{ fontWeight: 700 }}>{g.label}</td>
-                      <td>P{g.priority}</td>
+                      <td>P<sub>{g.priority}</sub></td>
                       <td><FractionValue value={g.target} /></td>
                       <td><FractionValue value={g.achievedValue} /></td>
                       <td><FractionValue value={g.dMinus} /></td>

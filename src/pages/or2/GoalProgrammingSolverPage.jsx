@@ -161,7 +161,7 @@ const GoalProgrammingSolverPage = () => {
             <thead>
               <tr>
                 <th>GOAL</th>
-                {Array.from({ length: numVars }, (_, j) => <th key={j}>X{j + 1}</th>)}
+                {Array.from({ length: numVars }, (_, j) => <th key={j}>X<sub>{j + 1}</sub></th>)}
                 <th>TARGET</th>
                 <th>PENALIZE</th>
                 <th>{mode === 'PREEMPTIVE' ? 'PRIORITY' : 'w⁻ / w⁺'}</th>
@@ -222,7 +222,7 @@ const GoalProgrammingSolverPage = () => {
             <table className="solver-table-full">
               <thead>
                 <tr>
-                  {Array.from({ length: numVars }, (_, j) => <th key={j}>X{j + 1}</th>)}
+                  {Array.from({ length: numVars }, (_, j) => <th key={j}>X<sub>{j + 1}</sub></th>)}
                   <th>REL</th>
                   <th>RHS</th>
                   <th>DEL</th>

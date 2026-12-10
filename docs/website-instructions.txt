@@ -1,10 +1,10 @@
-# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V3.0.0)
+# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V3.0.1)
 
 ## 1. CORE IDENTITY & VISUAL DESIGN
-- Project Name: Operations Daily (v3.0.0)
+- Project Name: Operations Daily (v3.0.1)
 - Dual Theme Support: High-Contrast Retro Green Dark Theme (default) and High-Contrast Light Terminal Theme, powered by semantic CSS tokens in `src/assets/styles/themes.css`.
 - Typography: Orbitron display headings + Share Tech Mono / Courier New monospace data & tableaus.
-- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 3.0.0`, and the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`).
+- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 3.0.1`, and the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`).
 - Window Frame Motif: Modular retro window headers with 3 status dots, uppercase tracking, and semantic border/surface tokens.
 - Mobile Orientation Support: Full responsive Portrait & Landscape layouts with `100dvh` dynamic viewport sizing, safe-area insets, and collision-free fixed return navigation.
 

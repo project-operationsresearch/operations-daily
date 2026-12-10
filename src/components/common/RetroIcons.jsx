@@ -330,7 +330,7 @@ export const STIcon = ({ className = 'w-full h-full' }) => (
     <rect x="104" y="110" width="62" height="20" rx="4" fill="currentColor" />
     <line x1="142" y1="36" x2="142" y2="148" stroke="currentColor" strokeWidth="3.5" strokeDasharray="6 5" />
     <text x="100" y="180" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="19">
-      C_max
+      C<tspan dy="5" fontSize="13">max</tspan>
     </text>
   </svg>
 );

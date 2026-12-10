@@ -159,15 +159,15 @@ const SchedulingTheorySolverPage = () => {
           {method === 'SINGLE_MACHINE' && (
             <select value={rule} onChange={(e) => setRule(e.target.value)} className="pill-select">
               <option value="SPT">SPT (MIN MEAN FLOW)</option>
-              <option value="EDD">EDD (MIN L_max)</option>
+              <option value="EDD">EDD (MIN Lₘₐₓ)</option>
               <option value="WSPT">WSPT (WEIGHTED FLOW)</option>
               <option value="MOORE_HODGSON">MOORE–HODGSON (MIN TARDY)</option>
             </select>
           )}
           {method === 'FLOW_SHOP' && (
             <select value={numMachines} onChange={(e) => setNumMachines(Number(e.target.value))} className="pill-select">
-              <option value={2}>2 MACHINES (F2 || C_max)</option>
-              <option value={3}>3 MACHINES (F3 || C_max)</option>
+              <option value={2}>2 MACHINES (F₂ || Cₘₐₓ)</option>
+              <option value={3}>3 MACHINES (F₃ || Cₘₐₓ)</option>
             </select>
           )}
           {method === 'PARALLEL_MACHINES' && (

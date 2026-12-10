@@ -182,7 +182,7 @@ export function solveGoalProgramming({
       steps.push({
         stepIndex: steps.length + 1,
         type: 'PRIORITY_RESOLUTION',
-        title: `Priority Level P${pLevel} Optimization`,
+        title: `Priority Level P_${pLevel} Optimization`,
         description: `GOALS [${levelGoals.join(', ')}] · OPTIMAL PRIORITY DEVIATION Z_${pLevel}* = ${sol.optimalZ}`,
         priority: `P${pLevel}`,
         achievedZ: sol.optimalZ,

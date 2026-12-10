@@ -1,6 +1,7 @@
 import React from 'react';
 import Navbar from '../../layout/Navbar';
 import ActionLimitModal from '../../common/ActionLimitModal';
+import MathText from '../../common/MathText';
 
 /**
  * OR2SolverPageShell
@@ -72,7 +73,7 @@ const OR2SolverPageShell = ({
 
               {errorMsg && (
                 <div className="status-banner-error" role="alert">
-                  {errorMsg}
+                  <MathText text={errorMsg} />
                 </div>
               )}
 

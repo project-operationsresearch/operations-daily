@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatEmbeddedFractions } from '../../services/numberFormatService';
+import MathText from '../common/MathText';
 
 /**
  * OMChallengeDisplay
@@ -16,7 +17,7 @@ const OMChallengeDisplay = ({ model }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', color: 'var(--text-main)' }}>
       <div style={{ fontSize: '0.9rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-        {formatEmbeddedFractions(model.prompt, formatConfig)}
+        <MathText text={formatEmbeddedFractions(model.prompt, formatConfig)} />
       </div>
 
       {(model.subType === 'SINGLE_MACHINE_SPT' || model.subType === 'SINGLE_MACHINE_MOORE') && (

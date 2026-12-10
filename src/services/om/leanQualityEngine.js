@@ -951,8 +951,8 @@ export function solveCapabilitySPC({
       },
       {
         type: 'CAPABILITY_STEPS',
-        title: 'STEP 2: CAPABILITY RATIOS (Cp, Cpu, Cpl, Cpk) & TAIL DEFECTS',
-        description: `Cp = ${round(cp, 4)} · Cpu = ${round(cpu, 4)} · Cpl = ${round(cpl, 4)} · Cpk = ${round(cpk, 4)}`,
+        title: 'STEP 2: CAPABILITY RATIOS (C_p, C_pu, C_pl, C_pk) & TAIL DEFECTS',
+        description: `C_p = ${round(cp, 4)} · C_pu = ${round(cpu, 4)} · C_pl = ${round(cpl, 4)} · C_pk = ${round(cpk, 4)}`,
         cp: round(cp, 4),
         cpu: round(cpu, 4),
         cpl: round(cpl, 4),
@@ -966,7 +966,7 @@ export function solveCapabilitySPC({
       {
         type: 'FINAL_ANSWER',
         title: 'STEP 3: PROCESS CAPABILITY & SIX SIGMA SUMMARY',
-        description: `Cpk = ${round(cpk, 4)} · DPMO = ${round(dpmo, 2)} (${verdict})`,
+        description: `C_pk = ${round(cpk, 4)} · DPMO = ${round(dpmo, 2)} (${verdict})`,
         subMode: 'CAPABILITY',
         cp: round(cp, 4),
         cpu: round(cpu, 4),

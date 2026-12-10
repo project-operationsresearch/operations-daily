@@ -149,8 +149,8 @@ const SchedulingTheoryResults = ({ results, onReset }) => {
                   <div><strong>SEQUENCE:</strong> {step.sequence.join(' → ')}</div>
                   <div><strong>MEAN FLOW TIME:</strong> <FractionValue value={step.meanFlowTime} /></div>
                   <div><strong>WEIGHTED MEAN FLOW:</strong> <FractionValue value={step.weightedMeanFlowTime} /></div>
-                  <div><strong>MAX LATENESS (L_max):</strong> <FractionValue value={step.maxLateness} /></div>
-                  <div><strong>TARDY JOBS (n_T):</strong> {step.numTardy}</div>
+                  <div><strong>MAX LATENESS (L<sub>max</sub>):</strong> <FractionValue value={step.maxLateness} /></div>
+                  <div><strong>TARDY JOBS (n<sub>T</sub>):</strong> {step.numTardy}</div>
                   <div><strong>TOTAL TARDINESS:</strong> <FractionValue value={step.totalTardiness} /></div>
                 </div>
                 <div className="solver-table-wrapper">
@@ -177,7 +177,7 @@ const SchedulingTheoryResults = ({ results, onReset }) => {
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
                   <div><strong>OPTIMAL SEQUENCE:</strong> {step.sequence.join(' → ')}</div>
-                  <div><strong>MAKESPAN (C_max):</strong> <FractionValue value={step.makespan} /></div>
+                  <div><strong>MAKESPAN (C<sub>max</sub>):</strong> <FractionValue value={step.makespan} /></div>
                   <div><strong>M1 IDLE TIME:</strong> <FractionValue value={step.idleM1} /></div>
                   <div><strong>M2 IDLE TIME:</strong> <FractionValue value={step.idleM2} /></div>
                   {step.numMachines === 3 && <div><strong>M3 IDLE TIME:</strong> <FractionValue value={step.idleM3} /></div>}
@@ -205,7 +205,7 @@ const SchedulingTheoryResults = ({ results, onReset }) => {
             {step.machines && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
-                  <div><strong>MAKESPAN (C_max):</strong> <FractionValue value={step.makespan} /></div>
+                  <div><strong>MAKESPAN (C<sub>max</sub>):</strong> <FractionValue value={step.makespan} /></div>
                   <div><strong>LOWER BOUND:</strong> <FractionValue value={step.lowerBound} /></div>
                   <div><strong>UTILIZATION:</strong> {step.utilizationPct}%</div>
                 </div>

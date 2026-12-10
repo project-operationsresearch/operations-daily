@@ -9,6 +9,8 @@ import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
 import SubmissionForm from '../components/challenge/SubmissionForm';
 import CountdownTimer from '../components/challenge/CountdownTimer';
 import { DPIcon, QTIcon, ICIcon, NLPIcon, STIcon, FLIcon, LYIcon, ForecastingIcon, CostBenefitIcon, LeanQualityIcon } from '../components/common/RetroIcons';
+import MathText from '../components/common/MathText';
+import { formatVariable } from '../services/mathFormatting';
 
 import iconDailyLP from '../assets/icons/icon-lp.png';
 import iconDailyIP from '../assets/icons/icon-ip.png';
@@ -416,7 +418,7 @@ const DailyChallengePage = () => {
 
           <div className="retro-window">
             <div className="retro-window-header">
-              <div className="window-title">{activeModel?.title}</div>
+              <div className="window-title"><MathText text={activeModel?.title} /></div>
             </div>
 
             <div
@@ -441,7 +443,7 @@ const DailyChallengePage = () => {
               ) : selectedChallenge === 'SA' ? (
                 <div className="space-y-5 font-mono" style={{ color: 'var(--text-main)' }}>
                   <div className="text-sm sm:text-base uppercase tracking-widest font-bold opacity-90">
-                    {formatEmbeddedFractions(activeModel.prompt, formatConfig)}
+                    <MathText text={formatEmbeddedFractions(activeModel.prompt, formatConfig)} />
                   </div>
 
                   {/* Canonical Simplex Tableau */}
@@ -452,10 +454,10 @@ const DailyChallengePage = () => {
                           <th className="min-w-[55px] dim-header">I2</th>
                           <th className="min-w-[60px]">BV</th>
                           <th className="min-w-[50px]">Z</th>
-                          <th className="min-w-[55px]">X1</th>
-                          <th className="min-w-[55px]">X2</th>
-                          <th className="min-w-[55px]">S1</th>
-                          <th className="min-w-[55px]">S2</th>
+                          <th className="min-w-[55px]">X<sub>1</sub></th>
+                          <th className="min-w-[55px]">X<sub>2</sub></th>
+                          <th className="min-w-[55px]">S<sub>1</sub></th>
+                          <th className="min-w-[55px]">S<sub>2</sub></th>
                           <th className="min-w-[70px]">RHS</th>
                           <th className="min-w-[60px]">R</th>
                         </tr>
@@ -465,7 +467,7 @@ const DailyChallengePage = () => {
                           <tr key={r}>
                             <td className="font-bold dim-header">{`R${r + 1}`}</td>
                             <td className="font-bold">
-                              {row.bv === 'X₁' ? 'X1' : row.bv === 'X₂' ? 'X2' : row.bv}
+                              {formatVariable(row.bv)}
                             </td>
                             <td><FractionValue value={row.z} /></td>
                             <td><FractionValue value={row.x1} /></td>
@@ -490,7 +492,7 @@ const DailyChallengePage = () => {
                 /* Daily SP View */
                 <div className="space-y-5 font-mono" style={{ color: 'var(--text-main)' }}>
                   <div className="text-sm sm:text-base uppercase tracking-widest font-bold opacity-90">
-                    {formatEmbeddedFractions(activeModel.prompt, formatConfig)}
+                    <MathText text={formatEmbeddedFractions(activeModel.prompt, formatConfig)} />
                   </div>
 
                   {/* Transportation Matrix Display */}
@@ -633,7 +635,7 @@ const DailyChallengePage = () => {
 
                     <div className="flex items-center gap-5">
                       <span className="font-bold text-base sm:text-lg tracking-wider">
-                        {activeModel.inputLabel}
+                        <MathText text={activeModel.inputLabel} />
                       </span>
                       <input
                         type="text"
@@ -686,7 +688,7 @@ const DailyChallengePage = () => {
                             }
                       }
                     >
-                      {feedback.message}
+                      <MathText text={feedback.message} />
                     </div>
                   )}
                 </div>

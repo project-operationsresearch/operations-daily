@@ -141,11 +141,11 @@ export function getDailyOR2STModel(dateStr) {
       solverRoute: '/solver/or-2/queueing',
       subType: 'QUEUEING_MM1',
       title: 'DAILY OPERATIONS RESEARCH II — QUEUEING THEORY (M/M/1)',
-      prompt: 'DETERMINE THE EXPECTED NUMBER OF CUSTOMERS IN THE SYSTEM (Ls)',
-      inputLabel: 'Ls:',
+      prompt: 'DETERMINE THE EXPECTED NUMBER OF CUSTOMERS IN THE SYSTEM (L_s)',
+      inputLabel: 'L_s:',
       solverModel,
       correctValue: res.Ls,
-      explanation: `With ρ = λ/μ = 4/6 = 2/3, Little's formula gives Ls = ρ/(1 - ρ) = ${res.Ls}.`,
+      explanation: `With ρ = λ/μ = 4/6 = 2/3, Little's formula gives L_s = ρ/(1 - ρ) = ${res.Ls}.`,
     };
   }
 

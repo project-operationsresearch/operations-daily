@@ -127,7 +127,7 @@ export function solveStagecoachDP({ stages = [], edges = [], isMax = false, dire
         stepIndex: steps.length + 1,
         type: 'DP_STAGE_TABLE',
         title: `Stage ${sIdx + 1} Forward Recursion (n = ${sIdx + 1})`,
-        description: `BELLMAN EQUATION: f${sIdx + 1}(s) = ${isMax ? 'max' : 'min'} { c(x, s) + f${sIdx}(x) }`,
+        description: `BELLMAN EQUATION: f_${sIdx + 1}(s) = ${isMax ? 'max' : 'min'} { c(x, s) + f_${sIdx}(x) }`,
         direction: dir,
         stageNumber: sIdx + 1,
         nextStates: prevNodes,
@@ -216,7 +216,7 @@ export function solveStagecoachDP({ stages = [], edges = [], isMax = false, dire
         stepIndex: steps.length + 1,
         type: 'DP_STAGE_TABLE',
         title: `Stage ${sIdx + 1} Backward Recursion (n = ${sIdx + 1})`,
-        description: `BELLMAN EQUATION: f${sIdx + 1}(s) = ${isMax ? 'max' : 'min'} { c(s, x) + f${sIdx + 2}(x) }`,
+        description: `BELLMAN EQUATION: f_${sIdx + 1}(s) = ${isMax ? 'max' : 'min'} { c(s, x) + f_${sIdx + 2}(x) }`,
         direction: dir,
         stageNumber: sIdx + 1,
         nextStates: nextNodes,
@@ -355,8 +355,8 @@ export function solveKnapsackDP({ capacity = 5, items = [], allowMultiple = fals
         type: 'KNAPSACK_STAGE',
         title: `Forward Stage ${i}: Evaluate ${name} (w=${weight}, v=${value})`,
         description: allowMultiple
-          ? `f${i}(w) = max_{0 <= k <= floor(w/${weight})} { ${value}·k + f${i - 1}(w - ${weight}k) }`
-          : `f${i}(w) = max { f${i - 1}(w), ${value} + f${i - 1}(w - ${weight}) }`,
+          ? `f_${i}(w) = max_{0 <= k <= floor(w/${weight})} { ${value}·k + f_${i - 1}(w - ${weight}k) }`
+          : `f_${i}(w) = max { f_${i - 1}(w), ${value} + f_${i - 1}(w - ${weight}) }`,
         direction: dir,
         itemIndex: i,
         item: cleanItems[i - 1],
@@ -411,8 +411,8 @@ export function solveKnapsackDP({ capacity = 5, items = [], allowMultiple = fals
         type: 'KNAPSACK_STAGE',
         title: `Backward Stage ${stageNum}: Evaluate ${name} (w=${weight}, v=${value})`,
         description: allowMultiple
-          ? `f${stageNum}(w) = max_{0 <= k <= floor(w/${weight})} { ${value}·k + f${stageNum + 1}(w - ${weight}k) }`
-          : `f${stageNum}(w) = max { f${stageNum + 1}(w), ${value} + f${stageNum + 1}(w - ${weight}) }`,
+          ? `f_${stageNum}(w) = max_{0 <= k <= floor(w/${weight})} { ${value}·k + f_${stageNum + 1}(w - ${weight}k) }`
+          : `f_${stageNum}(w) = max { f_${stageNum + 1}(w), ${value} + f_${stageNum + 1}(w - ${weight}) }`,
         direction: dir,
         itemIndex: stageNum,
         item: cleanItems[i],
@@ -534,7 +534,7 @@ export function solveResourceAllocationDP({ totalUnits = 4, stageNames = [], pay
         stepIndex: steps.length + 1,
         type: 'RESOURCE_STAGE',
         title: `Forward Stage ${s + 1}: ${labels[s]}`,
-        description: `f${s + 1}(s) = max_{0 <= x <= s} { g${s + 1}(x) + f${s}(s - x) }`,
+        description: `f_${s + 1}(s) = max_{0 <= x <= s} { g_${s + 1}(x) + f_${s}(s - x) }`,
         direction: dir,
         stageIndex: s + 1,
         stageName: labels[s],
@@ -578,7 +578,7 @@ export function solveResourceAllocationDP({ totalUnits = 4, stageNames = [], pay
         stepIndex: steps.length + 1,
         type: 'RESOURCE_STAGE',
         title: `Backward Stage ${s + 1}: ${labels[s]}`,
-        description: `f${s + 1}(s) = max_{0 <= x <= s} { g${s + 1}(x) + f${s + 2}(s - x) }`,
+        description: `f_${s + 1}(s) = max_{0 <= x <= s} { g_${s + 1}(x) + f_${s + 2}(s - x) }`,
         direction: dir,
         stageIndex: s + 1,
         stageName: labels[s],

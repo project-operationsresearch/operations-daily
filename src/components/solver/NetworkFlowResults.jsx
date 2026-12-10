@@ -274,7 +274,7 @@ const NetworkFlowResults = ({ results, edges = [] }) => {
               </div>
               <div style={{ color: 'var(--text-dim)' }}>{formatEmbeddedFractions(currentStepObj.desc, formatConfig)}</div>
               <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                Bottleneck capacity calculation: Δ = min₍ᵤ,ᵥ₎ [ cբ(u,v) ] = {formatNumericValue(currentStepObj.bottleneck, formatConfig)}.
+                Bottleneck capacity calculation: Δ = min<sub>(u,v)</sub> [ c<sub>f</sub>(u,v) ] = {formatNumericValue(currentStepObj.bottleneck, formatConfig)}.
                 Residual capacities on forward arcs are decremented by Δ and reverse arcs incremented by Δ.
               </div>
             </div>
@@ -323,7 +323,7 @@ const NetworkFlowResults = ({ results, edges = [] }) => {
                     NET FLOW (fᵤᵥ)
                   </th>
                   <th style={{ padding: '12px 14px', textAlign: 'right', borderRight: '1px solid var(--table-border)', width: '14%' }}>
-                    RESIDUAL (cբ)
+                    RESIDUAL (c<sub>f</sub>)
                   </th>
                   <th style={{ padding: '12px 14px', textAlign: 'right', width: '16%' }}>
                     SATURATION STATUS

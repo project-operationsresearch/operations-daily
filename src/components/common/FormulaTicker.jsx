@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getInitialHomeFormula, getNextRandomFormula } from '../../services/formulaBank';
+import MathText from './MathText';
 
 /**
  * FormulaTicker
@@ -29,9 +30,9 @@ const FormulaTicker = () => {
       className="formula-ticker"
       aria-label="Operations Research and Management Formula Spotlight"
     >
-      <div className="formula-ticker-topic">{formula.topic}</div>
-      <div className="formula-ticker-equation">{formula.formula}</div>
-      <div className="formula-ticker-note">{formula.note}</div>
+      <div className="formula-ticker-topic"><MathText text={formula.topic} /></div>
+      <div className="formula-ticker-equation"><MathText text={formula.formula} /></div>
+      <div className="formula-ticker-note"><MathText text={formula.note} /></div>
     </section>
   );
 };

@@ -6,6 +6,8 @@ import OMChallengeDisplay from '../challenge/OMChallengeDisplay';
 import { FractionValue } from '../solver/SimplexTableau';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatNumericValue, formatEmbeddedFractions } from '../../services/numberFormatService';
+import MathText from '../common/MathText';
+import { formatVariable } from '../../services/mathFormatting';
 import {
   isCurrentDailyDate,
   isPastDailyDate,
@@ -446,7 +448,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                 ) : track === 'SA' ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', color: 'var(--text-main)' }}>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.08em' }}>
-                      {formatEmbeddedFractions(model.prompt, formatConfig)}
+                      <MathText text={formatEmbeddedFractions(model.prompt, formatConfig)} />
                     </div>
 
                     {/* Canonical Simplex Tableau */}
@@ -457,10 +459,10 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                             <th className="dim-header">I2</th>
                             <th>BV</th>
                             <th>Z</th>
-                            <th>X1</th>
-                            <th>X2</th>
-                            <th>S1</th>
-                            <th>S2</th>
+                            <th>X<sub>1</sub></th>
+                            <th>X<sub>2</sub></th>
+                            <th>S<sub>1</sub></th>
+                            <th>S<sub>2</sub></th>
                             <th className="dim-header">RHS</th>
                             <th>R</th>
                           </tr>
@@ -472,7 +474,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                                 R{r + 1}
                               </td>
                               <td style={{ fontWeight: 700 }}>
-                                {row.bv === 'X₁' ? 'X1' : row.bv === 'X₂' ? 'X2' : row.bv}
+                                {formatVariable(row.bv)}
                               </td>
                               <td><FractionValue value={row.z} /></td>
                               <td><FractionValue value={row.x1} /></td>
@@ -713,7 +715,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
 
                     {model.explanation && (
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', lineHeight: 1.45 }}>
-                        {formatEmbeddedFractions(model.explanation, formatConfig)}
+                        <MathText text={formatEmbeddedFractions(model.explanation, formatConfig)} />
                       </div>
                     )}
 
@@ -724,7 +726,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                           {Array.from({ length: model.numVars || 2 }, (_, idx) => {
                             const varName = `X${idx + 1}`;
                             const val = computedLpIpKey.variables?.[varName] ?? 0;
-                            return `${varName}* = ${formatNumericValue(val, formatConfig)}`;
+                            return `${formatVariable(varName)}* = ${formatNumericValue(val, formatConfig)}`;
                           }).join('  |  ')}
                         </div>
                       </div>

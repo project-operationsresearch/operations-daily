@@ -2,6 +2,7 @@ import React from 'react';
 import OR2ResultsShell from './OR2ResultsShell';
 import { FractionValue } from '../SimplexTableau';
 import { exportModelToJSON, exportQueueingToCSV } from '../../../services/exportService';
+import MathText from '../../common/MathText';
 
 const QueueingResults = ({ results, onReset }) => {
   return (
@@ -15,13 +16,13 @@ const QueueingResults = ({ results, onReset }) => {
           return (
             <div className="solver-info-box">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <div><strong>QUEUE MODEL:</strong> {step.model}</div>
+                <div><strong>QUEUE MODEL:</strong> <MathText text={step.model} /></div>
                 {step.isApproximation && (
                   <span className="solver-badge">APPROXIMATION (KINGMAN / ALLEN–CUNNEEN)</span>
                 )}
               </div>
               {step.formulaName && (
-                <div><strong>METHOD:</strong> {step.formulaName}</div>
+                <div><strong>METHOD:</strong> <MathText text={step.formulaName} /></div>
               )}
               <div><strong>ARRIVAL RATE (λ):</strong> <FractionValue value={step.lambda} /> customers / unit time</div>
               <div><strong>SERVICE RATE PER SERVER (μ):</strong> <FractionValue value={step.mu} /> customers / unit time</div>
@@ -31,11 +32,11 @@ const QueueingResults = ({ results, onReset }) => {
                 <div><strong>SERVICE STD. DEV. (σ):</strong> <FractionValue value={step.sigma} /> (σ² = <FractionValue value={step.variance} />)</div>
               )}
               {step.modelKey === 'M/EK/1' && step.erlangK !== null && (
-                <div><strong>ERLANG SHAPE (k):</strong> {step.erlangK} (C_s² = 1/{step.erlangK})</div>
+                <div><strong>ERLANG SHAPE (k):</strong> {step.erlangK} (C<sub>s</sub>² = 1/{step.erlangK})</div>
               )}
               {step.modelKey === 'G/G/C' && (
                 <div>
-                  <strong>COEFFICIENTS OF VARIATION:</strong> C_a = <FractionValue value={step.cvArrival} />, C_s = <FractionValue value={step.cvService} />
+                  <strong>COEFFICIENTS OF VARIATION:</strong> C<sub>a</sub> = <FractionValue value={step.cvArrival} />, C<sub>s</sub> = <FractionValue value={step.cvService} />
                 </div>
               )}
             </div>
@@ -52,10 +53,10 @@ const QueueingResults = ({ results, onReset }) => {
                 <tbody>
                   <tr><td>Offered Load</td><td>r = λ/μ</td><td><FractionValue value={step.r} /></td></tr>
                   <tr><td>Utilization / Traffic Intensity</td><td>ρ</td><td><FractionValue value={step.rho} /></td></tr>
-                  <tr><td>Effective Arrival Rate</td><td>λ_eff</td><td><FractionValue value={step.lambdaEff} /></td></tr>
+                  <tr><td>Effective Arrival Rate</td><td>λ<sub>eff</sub></td><td><FractionValue value={step.lambdaEff} /></td></tr>
                   <tr>
                     <td>Probability System Empty</td>
-                    <td>P₀</td>
+                    <td>P<sub>0</sub></td>
                     <td>{step.P0 === null ? 'N/A (General c > 1)' : <FractionValue value={step.P0} />}</td>
                   </tr>
                   <tr>
@@ -63,20 +64,20 @@ const QueueingResults = ({ results, onReset }) => {
                     <td>P(wait)</td>
                     <td>{step.pWait === null ? 'N/A (Approximation)' : <FractionValue value={step.pWait} />}</td>
                   </tr>
-                  <tr><td>Blocking Probability (Full System)</td><td>P_K</td><td><FractionValue value={step.pBlock} /></td></tr>
+                  <tr><td>Blocking Probability (Full System)</td><td>P<sub>K</sub></td><td><FractionValue value={step.pBlock} /></td></tr>
                   {step.sigma !== null && (step.modelKey === 'M/G/1' || step.modelKey === 'M/EK/1' || step.modelKey === 'M/D/1') && (
                     <>
                       <tr><td>Service Variance</td><td>σ²</td><td><FractionValue value={step.variance} /></td></tr>
-                      <tr><td>Squared Service CV</td><td>C_s²</td><td><FractionValue value={step.cs2} /></td></tr>
+                      <tr><td>Squared Service CV</td><td>C<sub>s</sub>²</td><td><FractionValue value={step.cs2} /></td></tr>
                     </>
                   )}
                   {step.modelKey === 'G/G/C' && step.variabilityFactor !== null && (
                     <>
-                      <tr><td>Variability Scaling Factor</td><td>(C_a² + C_s²) / 2</td><td><FractionValue value={step.variabilityFactor} /></td></tr>
+                      <tr><td>Variability Scaling Factor</td><td>(C<sub>a</sub>² + C<sub>s</sub>²) / 2</td><td><FractionValue value={step.variabilityFactor} /></td></tr>
                       {step.baseMMc && (
                         <>
-                          <tr><td>Base M/M/c Reference P₀</td><td>P₀^(M/M/c)</td><td><FractionValue value={step.baseMMc.P0} /></td></tr>
-                          <tr><td>Base M/M/c Mean Queue Wait</td><td>W_q^(M/M/c)</td><td><FractionValue value={step.baseMMc.Wq} /></td></tr>
+                          <tr><td>Base M/M/c Reference P<sub>0</sub></td><td>P<sub>0</sub><sup>(M/M/c)</sup></td><td><FractionValue value={step.baseMMc.P0} /></td></tr>
+                          <tr><td>Base M/M/c Mean Queue Wait</td><td>W<sub>q</sub><sup>(M/M/c)</sup></td><td><FractionValue value={step.baseMMc.Wq} /></td></tr>
                         </>
                       )}
                     </>
@@ -97,7 +98,7 @@ const QueueingResults = ({ results, onReset }) => {
                     {step.isApproximation && <span className="solver-badge">APPROXIMATION</span>}
                   </div>
                   {(step.derivationEquations || []).map((eq, idx) => (
-                    <div key={idx} style={{ fontSize: '0.84rem', opacity: 0.92 }}>• {eq}</div>
+                    <div key={idx} style={{ fontSize: '0.84rem', opacity: 0.92 }}>• <MathText text={eq} /></div>
                   ))}
                 </div>
               )}
@@ -108,10 +109,10 @@ const QueueingResults = ({ results, onReset }) => {
                     <tr><th>METRIC</th><th>SYMBOL</th><th>VALUE</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td>Expected Customers in System</td><td>L_s</td><td><FractionValue value={step.Ls} /></td></tr>
-                    <tr><td>Expected Customers in Queue</td><td>L_q</td><td><FractionValue value={step.Lq} /></td></tr>
-                    <tr><td>Expected Time in System</td><td>W_s</td><td><FractionValue value={step.Ws} /></td></tr>
-                    <tr><td>Expected Waiting Time in Queue</td><td>W_q</td><td><FractionValue value={step.Wq} /></td></tr>
+                    <tr><td>Expected Customers in System</td><td>L<sub>s</sub></td><td><FractionValue value={step.Ls} /></td></tr>
+                    <tr><td>Expected Customers in Queue</td><td>L<sub>q</sub></td><td><FractionValue value={step.Lq} /></td></tr>
+                    <tr><td>Expected Time in System</td><td>W<sub>s</sub></td><td><FractionValue value={step.Ws} /></td></tr>
+                    <tr><td>Expected Waiting Time in Queue</td><td>W<sub>q</sub></td><td><FractionValue value={step.Wq} /></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -136,7 +137,7 @@ const QueueingResults = ({ results, onReset }) => {
               ) : (
                 step.stateProbsNote && (
                   <div className="solver-info-box" style={{ fontSize: '0.84rem', opacity: 0.9 }}>
-                    <strong>STATE PROBABILITY NOTE:</strong> {step.stateProbsNote}
+                    <strong>STATE PROBABILITY NOTE:</strong> <MathText text={step.stateProbsNote} />
                   </div>
                 )
               )}
@@ -147,8 +148,8 @@ const QueueingResults = ({ results, onReset }) => {
         if (step.type === 'COST_ANALYSIS') {
           return (
             <div className="solver-info-box">
-              <div><strong>SERVICE COST (s · Cs):</strong> {step.servers} × <FractionValue value={step.serviceCost} /> = <FractionValue value={step.serverCostTotal} /></div>
-              <div><strong>WAITING COST (Ls · Cw):</strong> <FractionValue value={step.Ls} /> × <FractionValue value={step.waitingCost} /> = <FractionValue value={step.waitingCostTotal} /></div>
+              <div><strong>SERVICE COST (s · C<sub>s</sub>):</strong> {step.servers} × <FractionValue value={step.serviceCost} /> = <FractionValue value={step.serverCostTotal} /></div>
+              <div><strong>WAITING COST (L<sub>s</sub> · C<sub>w</sub>):</strong> <FractionValue value={step.Ls} /> × <FractionValue value={step.waitingCost} /> = <FractionValue value={step.waitingCostTotal} /></div>
               <div style={{ fontWeight: 800, fontSize: '1rem' }}><strong>TOTAL EXPECTED COST (TC):</strong> <FractionValue value={step.totalCost} /></div>
             </div>
           );
@@ -157,26 +158,26 @@ const QueueingResults = ({ results, onReset }) => {
         return (
           <div className="solver-card-elevated" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div><strong>MODEL:</strong> {step.model}</div>
+              <div><strong>MODEL:</strong> <MathText text={step.model} /></div>
               {step.isApproximation && (
                 <span className="solver-badge">APPROXIMATION</span>
               )}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
               <div><strong>ρ:</strong> <FractionValue value={step.rho} /></div>
-              <div><strong>P₀:</strong> {step.P0 === null ? 'N/A' : <FractionValue value={step.P0} />}</div>
-              <div><strong>L_s:</strong> <FractionValue value={step.Ls} /></div>
-              <div><strong>L_q:</strong> <FractionValue value={step.Lq} /></div>
-              <div><strong>W_s:</strong> <FractionValue value={step.Ws} /></div>
-              <div><strong>W_q:</strong> <FractionValue value={step.Wq} /></div>
+              <div><strong>P<sub>0</sub>:</strong> {step.P0 === null ? 'N/A' : <FractionValue value={step.P0} />}</div>
+              <div><strong>L<sub>s</sub>:</strong> <FractionValue value={step.Ls} /></div>
+              <div><strong>L<sub>q</sub>:</strong> <FractionValue value={step.Lq} /></div>
+              <div><strong>W<sub>s</sub>:</strong> <FractionValue value={step.Ws} /></div>
+              <div><strong>W<sub>q</sub>:</strong> <FractionValue value={step.Wq} /></div>
               {step.modelKey === 'M/G/1' && step.sigma !== null && (
-                <div><strong>σ (C_s²):</strong> <FractionValue value={step.sigma} /> (<FractionValue value={step.cs2} />)</div>
+                <div><strong>σ (C<sub>s</sub>²):</strong> <FractionValue value={step.sigma} /> (<FractionValue value={step.cs2} />)</div>
               )}
               {step.modelKey === 'M/EK/1' && step.erlangK !== null && (
                 <div><strong>ERLANG k:</strong> {step.erlangK}</div>
               )}
               {step.modelKey === 'G/G/C' && (
-                <div><strong>C_a / C_s:</strong> <FractionValue value={step.cvArrival} /> / <FractionValue value={step.cvService} /></div>
+                <div><strong>C<sub>a</sub> / C<sub>s</sub>:</strong> <FractionValue value={step.cvArrival} /> / <FractionValue value={step.cvService} /></div>
               )}
               {step.hasCost && <div><strong>TOTAL COST:</strong> <FractionValue value={step.totalCost} /></div>}
             </div>

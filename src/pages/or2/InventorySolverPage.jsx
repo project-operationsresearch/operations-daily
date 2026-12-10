@@ -216,9 +216,9 @@ const InventorySolverPage = () => {
       {method === 'ROP' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '12px' }}>
           <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>AVG DAILY DEMAND (d̄)</label><input type="number" step="any" value={avgDailyDemand} onChange={(e) => setAvgDailyDemand(e.target.value)} className="pill-input" /></div>
-          <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>DAILY DEMAND STD DEV (σ_d)</label><input type="number" step="any" value={demandStdDev} onChange={(e) => setDemandStdDev(e.target.value)} className="pill-input" /></div>
+          <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>DAILY DEMAND STD DEV (σ<sub>d</sub>)</label><input type="number" step="any" value={demandStdDev} onChange={(e) => setDemandStdDev(e.target.value)} className="pill-input" /></div>
           <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>LEAD TIME DAYS (L̄)</label><input type="number" step="any" value={leadTimeDays} onChange={(e) => setLeadTimeDays(e.target.value)} className="pill-input" /></div>
-          <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>LEAD TIME STD DEV (σ_L)</label><input type="number" step="any" value={leadTimeStdDev} onChange={(e) => setLeadTimeStdDev(e.target.value)} className="pill-input" /></div>
+          <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>LEAD TIME STD DEV (σ<sub>L</sub>)</label><input type="number" step="any" value={leadTimeStdDev} onChange={(e) => setLeadTimeStdDev(e.target.value)} className="pill-input" /></div>
           <div className="solver-info-box"><label style={{ fontWeight: 700, fontSize: '0.78rem' }}>SERVICE LEVEL z-SCORE</label><input type="number" step="any" value={serviceLevelZ} onChange={(e) => setServiceLevelZ(e.target.value)} className="pill-input" /></div>
         </div>
       )}

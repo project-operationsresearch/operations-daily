@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import StepNavigator from '../StepNavigator';
+import MathText from '../../common/MathText';
 
 /**
  * OR2ResultsShell
@@ -51,11 +52,11 @@ const OR2ResultsShell = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
           <div>
             <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '0.1em' }}>
-              {currentStep.title}
+              <MathText text={currentStep.title} />
             </div>
             {currentStep.description && (
               <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', letterSpacing: '0.08em', marginTop: '2px' }}>
-                {currentStep.description}
+                <MathText text={currentStep.description} />
               </div>
             )}
           </div>

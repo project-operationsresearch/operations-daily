@@ -305,10 +305,10 @@ const LeanQualityResults = ({ results, onReset }) => {
         if (step.type === 'CAPABILITY_STEPS') {
           return (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">POTENTIAL CAPABILITY (Cp)</span><span className="solver-kpi-value"><FractionValue value={step.cp} /></span></div>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">ACTUAL CAPABILITY (Cpk)</span><span className="solver-kpi-value"><FractionValue value={step.cpk} /></span></div>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">UPPER / LOWER (Cpu / Cpl)</span><span className="solver-kpi-value">{step.cpu} / {step.cpl}</span></div>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL (3·Cpk)</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">POTENTIAL CAPABILITY (C<sub>p</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cp} /></span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">ACTUAL CAPABILITY (C<sub>pk</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cpk} /></span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">UPPER / LOWER (C<sub>pu</sub> / C<sub>pl</sub>)</span><span className="solver-kpi-value">{step.cpu} / {step.cpl}</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL (3·C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">EXPECTED DPMO</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">IN-SPEC YIELD</span><span className="solver-kpi-value">{step.yieldPct}%</span></div>
             </div>
@@ -442,7 +442,7 @@ const LeanQualityResults = ({ results, onReset }) => {
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
-            <div className="solver-kpi-card"><span className="solver-kpi-label">CAPABILITY INDICES (Cp / Cpk)</span><span className="solver-kpi-value">{step.cp} / {step.cpk}</span></div>
+            <div className="solver-kpi-card"><span className="solver-kpi-label">CAPABILITY INDICES (C<sub>p</sub> / C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.cp} / {step.cpk}</span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">DEFECTS PER MILLION (DPMO)</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">PROCESS VERDICT</span><span className="solver-kpi-value">{step.verdict}</span></div>

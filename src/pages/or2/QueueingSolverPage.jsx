@@ -158,7 +158,7 @@ const QueueingSolverPage = () => {
             <option value="M/M/S/K">M/M/s/K (MULTI + FINITE)</option>
             <option value="M/D/1">M/D/1 (DETERMINISTIC SERVICE)</option>
             <option value="M/G/1">M/G/1 (GENERAL SERVICE · P–K)</option>
-            <option value="M/EK/1">M/Ek/1 (ERLANG-k SERVICE)</option>
+            <option value="M/EK/1">M/Eₖ/1 (ERLANG-k SERVICE)</option>
             <option value="G/G/C">G/G/c (GENERAL · KINGMAN APPROX)</option>
           </select>
         </label>
@@ -201,21 +201,21 @@ const QueueingSolverPage = () => {
         {showCVs && (
           <>
             <div className="solver-info-box">
-              <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>ARRIVAL COEFF. OF VARIATION (C_a ≥ 0)</label>
+              <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>ARRIVAL COEFF. OF VARIATION (C<sub>a</sub> ≥ 0)</label>
               <input type="number" min="0" step="any" value={cvArrival} onChange={(e) => setCvArrival(e.target.value)} className="pill-input" placeholder="e.g. 0.8" />
             </div>
             <div className="solver-info-box">
-              <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>SERVICE COEFF. OF VARIATION (C_s ≥ 0)</label>
+              <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>SERVICE COEFF. OF VARIATION (C<sub>s</sub> ≥ 0)</label>
               <input type="number" min="0" step="any" value={cvService} onChange={(e) => setCvService(e.target.value)} className="pill-input" placeholder="e.g. 0.6" />
             </div>
           </>
         )}
         <div className="solver-info-box">
-          <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>SERVICE COST / SERVER (Cs, OPTIONAL)</label>
+          <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>SERVICE COST / SERVER (C<sub>s</sub>, OPTIONAL)</label>
           <input type="number" min="0" step="any" value={serviceCost} onChange={(e) => setServiceCost(e.target.value)} className="pill-input" />
         </div>
         <div className="solver-info-box">
-          <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>WAITING COST / UNIT (Cw, OPTIONAL)</label>
+          <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>WAITING COST / UNIT (C<sub>w</sub>, OPTIONAL)</label>
           <input type="number" min="0" step="any" value={waitingCost} onChange={(e) => setWaitingCost(e.target.value)} className="pill-input" />
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import SolverResults from './SolverResults';
 import ActionLimitModal from '../common/ActionLimitModal';
+import MathText from '../common/MathText';
 import { TrashIcon } from '../common/RetroIcons';
 import { solveBigM } from '../../services/bigMEngine';
 import { solveCuttingPlane, solveBranchAndBound } from '../../services/cuttingPlaneEngine';
@@ -774,7 +775,7 @@ const SolverForm = ({
       {/* Error */}
       {error && (
         <div className="status-banner-error" role="alert">
-          ⚠ {error}
+          ⚠ <MathText text={error} />
         </div>
       )}
 

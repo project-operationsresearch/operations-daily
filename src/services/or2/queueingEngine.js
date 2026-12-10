@@ -411,7 +411,7 @@ export function solveQueueing({
       stepIndex: 4,
       type: 'COST_ANALYSIS',
       title: 'Economic Queueing Cost Analysis',
-      description: 'TOTAL EXPECTED COST TC = s·Cs + Ls·Cw',
+      description: 'TOTAL EXPECTED COST TC = s·C_s + L_s·C_w',
       serverCostTotal,
       waitingCostTotal,
       totalCost,

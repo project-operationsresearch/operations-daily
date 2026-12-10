@@ -2,6 +2,7 @@ import React from 'react';
 import { FractionValue } from '../solver/SimplexTableau';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatEmbeddedFractions } from '../../services/numberFormatService';
+import MathText from '../common/MathText';
 
 /**
  * OR2ChallengeDisplay
@@ -16,7 +17,7 @@ const OR2ChallengeDisplay = ({ model }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', color: 'var(--text-main)' }}>
       <div style={{ fontSize: '0.9rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-        {formatEmbeddedFractions(model.prompt, formatConfig)}
+        <MathText text={formatEmbeddedFractions(model.prompt, formatConfig)} />
       </div>
 
       {model.subType === 'KNAPSACK_01' && (
@@ -51,7 +52,13 @@ const OR2ChallengeDisplay = ({ model }) => {
             <strong>SYSTEM CONSTRAINT:</strong> X₁ + X₂ ≤ 10
             {sm.goals.map((g, i) => (
               <div key={i}>
-                <strong>{g.label}:</strong> {g.coefficients[0]}X₁ + {g.coefficients[1]}X₂ + d{i + 1}⁻ - d{i + 1}⁺ = {g.target} (Penalize {g.direction === 'UNDER' ? `d${i + 1}⁻ w=${g.weightMinus}` : `d${i + 1}⁺ w=${g.weightPlus}`})
+                <strong>{g.label}:</strong> {g.coefficients[0]}X<sub>1</sub> + {g.coefficients[1]}X<sub>2</sub> + d<sub>{i + 1}</sub><sup>−</sup> - d<sub>{i + 1}</sub><sup>+</sup> = {g.target} (Penalize{' '}
+                {g.direction === 'UNDER' ? (
+                  <>d<sub>{i + 1}</sub><sup>−</sup> w={g.weightMinus}</>
+                ) : (
+                  <>d<sub>{i + 1}</sub><sup>+</sup> w={g.weightPlus}</>
+                )}
+                )
               </div>
             ))}
           </div>

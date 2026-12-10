@@ -2,6 +2,7 @@ import React from 'react';
 import OR2ResultsShell from './OR2ResultsShell';
 import { FractionValue } from '../SimplexTableau';
 import { exportModelToJSON, exportDPToCSV } from '../../../services/exportService';
+import { toSubscriptDigits } from '../../../services/mathFormatting';
 
 const DynamicProgrammingResults = ({ results, onReset }) => {
   return (
@@ -18,7 +19,7 @@ const DynamicProgrammingResults = ({ results, onReset }) => {
                 <div className="solver-info-box">
                   <strong>RECURSION:</strong> {step.direction === 'FORWARD' ? 'FORWARD (1 → N)' : 'BACKWARD (N → 1)'}
                   <span style={{ margin: '0 10px', opacity: 0.5 }}>|</span>
-                  <strong>STAGES:</strong> {step.stages.map((s, i) => `S${i + 1}: [${s.join(', ')}]`).join('  →  ')}
+                  <strong>STAGES:</strong> {step.stages.map((s, i) => `S${toSubscriptDigits(i + 1)}: [${s.join(', ')}]`).join('  →  ')}
                 </div>
                 <div className="solver-table-wrapper">
                   <table className="solver-table-full">
@@ -102,8 +103,8 @@ const DynamicProgrammingResults = ({ results, onReset }) => {
                   <tr>
                     <th>STATE s</th>
                     {cols.map((nx) => <th key={nx}>x = {nx}</th>)}
-                    <th>f{step.stageNumber}*(s)</th>
-                    <th>x{step.stageNumber}* {step.direction === 'FORWARD' ? '(PREV)' : '(NEXT)'}</th>
+                    <th>f<sub>{step.stageNumber}</sub>*(s)</th>
+                    <th>x<sub>{step.stageNumber}</sub>* {step.direction === 'FORWARD' ? '(PREV)' : '(NEXT)'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -143,7 +144,7 @@ const DynamicProgrammingResults = ({ results, onReset }) => {
                 </thead>
                 <tbody>
                   <tr>
-                    <td style={{ fontWeight: 700 }}>f{step.itemIndex}(w) (qty)</td>
+                    <td style={{ fontWeight: 700 }}>f<sub>{step.itemIndex}</sub>(w) (qty)</td>
                     {step.rowEntries.map((e) => (
                       <td key={e.w}>
                         <strong><FractionValue value={e.val} /></strong> <span style={{ opacity: 0.75 }}>({e.qty})</span>
@@ -164,7 +165,7 @@ const DynamicProgrammingResults = ({ results, onReset }) => {
                   <tr>
                     <th>AVAILABLE UNITS s</th>
                     <th>BEST ALLOCATION x*</th>
-                    <th>f{step.stageIndex}*(s)</th>
+                    <th>f<sub>{step.stageIndex}</sub>*(s)</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -82,11 +82,11 @@ const MarkovChainResults = ({ results, onReset }) => {
           <div className="solver-card-elevated" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {step.finalMatrix && (
               <>
-                <div style={{ fontWeight: 800 }}>FINAL {step.nSteps}-STEP MATRIX P^{step.nSteps}:</div>
+                <div style={{ fontWeight: 800 }}>FINAL {step.nSteps}-STEP MATRIX P<sup>{step.nSteps}</sup>:</div>
                 <MatrixTable rowLabels={step.labels} colLabels={step.labels} matrix={step.finalMatrix} />
                 {step.finalDistribution && (
                   <div className="solver-info-box">
-                    <strong>STATE PROBABILITY VECTOR π^({step.nSteps}):</strong>{' '}
+                    <strong>STATE PROBABILITY VECTOR π<sup>({step.nSteps})</sup>:</strong>{' '}
                     [ {step.finalDistribution.map((v, i) => <span key={i}><FractionValue value={v} />{i < step.finalDistribution.length - 1 ? ', ' : ''}</span>)} ]
                   </div>
                 )}

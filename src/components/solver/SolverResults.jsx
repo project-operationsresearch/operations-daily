@@ -4,6 +4,7 @@ import { toFraction } from '../../services/fractionUtils';
 import RowOpEquation from './RowOpEquation';
 import StepNavigator from './StepNavigator';
 import OptimalSummaryCard from './OptimalSummaryCard';
+import MathText from '../common/MathText';
 import { exportModelToJSON, exportTableauToCSV } from '../../services/exportService';
 import { displayVariable, toSubscriptDigits } from '../../services/mathFormatting';
 import { useNumberFormat } from '../../context/NumberFormatContext';
@@ -407,7 +408,7 @@ const SolverResults = ({ results, isMax }) => {
                   SOURCE DECISION ROW ({displayVariable(currentStep.targetVar)}):
                 </div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: '0.08em' }}>
-                  {formatEmbeddedFractions(currentStep.sourceEquationStr, formatConfig)}
+                  <MathText text={formatEmbeddedFractions(currentStep.sourceEquationStr, formatConfig)} />
                 </div>
                 <div style={{ fontSize: '0.88rem', color: 'var(--text-dim)' }}>
                   Selected Variable: <strong>{displayVariable(currentStep.targetVar)}</strong> | RHS = <FractionValue value={currentStep.rhsValue} /> = {currentStep.floorRhs} + <FractionValue value={currentStep.fractionalRhs} /> (Fractional Part f₀ = <FractionValue value={currentStep.fractionalRhs} />)
@@ -481,13 +482,13 @@ const SolverResults = ({ results, isMax }) => {
                   DERIVED GOMORY FRACTIONAL CUT:
                 </div>
                 <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--neon)', textShadow: '0 0 8px var(--neon-dim)' }}>
-                  {formatEmbeddedFractions(currentStep.cutInequalityStr, formatConfig)}
+                  <MathText text={formatEmbeddedFractions(currentStep.cutInequalityStr, formatConfig)} />
                 </div>
                 <div style={{ fontSize: '0.9rem', color: 'var(--text-dim)', marginTop: '2px' }}>
                   WITH CUT SLACK VARIABLE ({displayVariable(currentStep.cutSlackName || 'Sc₁')}):
                 </div>
                 <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--neon)' }}>
-                  {formatEmbeddedFractions(currentStep.augmentedCutStr, formatConfig)}
+                  <MathText text={formatEmbeddedFractions(currentStep.augmentedCutStr, formatConfig)} />
                 </div>
               </div>
             </div>
@@ -790,7 +791,7 @@ const SolverResults = ({ results, isMax }) => {
               textTransform: 'uppercase',
             }}
           >
-            {currentStep.description}
+            <MathText text={currentStep.description} />
           </div>
         )}
 
@@ -807,9 +808,11 @@ const SolverResults = ({ results, isMax }) => {
               textTransform: 'uppercase',
             }}
           >
-            {currentStep?.statusText || (status?.includes('Optimal')
-              ? 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS OPTIMAL'
-              : 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL')}
+            <MathText
+              text={currentStep?.statusText || (status?.includes('Optimal')
+                ? 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS OPTIMAL'
+                : 'SOLUTION IS FEASIBLE. SIMPLEX TABLEAU IS NOT OPTIMAL')}
+            />
           </div>
         )}
       </div>

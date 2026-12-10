@@ -13,6 +13,21 @@
   padding: 0;
 }
 
+sub, sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sup {
+  top: -0.42em;
+}
+
+sub {
+  bottom: -0.22em;
+}
+
 /* Universal Form Elements Fallback — PREVENTS ANY UNSTYLED WHITE BOXES */
 input, select, textarea {
   background-color: var(--input-bg, #000000) !important;

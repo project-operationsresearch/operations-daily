@@ -5,6 +5,7 @@ import { FractionValue } from './SimplexTableau';
 import { exportModelToJSON, exportSchedulingToCSV, exportCrashingToCSV } from '../../services/exportService';
 import { useNumberFormat } from '../../context/NumberFormatContext';
 import { formatNumericValue, formatEmbeddedFractions } from '../../services/numberFormatService';
+import MathText from '../common/MathText';
 
 /**
  * ProjectSchedulingResults
@@ -358,7 +359,7 @@ const ProjectSchedulingResults = ({ results, method = 'PERT/CPM' }) => {
               <span>
                 ITERATION {safeStep}: {currentStepObj.phaseLabel} ➔ ACTIVITY [{currentStepObj.task}]
               </span>
-              <span style={{ fontWeight: 800 }}>FORMULA: {currentStepObj.formula}</span>
+              <span style={{ fontWeight: 800 }}>FORMULA: <MathText text={currentStepObj.formula} /></span>
             </div>
             <div style={{ color: 'var(--text-main)', background: 'var(--table-bg)', padding: '10px 14px', border: '1px solid var(--border-subtle)', fontFamily: 'monospace', fontSize: '0.88rem', borderRadius: '3px' }}>
               {formatEmbeddedFractions(currentStepObj.details, formatConfig)}

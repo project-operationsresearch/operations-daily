@@ -318,7 +318,7 @@ export function solveDecisionAnalysis({
       stepIndex: steps.length + 1,
       type: 'REGRET_TABLE',
       title: env === 'RISK' ? 'Opportunity Loss (Regret) Table' : 'Opportunity Loss (Regret) Table & Minimax Regret',
-      description: 'REGRET_ij = |BEST_IN_STATE_j - PAYOFF_ij|',
+      description: 'Regret_ij = |Best_j − Payoff_ij|',
       altLabels,
       stateLabels,
       colOptima,

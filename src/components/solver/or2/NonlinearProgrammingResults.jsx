@@ -2,6 +2,7 @@ import React from 'react';
 import OR2ResultsShell from './OR2ResultsShell';
 import { FractionValue } from '../SimplexTableau';
 import { exportModelToJSON, exportNLPToCSV } from '../../../services/exportService';
+import MathText from '../../common/MathText';
 
 const NonlinearProgrammingResults = ({ results, onReset }) => {
   return (
@@ -15,7 +16,7 @@ const NonlinearProgrammingResults = ({ results, onReset }) => {
           return (
             <div className="solver-info-box">
               <div><strong>METHOD:</strong> {step.method} ({step.isMax ? 'MAXIMIZE' : 'MINIMIZE'})</div>
-              <div>{step.description}</div>
+              <div><MathText text={step.description} /></div>
               {step.constraints && step.constraints.length > 0 && (
                 <div>
                   <strong>CONSTRAINTS:</strong>{' '}

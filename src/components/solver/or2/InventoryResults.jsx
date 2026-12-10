@@ -19,7 +19,7 @@ const InventoryResults = ({ results, onReset }) => {
               {step.P !== undefined && <div><strong>PRODUCTION RATE (P):</strong> <FractionValue value={step.P} /></div>}
               {step.K !== undefined && <div><strong>ORDER / SETUP COST (K):</strong> <FractionValue value={step.K} /></div>}
               {step.h !== undefined && <div><strong>HOLDING COST (h):</strong> <FractionValue value={step.h} /></div>}
-              {step.dBar !== undefined && <div><strong>AVG DAILY DEMAND (d̄):</strong> <FractionValue value={step.dBar} />, σ_d = <FractionValue value={step.sd} />, L = <FractionValue value={step.L} /> days</div>}
+              {step.dBar !== undefined && <div><strong>AVG DAILY DEMAND (d̄):</strong> <FractionValue value={step.dBar} />, σ<sub>d</sub> = <FractionValue value={step.sd} />, L = <FractionValue value={step.L} /> days</div>}
             </div>
           );
         }
@@ -50,8 +50,8 @@ const InventoryResults = ({ results, onReset }) => {
         if (step.method === 'ROP') {
           return (
             <div className="solver-card-elevated" style={{ padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
-              <div><strong>MEAN LEAD-TIME DEMAND (μ_L):</strong> <FractionValue value={step.meanLeadDemand} /></div>
-              <div><strong>LEAD-TIME STD DEV (σ_DLT):</strong> <FractionValue value={step.sigmaL} /></div>
+              <div><strong>MEAN LEAD-TIME DEMAND (μ<sub>L</sub>):</strong> <FractionValue value={step.meanLeadDemand} /></div>
+              <div><strong>LEAD-TIME STD DEV (σ<sub>DLT</sub>):</strong> <FractionValue value={step.sigmaL} /></div>
               <div><strong>SAFETY STOCK (SS):</strong> <FractionValue value={step.safetyStock} /></div>
               <div><strong>REORDER POINT (ROP):</strong> <FractionValue value={step.rop} /></div>
             </div>
@@ -70,7 +70,7 @@ const InventoryResults = ({ results, onReset }) => {
         return (
           <div className="solver-card-elevated" style={{ padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
             <div><strong>OPTIMAL LOT SIZE (Q*):</strong> <FractionValue value={step.qStar} /></div>
-            {step.maxInventory !== undefined && <div><strong>MAX INVENTORY (I_max):</strong> <FractionValue value={step.maxInventory} /></div>}
+            {step.maxInventory !== undefined && <div><strong>MAX INVENTORY (I<sub>max</sub>):</strong> <FractionValue value={step.maxInventory} /></div>}
             {step.ordersPerYear !== undefined && <div><strong>ORDERS / YEAR (N):</strong> <FractionValue value={step.ordersPerYear} /></div>}
             {step.runsPerYear !== undefined && <div><strong>RUNS / YEAR:</strong> <FractionValue value={step.runsPerYear} /></div>}
             <div><strong>CYCLE LENGTH (DAYS):</strong> <FractionValue value={step.cycleDays} /></div>
