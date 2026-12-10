@@ -4,7 +4,8 @@ import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import AuthModal from '../components/settings/AuthModal';
 import NumberDisplayPanel from '../components/settings/NumberDisplayPanel';
-import { NumberDisplayIcon } from '../components/common/RetroIcons';
+import ReferencesPanel from '../components/settings/ReferencesPanel';
+import { NumberDisplayIcon, ReferencesIcon } from '../components/common/RetroIcons';
 import { useTheme } from '../context/ThemeContext';
 import { saveRating } from '../services/api';
 
@@ -313,10 +314,10 @@ const ReviewPanel = () => {
 };
 
 /* ─────────────────────────────────────────────────
-   SettingsPage — 4 cards: ACCOUNT · THEME · NUMBER DISPLAY · REVIEW
+   SettingsPage — 5 cards: ACCOUNT · THEME · NUMBER DISPLAY · REVIEW · REFERENCES
 ───────────────────────────────────────────────── */
 const SettingsPage = () => {
-  const [view, setView] = useState(null); // null | 'account' | 'theme' | 'number-display' | 'review'
+  const [view, setView] = useState(null); // null | 'account' | 'theme' | 'number-display' | 'review' | 'references'
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -326,7 +327,7 @@ const SettingsPage = () => {
       />
 
       {!view ? (
-        /* Settings Selection — 4 cards in a row */
+        /* Settings Selection — 5 cards in a row */
         <div className="settings-grid">
           <Window
             title="ACCOUNT"
@@ -352,6 +353,12 @@ const SettingsPage = () => {
             onClick={() => setView('review')}
             altText="Review"
           />
+          <Window
+            title="REFERENCES"
+            svgIcon={<ReferencesIcon />}
+            onClick={() => setView('references')}
+            altText="Additional References"
+          />
         </div>
       ) : view === 'account' ? (
         <AuthModal onClose={() => setView(null)} />
@@ -359,6 +366,8 @@ const SettingsPage = () => {
         <ThemePanel />
       ) : view === 'number-display' ? (
         <NumberDisplayPanel />
+      ) : view === 'references' ? (
+        <ReferencesPanel />
       ) : (
         /* Review = Feedback QR + 5-Star Rating matching Feedback Form.png */
         <ReviewPanel />

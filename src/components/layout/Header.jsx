@@ -15,7 +15,7 @@ const Header = () => {
         />
         <div className="logo-meta">
           <span className="logo-subtitle">A WEBSITE FOR LEARNING OPERATIONS RESEARCH</span>
-          <span className="logo-version">VERSION 3.0.1</span>
+          <span className="logo-version">VERSION 3.0.2</span>
         </div>
       </Link>
       <FormulaTicker />

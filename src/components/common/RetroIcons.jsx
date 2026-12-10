@@ -509,3 +509,42 @@ export const LeanQualityIcon = ({ className = 'w-full h-full' }) => (
     </text>
   </svg>
 );
+
+// 19. Settings — Additional References Icon (Open Book & Bookmark Emblem)
+export const ReferencesIcon = ({ className = 'w-full h-full' }) => (
+  <svg
+    viewBox="0 0 200 200"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`settings-number-icon ${className}`}
+  >
+    {/* Left & Right Book Covers */}
+    <path
+      d="M28 50 C54 42 82 46 100 60 C118 46 146 42 172 50 V150 C146 142 118 146 100 160 C82 146 54 142 28 150 Z"
+      stroke="currentColor"
+      strokeWidth="5.5"
+      strokeLinejoin="round"
+      fill="currentColor"
+      fillOpacity="0.08"
+    />
+    {/* Center Spine */}
+    <line x1="100" y1="60" x2="100" y2="160" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    {/* Left Page Lines */}
+    <line x1="44" y1="74" x2="84" y2="78" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="44" y1="96" x2="84" y2="100" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="44" y1="118" x2="80" y2="122" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+    {/* Right Page Lines */}
+    <line x1="116" y1="78" x2="156" y2="74" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="116" y1="100" x2="156" y2="96" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="118" y1="122" x2="154" y2="118" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+    {/* Bookmark Ribbon */}
+    <path
+      d="M132 45 V90 L142 82 L152 90 V47"
+      fill="currentColor"
+      fillOpacity="0.35"
+      stroke="currentColor"
+      strokeWidth="3.5"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

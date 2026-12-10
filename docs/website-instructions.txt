@@ -1,10 +1,10 @@
-# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V3.0.1)
+# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V3.0.2)
 
 ## 1. CORE IDENTITY & VISUAL DESIGN
-- Project Name: Operations Daily (v3.0.1)
+- Project Name: Operations Daily (v3.0.2)
 - Dual Theme Support: High-Contrast Retro Green Dark Theme (default) and High-Contrast Light Terminal Theme, powered by semantic CSS tokens in `src/assets/styles/themes.css`.
 - Typography: Orbitron display headings + Share Tech Mono / Courier New monospace data & tableaus.
-- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 3.0.1`, and the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`).
+- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 3.0.2`, and the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`).
 - Window Frame Motif: Modular retro window headers with 3 status dots, uppercase tracking, and semantic border/surface tokens.
 - Mobile Orientation Support: Full responsive Portrait & Landscape layouts with `100dvh` dynamic viewport sizing, safe-area insets, and collision-free fixed return navigation.
 
@@ -20,7 +20,7 @@
 9. Special Solvers Hub (`/solver/special`): Transportation (`/transportation`), Assignment (`/assignment`), Shortest Route (`/shortest-route`), Network Flow (`/network-flow`), Project Scheduling (`/project-scheduling` — PERT/CPM & CPM Project Crashing).
 10. Daily Challenge (`/challenge`): OR I (`LP`, `IP`, `SA`, `SP`), OR II (`OR2_DP`, `OR2_ST`, `OR2_DG`, `OR2_NL`), & OM (`OM_ST`, `OM_FL`, `OM_LY`, `OM_FC`, `OM_CB`, `OM_LQ`) with Today Integrity Lockout + Past Archive Practice Mode from August 2026 onward.
 11. History (`/history`): Course-scoped Solver History (`DT` includes legacy `DA` logs + 6 OM modules `ST`/`FL`/`LY`/`FC`/`CB`/`LQ`) and Challenge History (interactive calendars per course bounded August 2026–Today).
-12. Settings (`/settings`): Account (Google Sign-In + Firebase Cloud Sync), Theme (Dark / Light), Number Display (Exact Fraction / Rounded Decimal 0–6 places), Review (UAT QR + 5-Star Rating).
+12. Settings (`/settings`): Account (Google Sign-In + Firebase Cloud Sync), Theme (Dark / Light), Number Display (Exact Fraction / Rounded Decimal 0–6 places), Review (SUS QR + 5-Star Rating), References (Additional References catalog).
 
 ## 3. STANDARDIZED SOLVER OUTPUT LAYOUT
 All optimization solvers adhere to a unified cognitive structure:
