@@ -202,7 +202,7 @@ export function solveQueueing({
     Lq = Ls - (1 - P0);
     Ws = Ls / lambdaEff;
     Wq = Lq / lambdaEff;
-    pWait = 1 - P0;
+    pWait = Math.max(0, 1 - P0 - pBlock);
     formulaName = 'Exact Finite-Capacity Birth–Death Queue (M/M/1/K)';
     derivationEquations = ['λ_eff = λ·(1 - P_K)', 'L_q = L_s - (1 - P₀)', 'W_s = L_s / λ_eff, W_q = L_q / λ_eff'];
   } else if (modelKey === 'M/M/S/K') {

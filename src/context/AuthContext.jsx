@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, googleProvider, OperationType, handleFirestoreError } from '../services/firebase';
-import { syncUserCloudData } from '../services/api';
+import { syncUserCloudData, setProfileReadyPromise, clearUserLocalCaches } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -94,7 +94,9 @@ export const AuthProvider = ({ children }) => {
     const syncPromise = (async () => {
       setSyncStatus('syncing');
       try {
-        await ensureUserProfileDoc(normalized);
+        const profilePromise = ensureUserProfileDoc(normalized);
+        setProfileReadyPromise(profilePromise);
+        await profilePromise;
         const res = await syncUserCloudData();
         if (res?.synced) {
           setSyncStatus('synced');
@@ -159,6 +161,8 @@ export const AuthProvider = ({ children }) => {
     setAuthLoading(true);
     try {
       await signOut(auth);
+      clearUserLocalCaches();
+      setProfileReadyPromise(Promise.resolve());
       setUser(null);
       setSyncStatus('idle');
       setLastSyncedAt(null);

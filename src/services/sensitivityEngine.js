@@ -729,10 +729,22 @@ export function solveSensitivity({
     };
   };
 
+  const isIpMethod =
+    isInteger ||
+    normalizedMethod === 'CUTTING PLANE' ||
+    normalizedMethod === 'BRANCH & BOUND' ||
+    normalizedMethod === 'BRANCH AND BOUND';
+  const ipSensitivityWarning = isIpMethod
+    ? 'Note: Classical simplex sensitivity ranges and shadow prices are computed on the continuous LP relaxation / cut-augmented tableau and are not exact for discrete integer optima.'
+    : null;
+
   return {
     status: 'Optimal Sensitivity Analysis Computed',
     isOptimal: true,
+    isMax,
+    method: normalizedMethod || 'BIG M',
     isInteger,
+    ipSensitivityWarning,
     anchorNote,
     optimalZ: baseSolution.optimalZ,
     optimalZNumeric: baseSolution.optimalZNumeric,

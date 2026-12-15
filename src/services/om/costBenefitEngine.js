@@ -347,7 +347,7 @@ function evaluateIncrementalAtRate({ rPct, N, parsedAlts }) {
         deltaC: cand.pwCosts,
         incrementalBCR: cand.bcr,
         acceptedChallenger: true,
-        rationale: `${cand.name} clears Do-Nothing threshold (BCR = ${cand.bcr} ≥ 1.0) and becomes initial Defender.`,
+        rationale: `${cand.name} clears Do-Nothing threshold (BCR = ${cand.bcr !== null && cand.bcr !== undefined ? cand.bcr : '∞'} ≥ 1.0) and becomes initial Defender.`,
       });
       continue;
     }
@@ -355,17 +355,24 @@ function evaluateIncrementalAtRate({ rPct, N, parsedAlts }) {
     const deltaB = round(cand.pwNetBenefits - defender.pwNetBenefits, 2);
     const deltaC = round(cand.pwCosts - defender.pwCosts, 2);
 
+    const prevDefName = defender.name;
     let incBCR;
     let accept;
+    let rationale;
     if (Math.abs(deltaC) <= 1e-6) {
       accept = deltaB >= 0;
-      incBCR = deltaB >= 0 ? null : -999;
+      incBCR = null;
+      rationale = accept
+        ? `Equal Cost (ΔB = ${deltaB} ≥ 0, ΔC = 0) → Replace ${prevDefName} with ${cand.name}.`
+        : `Equal Cost — Dominated (ΔB = ${deltaB} < 0, ΔC = 0) → Retain ${prevDefName}, reject ${cand.name}.`;
     } else {
       incBCR = round(deltaB / deltaC, 4);
       accept = deltaC > 0 ? incBCR >= 1 - 1e-6 : deltaB >= 0;
+      rationale = accept
+        ? `ΔB / ΔC = ${deltaB} / ${deltaC} = ${incBCR} ≥ 1.0 → Replace ${prevDefName} with ${cand.name}.`
+        : `ΔB / ΔC = ${deltaB} / ${deltaC} = ${incBCR} < 1.0 → Retain ${prevDefName}, reject ${cand.name}.`;
     }
 
-    const prevDefName = defender.name;
     if (accept) defender = cand;
 
     comparisons.push({
@@ -375,9 +382,7 @@ function evaluateIncrementalAtRate({ rPct, N, parsedAlts }) {
       deltaC,
       incrementalBCR: incBCR,
       acceptedChallenger: accept,
-      rationale: accept
-        ? `ΔB / ΔC = ${deltaB} / ${deltaC} = ${incBCR ?? 'Equal Cost'} ≥ 1.0 → Replace ${prevDefName} with ${cand.name}.`
-        : `ΔB / ΔC = ${deltaB} / ${deltaC} = ${incBCR ?? 'Equal Cost'} < 1.0 → Retain ${prevDefName}, reject ${cand.name}.`,
+      rationale,
     });
   }
 

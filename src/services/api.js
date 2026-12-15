@@ -6,6 +6,7 @@ import {
   collection,
   query,
   where,
+  orderBy,
   limit,
   deleteDoc,
   serverTimestamp,
@@ -21,6 +22,24 @@ import { CHALLENGE_KEYS } from './dailyChallengesService';
 export { CHALLENGE_KEYS };
 
 const SOLVE_HISTORY_KEY = 'operations_daily_solve_history';
+const RATINGS_KEY = 'operations_daily_ratings';
+
+let profileReadyPromise = Promise.resolve();
+export function setProfileReadyPromise(promise) {
+  profileReadyPromise = Promise.resolve(promise).catch(() => {});
+}
+
+export function clearUserLocalCaches() {
+  try {
+    localStorage.removeItem(SOLVE_HISTORY_KEY);
+    localStorage.removeItem(RATINGS_KEY);
+    Object.values(CHALLENGE_KEYS).forEach((key) => {
+      if (key) localStorage.removeItem(key);
+    });
+  } catch {
+    // ignore storage access errors
+  }
+}
 const VALID_SOLVE_TYPES = new Set([
   'LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS',
   'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP',
@@ -142,28 +161,44 @@ export function getSolveHistory() {
   }
 }
 
-export function clearSolveHistory() {
+export function clearSolveHistory(allowedTypes = null) {
+  const typeSet = allowedTypes
+    ? new Set(Array.from(allowedTypes, (t) => String(t).toUpperCase()))
+    : null;
+
+  let remaining = [];
   try {
-    localStorage.setItem(SOLVE_HISTORY_KEY, JSON.stringify([]));
+    if (typeSet) {
+      remaining = getSolveHistory().filter(
+        (h) => !typeSet.has(String(h?.type || 'LP').toUpperCase())
+      );
+    }
+    localStorage.setItem(SOLVE_HISTORY_KEY, JSON.stringify(remaining));
   } catch {
     // ignore localStorage failure
   }
 
   const uid = getAuthenticatedUid();
-  if (!uid) return;
+  if (!uid) return remaining;
 
   const path = `users/${uid}/solves`;
   const solvesRef = collection(db, 'users', uid, 'solves');
   const q = query(solvesRef, where('userId', '==', uid), limit(100));
 
-  getDocs(q)
-    .then((snapshot) =>
-      Promise.allSettled(
-        snapshot.docs.map((docSnap) =>
+  Promise.resolve(profileReadyPromise)
+    .then(() => getDocs(q))
+    .then((snapshot) => {
+      const docsToDelete = typeSet
+        ? snapshot.docs.filter((docSnap) =>
+            typeSet.has(String(docSnap.data()?.type || 'LP').toUpperCase())
+          )
+        : snapshot.docs;
+      return Promise.allSettled(
+        docsToDelete.map((docSnap) =>
           deleteDoc(doc(db, 'users', uid, 'solves', docSnap.id))
         )
-      )
-    )
+      );
+    })
     .catch((error) => {
       try {
         handleFirestoreError(error, OperationType.DELETE, path);
@@ -171,6 +206,8 @@ export function clearSolveHistory() {
         // Non-fatal background sync error logged via handleFirestoreError
       }
     });
+
+  return remaining;
 }
 
 export function deleteSolveRecord(recordId) {
@@ -207,8 +244,18 @@ export async function fetchSolveHistoryFromCloud() {
   const path = `users/${uid}/solves`;
   try {
     const solvesRef = collection(db, 'users', uid, 'solves');
-    const q = query(solvesRef, where('userId', '==', uid), limit(100));
-    const snapshot = await getDocs(q);
+    let snapshot;
+    try {
+      const orderedQ = query(solvesRef, where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(100));
+      snapshot = await getDocs(orderedQ);
+    } catch (orderErr) {
+      if (orderErr?.code === 'failed-precondition') {
+        const fallbackQ = query(solvesRef, where('userId', '==', uid), limit(100));
+        snapshot = await getDocs(fallbackQ);
+      } else {
+        throw orderErr;
+      }
+    }
     if (!snapshot.empty) {
       const cloudRecords = snapshot.docs.map((docSnap) => fromFirestoreNative(docSnap.data()));
       const localRecords = getSolveHistory();
@@ -271,13 +318,15 @@ export function saveSolveRecord(type = 'LP', details = {}) {
         details: toFirestoreNative(details || {}),
         createdAt: serverTimestamp(),
       };
-      setDoc(doc(db, 'users', uid, 'solves', recordId), cloudRecord).catch((error) => {
-        try {
-          handleFirestoreError(error, OperationType.CREATE, path);
-        } catch {
-          // Local copy already saved; structured error reported
-        }
-      });
+      Promise.resolve(profileReadyPromise)
+        .then(() => setDoc(doc(db, 'users', uid, 'solves', recordId), cloudRecord))
+        .catch((error) => {
+          try {
+            handleFirestoreError(error, OperationType.CREATE, path);
+          } catch {
+            // Local copy already saved; structured error reported
+          }
+        });
     }
 
     return localRecord;
@@ -328,13 +377,15 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}) 
         solvedAt: serverTimestamp(),
         model: toFirestoreNative(modelSnapshot || {}),
       };
-      setDoc(doc(db, 'users', uid, 'challenges', challengeDocId), cloudRecord).catch((error) => {
-        try {
-          handleFirestoreError(error, OperationType.WRITE, path);
-        } catch {
-          // Local copy preserved
-        }
-      });
+      Promise.resolve(profileReadyPromise)
+        .then(() => setDoc(doc(db, 'users', uid, 'challenges', challengeDocId), cloudRecord))
+        .catch((error) => {
+          try {
+            handleFirestoreError(error, OperationType.WRITE, path);
+          } catch {
+            // Local copy preserved
+          }
+        });
     }
   } catch (e) {
     console.error('markChallengeAsSolved error:', e);
@@ -371,8 +422,18 @@ export async function fetchAllChallengeHistoryFromCloud() {
   const path = `users/${uid}/challenges`;
   try {
     const challengesRef = collection(db, 'users', uid, 'challenges');
-    const q = query(challengesRef, where('userId', '==', uid), limit(400));
-    const snapshot = await getDocs(q);
+    let snapshot;
+    try {
+      const orderedQ = query(challengesRef, where('userId', '==', uid), orderBy('solvedAt', 'desc'), limit(400));
+      snapshot = await getDocs(orderedQ);
+    } catch (orderErr) {
+      if (orderErr?.code === 'failed-precondition') {
+        const fallbackQ = query(challengesRef, where('userId', '==', uid), limit(400));
+        snapshot = await getDocs(fallbackQ);
+      } else {
+        throw orderErr;
+      }
+    }
     if (!snapshot.empty) {
       snapshot.docs.forEach((docSnap) => {
         const item = fromFirestoreNative(docSnap.data());
@@ -421,7 +482,7 @@ export async function syncUserCloudData() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v3.0.3';
+const APP_VERSION_LABEL = 'v3.0.4';
 
 export async function submitBugReport({ module = 'Other', severity = 'Medium', description = '', contact = '' } = {}) {
   const cleanDescription = String(description || '').trim().slice(0, 2000);
@@ -539,9 +600,9 @@ export async function saveRating(rating, comment = '') {
 
   // Local fallback for guest users
   try {
-    const stored = JSON.parse(localStorage.getItem('operations_daily_ratings') || '[]');
+    const stored = JSON.parse(localStorage.getItem(RATINGS_KEY) || '[]');
     stored.push(localPayload);
-    localStorage.setItem('operations_daily_ratings', JSON.stringify(stored));
+    localStorage.setItem(RATINGS_KEY, JSON.stringify(stored));
   } catch {
     // ignore
   }

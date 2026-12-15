@@ -19,6 +19,7 @@ dist-ssr
 
 # Automated browser verification artifacts
 .playwright-cli/
+.aistudio/
 
 # Editor directories and files
 .vscode/*

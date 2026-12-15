@@ -304,10 +304,21 @@ const SensitivityResults = ({ results, onApplyReinput = null }) => {
             {st.reducedCostCalculations.map((calc, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{displayVariable(calc.varName)}:</span>
-                <span>z<sub>{displayVariable(calc.varName)}</sub> - c<sub>{displayVariable(calc.varName)}</sub> = </span>
-                <FractionValue value={calc.zj} />
-                <span> - </span>
-                <FractionValue value={calc.cj} />
+                {results?.isMax ? (
+                  <>
+                    <span>z<sub>{displayVariable(calc.varName)}</sub> - c<sub>{displayVariable(calc.varName)}</sub> = </span>
+                    <FractionValue value={calc.zj} />
+                    <span> - </span>
+                    <FractionValue value={calc.cj} />
+                  </>
+                ) : (
+                  <>
+                    <span>c<sub>{displayVariable(calc.varName)}</sub> - z<sub>{displayVariable(calc.varName)}</sub> = </span>
+                    <FractionValue value={calc.cj} />
+                    <span> - </span>
+                    <FractionValue value={calc.zj} />
+                  </>
+                )}
                 <span> = </span>
                 <strong style={{ color: 'var(--text-dim)' }}><FractionValue value={calc.reducedCost} /></strong>
               </div>
@@ -323,7 +334,7 @@ const SensitivityResults = ({ results, onApplyReinput = null }) => {
               <th style={TH_STYLE}>VARIABLE</th>
               <th style={TH_STYLE}>STATUS</th>
               <th style={TH_STYLE}>COEFFICIENT (c<sub>j</sub>)</th>
-              <th style={TH_STYLE}>REDUCED COST (z<sub>j</sub> - c<sub>j</sub>)</th>
+              <th style={TH_STYLE}>REDUCED COST ({results?.isMax ? <>z<sub>j</sub> - c<sub>j</sub></> : <>c<sub>j</sub> - z<sub>j</sub></>})</th>
               <th style={{ ...TH_STYLE, borderRight: 'none' }}>ECONOMIC INTERPRETATION</th>
             </tr>
           </thead>
@@ -1091,6 +1102,12 @@ const SensitivityResults = ({ results, onApplyReinput = null }) => {
       >
         {headingTitle}
       </div>
+
+      {results?.ipSensitivityWarning && (
+        <div className="status-banner-warning" role="note" style={{ fontSize: '0.84rem' }}>
+          ⚠ {results.ipSensitivityWarning}
+        </div>
+      )}
 
       {/* ── Shared StepNavigator (Includes Reinput Stage for SA Only) ── */}
       <StepNavigator

@@ -177,6 +177,61 @@ export const REFERENCES_CATALOG = [
     url: 'https://graphonline.top/en/',
     tags: ['Shortest Path', 'Dijkstra', 'Max Flow', 'Graphs', 'Stagecoach'],
   },
+  {
+    id: 'minitab',
+    title: 'Minitab',
+    authorOrOrg: 'Minitab · Statistical & Quality Software',
+    category: 'SOLVERS',
+    courses: ['OM', 'OR II'],
+    summary:
+      'Industry-standard statistical and Six Sigma software for SPC control charts, process capability (Cp/Cpk), regression, time-series forecasting, and reliability analysis.',
+    url: 'https://www.minitab.com/',
+    tags: ['SPC', 'Capability', 'Six Sigma', 'Forecasting', 'Statistics'],
+  },
+  {
+    id: 'pom-qm',
+    title: 'POM-QM for Windows',
+    authorOrOrg: 'Howard J. Weiss · Pearson Education',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OR II', 'OM'],
+    summary:
+      'Classic academic decision-sciences and operations management software covering LP/IP, transportation, assignment, PERT/CPM, queueing, inventory, scheduling, layout, and forecasting.',
+    url: 'https://www.pearson.com/en-us/subject-catalog/p/pom-qm-for-windows/P200000006019',
+    tags: ['LP/IP', 'PERT/CPM', 'Queueing', 'Inventory', 'Scheduling'],
+  },
+  {
+    id: 'warteschlangensimulator',
+    title: 'Warteschlangensimulator',
+    authorOrOrg: 'Alexander Herzog · Open-Source Queueing Simulator',
+    category: 'SOLVERS',
+    courses: ['OR II'],
+    summary:
+      'Open-source queueing theory calculator and discrete-event simulator supporting M/M/1, M/M/s, M/G/1, G/G/c, Erlang distributions, and visual queueing network models.',
+    url: 'https://a-herzog.github.io/Warteschlangensimulator/',
+    tags: ['Queueing', 'M/M/s', 'Simulation', 'Erlang', 'Open Source'],
+  },
+  {
+    id: 'emathhelp',
+    title: 'eMathHelp',
+    authorOrOrg: 'eMathHelp · Step-by-Step Math & LP Calculators',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OR II'],
+    summary:
+      'Free step-by-step web calculators for Simplex, Big-M, and Two-Phase linear programming alongside matrix algebra, derivatives, and multivariable optimization tools.',
+    url: 'https://www.emathhelp.net/calculators/linear-programming/simplex-calculator/',
+    tags: ['Simplex', 'Big-M', 'Two-Phase', 'Matrices', 'Calculus'],
+  },
+  {
+    id: 'pmcalculators',
+    title: 'PMCalculators',
+    authorOrOrg: 'PMCalculators · Project Management Calculators',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OM'],
+    summary:
+      'Online project management calculators for PERT three-point estimates, CPM critical path and float analysis, earned value metrics, and schedule variance.',
+    url: 'https://www.pmcalculators.com/',
+    tags: ['PERT/CPM', 'Critical Path', 'Project Scheduling', 'Float'],
+  },
 
   // ─── OPEN COURSES & LIBRARIES ───
   {

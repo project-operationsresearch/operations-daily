@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DailyModelDisplay from '../challenge/DailyModelDisplay';
 import OR2ChallengeDisplay from '../challenge/OR2ChallengeDisplay';
@@ -236,6 +236,14 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const handleAttemptChallenge = () => {
     if (isUnavailableDate) return;
     navigate('/challenge', { state: { track, dateKey } });
@@ -243,6 +251,9 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Challenge Details"
       style={{
         position: 'fixed',
         inset: 0,
@@ -495,7 +506,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
                   /* SP Track */
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', color: 'var(--text-main)' }}>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.08em' }}>
-                      {formatEmbeddedFractions(model.prompt, formatConfig)}
+                      <MathText text={formatEmbeddedFractions(model.prompt, formatConfig)} />
                     </div>
 
                     {/* Transportation Matrix */}

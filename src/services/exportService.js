@@ -16,13 +16,18 @@ function downloadBlob(content, filename, mimeType) {
   URL.revokeObjectURL(url);
 }
 
+const SAFE_NUMERIC_CSV_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+
 function encodeCSV(rows) {
   return rows
     .map((row) =>
       row
         .map((cell) => {
-          const str = String(cell ?? '');
-          return str.includes(',') || str.includes('"') || str.includes('\n')
+          let str = String(cell ?? '');
+          if (/^[=+\-@\t\r]/.test(str) && !SAFE_NUMERIC_CSV_RE.test(str)) {
+            str = `'${str}`;
+          }
+          return str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')
             ? `"${str.replace(/"/g, '""')}"`
             : str;
         })

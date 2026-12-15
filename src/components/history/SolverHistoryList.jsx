@@ -54,12 +54,16 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
   }, [course]);
 
   useEffect(() => {
+    let active = true;
     setHistory(getSolveHistory());
     fetchSolveHistoryFromCloud().then((records) => {
-      if (records && Array.isArray(records)) {
+      if (active && records && Array.isArray(records)) {
         setHistory(records);
       }
     });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleReload = (item) => {
@@ -132,14 +136,16 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
     setHistory(updated);
   };
 
+  const isOR2 = course === 'OR2';
+  const isOM = course === 'OM';
+  const allowedSet = isOM ? OM_TYPES : isOR2 ? OR2_TYPES : OR1_TYPES;
+
   const handleClearAll = () => {
-    clearSolveHistory();
-    setHistory([]);
+    const remaining = clearSolveHistory(allowedSet);
+    setHistory(remaining);
     setConfirmClear(false);
   };
 
-  const isOR2 = course === 'OR2';
-  const isOM = course === 'OM';
   const filterTabs = isOM
     ? ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
     : isOR2
@@ -147,9 +153,8 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
     : ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
 
   const courseHistory = useMemo(() => {
-    const allowedSet = isOM ? OM_TYPES : isOR2 ? OR2_TYPES : OR1_TYPES;
     return history.filter((item) => allowedSet.has(String(item.type || 'LP').toUpperCase()));
-  }, [history, isOR2, isOM]);
+  }, [history, allowedSet]);
 
   const filteredHistory = useMemo(() => {
     return courseHistory.filter((item) => {
@@ -244,13 +249,13 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
               }}
             />
 
-            {history.length > 0 && (
+            {courseHistory.length > 0 && (
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => exportHistoryToJSON(history)}
+                  onClick={() => exportHistoryToJSON(courseHistory)}
                   className="retro-btn"
-                  title="Export all solve history records to a JSON file"
+                  title="Export course solve history records to a JSON file"
                   style={{
                     fontSize: '0.80rem',
                     padding: '5px 12px',
@@ -351,11 +356,11 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
               }}
             >
               <span>
-                {history.length === 0
+                {courseHistory.length === 0
                   ? 'NO SOLVE RECORDS FOUND. RUN AN ANALYSIS TO BEGIN.'
                   : 'NO RECORDS MATCH THE APPLIED FILTER.'}
               </span>
-              {history.length > 0 && (
+              {courseHistory.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {

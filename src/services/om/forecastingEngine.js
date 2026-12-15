@@ -329,6 +329,9 @@ export function solveTimeSeriesForecast({
       });
       const rawIdx = buckets.map((arr) => arr.reduce((a, b) => a + b, 0) / arr.length);
       const rawSum = rawIdx.reduce((a, b) => a + b, 0);
+      if (Math.abs(rawSum) <= 1e-12) {
+        return { error: 'Cannot normalize seasonal indexes because the sum of raw seasonal ratios is zero.' };
+      }
       const exactIdx = rawIdx.map((v) => (v * L) / rawSum);
       seasonalIndexes = exactIdx.map((v, sIdx) => ({
         season: `Season ${sIdx + 1}`,

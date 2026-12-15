@@ -9,31 +9,38 @@ import { Fraction, toFraction, formatRowOp } from './fractionUtils.js';
 export function solveDualSimplex({ isMax = false, objective = [], constraints = [] }) {
   const steps = [];
   const numVars = objective.length;
-  const numConstraints = constraints.length;
+  const rawConstraintCount = constraints.length;
 
-  if (numVars === 0 || numConstraints === 0) {
+  if (numVars === 0 || rawConstraintCount === 0) {
     return { error: 'Please provide valid objective and constraints.' };
   }
 
   const c = objective.map((val) => toFraction(val));
-  const A = constraints.map((row) =>
-    Array.from({ length: numVars }, (_, j) => toFraction(row.coefficients?.[j] ?? 0))
-  );
-  const b = constraints.map((row) => toFraction(row.rhs ?? 0));
-  const rels = constraints.map((row) => row.relation || '<=');
 
-  // Convert constraints to standard <= form for dual simplex
-  // If >=, multiply row by -1
-  for (let i = 0; i < numConstraints; i++) {
-    if (rels[i] === '>=') {
-      b[i] = b[i].neg();
-      for (let j = 0; j < numVars; j++) {
-        A[i][j] = A[i][j].neg();
-      }
-      rels[i] = '<=';
+  // Normalize constraints to standard <= form for dual simplex:
+  // - If >=, multiply row by -1
+  // - If =, expand into both <= and >= (flipped to <=) rows
+  const A = [];
+  const b = [];
+  for (let i = 0; i < rawConstraintCount; i++) {
+    const coeffs = Array.from({ length: numVars }, (_, j) => toFraction(constraints[i].coefficients?.[j] ?? 0));
+    const rhs = toFraction(constraints[i].rhs ?? 0);
+    const rel = constraints[i].relation || '<=';
+    if (rel === '>=') {
+      A.push(coeffs.map((v) => v.neg()));
+      b.push(rhs.neg());
+    } else if (rel === '=') {
+      A.push(coeffs);
+      b.push(rhs);
+      A.push(coeffs.map((v) => v.neg()));
+      b.push(rhs.neg());
+    } else {
+      A.push(coeffs);
+      b.push(rhs);
     }
   }
 
+  const numConstraints = A.length;
   const numSlack = numConstraints;
   const totalCols = numVars + numSlack + 1; // [X1..Xn, S1..Sm, RHS]
 

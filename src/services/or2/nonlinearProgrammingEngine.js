@@ -12,6 +12,30 @@ import { Fraction, toFraction } from '../fractionUtils.js';
 
 const round = (v, dp = 6) => (Number.isFinite(v) ? Number(v.toFixed(dp)) : v);
 
+function formatQuad2DObj(A, B, C, D, E, K) {
+  const terms = [
+    [A, 'x₁²'],
+    [B, 'x₂²'],
+    [C, 'x₁x₂'],
+    [D, 'x₁'],
+    [E, 'x₂'],
+    [K, ''],
+  ];
+  let out = '';
+  for (const [val, sym] of terms) {
+    if (val === 0 && sym !== '') continue;
+    if (val === 0 && sym === '' && out !== '') continue;
+    const absVal = Math.abs(val);
+    const magStr = sym ? (absVal === 1 ? sym : `${absVal}${sym}`) : `${absVal}`;
+    if (out === '') {
+      out = val < 0 ? `-${magStr}` : magStr;
+    } else {
+      out += val < 0 ? ` - ${magStr}` : ` + ${magStr}`;
+    }
+  }
+  return out || '0';
+}
+
 function solve2x2Linear(m11, m12, rhs1, m21, m22, rhs2) {
   const det = m11 * m22 - m12 * m21;
   if (Math.abs(det) < 1e-10) return null;
@@ -80,10 +104,11 @@ export function solveParabolic1D({
     (!L || vertexX.toNumber() >= L.toNumber() - 1e-9) &&
     (!U || vertexX.toNumber() <= U.toNumber() + 1e-9);
 
-  if (!hasL && !hasU) {
+  if (!hasL || !hasU) {
     if ((isMax && secondDeriv.isPositive()) || (!isMax && secondDeriv.isNegative())) {
+      const domainStr = !hasL && !hasU ? '(-∞, +∞)' : hasL ? `[${L.toDisplayString()}, +∞)` : `(-∞, ${U.toDisplayString()}]`;
       return {
-        error: `Unbounded Optimum: f''(x) = ${secondDeriv.toDisplayString()} implies f(x) is ${secondDeriv.isPositive() ? 'convex (no finite maximum)' : 'concave (no finite minimum)'} on (-∞, +∞). Specify interval bounds [L, U] to bound the domain.`,
+        error: `Unbounded Optimum: f''(x) = ${secondDeriv.toDisplayString()} implies f(x) is ${secondDeriv.isPositive() ? 'convex (no finite maximum)' : 'concave (no finite minimum)'} on ${domainStr}. Specify closed interval bounds [L, U] to bound the domain.`,
       };
     }
   }
@@ -223,6 +248,10 @@ export function solveParabolic2DKKT({
 
   const kktCandidates = [];
 
+  const isConcave = h11 <= 1e-9 && h22 <= 1e-9 && detH >= -1e-9;
+  const isConvex = h11 >= -1e-9 && h22 >= -1e-9 && detH >= -1e-9;
+  const secondOrderInteriorOk = isMax ? isConcave : isConvex;
+
   // Active Set 0: Unconstrained stationary point
   const unc = solve2x2Linear(2 * A, C, -D, C, 2 * B, -E);
   if (unc) {
@@ -235,7 +264,7 @@ export function solveParabolic2DKKT({
       fx: round(evalObj(ux1, ux2)),
       lambdas: [],
       primalFeasible: feas,
-      kktValid: feas,
+      kktValid: feas && secondOrderInteriorOk,
     });
   }
 
@@ -300,14 +329,44 @@ export function solveParabolic2DKKT({
   }
 
   const feasiblePool = kktCandidates.filter((pt) => pt.primalFeasible);
+  const seedPt = feasiblePool[0]
+    ? [feasiblePool[0].x1, feasiblePool[0].x2]
+    : ineqList.length === 0 || isFeasible(0, 0)
+      ? [0, 0]
+      : null;
+
+  if (seedPt) {
+    const [sx, sy] = seedPt;
+    const rayDirs = [
+      [1, 0], [0, 1], [1, 1], [-1, 0],
+      [0, -1], [-1, -1], [1, -1], [-1, 1],
+    ];
+    for (const [dx, dy] of rayDirs) {
+      const rayFeasible = ineqList.every((cItem) => cItem.p * dx + cItem.q * dy <= 1e-9);
+      if (!rayFeasible) continue;
+      const qDir = A * dx * dx + B * dy * dy + C * dx * dy;
+      const linDir = (2 * A * sx + C * sy + D) * dx + (2 * B * sy + C * sx + E) * dy;
+      const isUnboundedRay = isMax
+        ? qDir > 1e-9 || (Math.abs(qDir) <= 1e-9 && linDir > 1e-9)
+        : qDir < -1e-9 || (Math.abs(qDir) <= 1e-9 && linDir < -1e-9);
+      if (isUnboundedRay) {
+        return {
+          error: 'Unbounded Optimum: The objective grows without bound along a feasible direction. Add bounding constraints.',
+        };
+      }
+    }
+  }
+
   if (feasiblePool.length === 0) {
     return { error: 'No primal-feasible KKT stationary or boundary vertex found. Check constraint consistency.' };
   }
 
   const kktPool = feasiblePool.filter((pt) => pt.kktValid);
-  const selectionPool = kktPool.length > 0 ? kktPool : feasiblePool;
+  if (kktPool.length === 0) {
+    return { error: 'No valid KKT optimum found on the given feasible region.' };
+  }
 
-  const best = selectionPool.reduce((acc, cur) =>
+  const best = kktPool.reduce((acc, cur) =>
     isMax ? (cur.fx > acc.fx ? cur : acc) : (cur.fx < acc.fx ? cur : acc)
   );
 
@@ -328,7 +387,7 @@ export function solveParabolic2DKKT({
       stepIndex: 1,
       type: 'GIVEN',
       title: '2D Parabolic / Quadratic Program',
-      description: `${isMax ? 'MAXIMIZE' : 'MINIMIZE'} f(x₁,x₂) = ${A}x₁² + ${B}x₂² + ${C}x₁x₂ + ${D}x₁ + ${E}x₂ + ${K}`,
+      description: `${isMax ? 'MAXIMIZE' : 'MINIMIZE'} f(x₁,x₂) = ${formatQuad2DObj(A, B, C, D, E, K)}`,
       method: 'PARABOLIC_2D_KKT',
       isMax,
       coeffs: { a: A, b: B, c: C, d: D, e: E, k: K },

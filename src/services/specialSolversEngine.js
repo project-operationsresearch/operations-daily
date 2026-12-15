@@ -1238,6 +1238,11 @@ export function solveProjectCrashing({
     if (seen.has(name)) return { error: `Duplicate activity ID "${name}".` };
     seen.add(name);
 
+    const rawFields = [t.normalTime, t.crashTime, t.normalCost, t.crashCost];
+    if (rawFields.some((v) => String(v ?? '').trim() === '')) {
+      return { error: `Activity "${name}" must have non-empty numeric normal/crash times and costs.` };
+    }
+
     const nt = Number(t.normalTime);
     const ct = Number(t.crashTime);
     const nc = Number(t.normalCost);
@@ -1442,14 +1447,30 @@ export function solveProjectCrashing({
     }
     if (stepSize <= 1e-6) break;
 
-    // Temporarily apply stepSize and verify duration decreases (or clamp if another non-critical path becomes tight mid-unit)
-    bestSubset.forEach((act) => {
-      taskMap[act].currentDuration = Number((taskMap[act].currentDuration - stepSize).toFixed(4));
-      taskMap[act].remainingCrash = Number((taskMap[act].remainingCrash - stepSize).toFixed(4));
-    });
+    // Apply stepSize and clamp to actual duration reduction if a non-critical parallel path becomes tight mid-unit
+    const applyDelta = (delta) => {
+      bestSubset.forEach((act) => {
+        taskMap[act].currentDuration = Number((taskMap[act].currentDuration - delta).toFixed(4));
+        taskMap[act].remainingCrash = Number((taskMap[act].remainingCrash - delta).toFixed(4));
+      });
+    };
 
-    const nextNet = evalNetwork();
-    const actualDrop = Number((curNet.duration - nextNet.duration).toFixed(4));
+    applyDelta(stepSize);
+    let nextNet = evalNetwork();
+    let actualDrop = Number((curNet.duration - nextNet.duration).toFixed(4));
+
+    if (actualDrop <= 1e-6) {
+      applyDelta(-stepSize);
+      break;
+    }
+    if (actualDrop < stepSize - 1e-6) {
+      applyDelta(-stepSize);
+      stepSize = actualDrop;
+      applyDelta(stepSize);
+      nextNet = evalNetwork();
+      actualDrop = Number((curNet.duration - nextNet.duration).toFixed(4));
+    }
+
     const incCost = round2(bestCost * stepSize);
     cumDirectCost = round2(cumDirectCost + incCost);
     const indTotal = round2(nextNet.duration * indCost);

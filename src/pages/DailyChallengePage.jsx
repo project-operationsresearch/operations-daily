@@ -144,6 +144,16 @@ const DailyChallengePage = () => {
         };
       }
 
+      const VALID_NUM_OR_FRAC_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+|\d+\s*\/\s*[1-9]\d*)$/;
+      const isValidNumericInput = (val) => VALID_NUM_OR_FRAC_RE.test(String(val ?? '').trim());
+
+      if (!isValidNumericInput(submission.z) || !submission.vars.every(isValidNumericInput)) {
+        return {
+          success: false,
+          message: 'Invalid numeric input detected. Please enter valid numbers or fractions (e.g. 12, -3.5, or 3/4).',
+        };
+      }
+
       const targetZ = toFraction(solution.optimalZ).toNumber();
       const userZ = toFraction(submission.z).toNumber();
       if (!Number.isFinite(userZ)) {
@@ -183,8 +193,9 @@ const DailyChallengePage = () => {
       return;
     }
 
-    if (userSingleAnswer.trim() === '') {
-      setFeedback({ success: false, message: 'Please enter a valid numeric value or fraction.' });
+    const VALID_NUM_OR_FRAC_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+|\d+\s*\/\s*[1-9]\d*)$/;
+    if (!VALID_NUM_OR_FRAC_RE.test(userSingleAnswer.trim())) {
+      setFeedback({ success: false, message: 'Please enter a valid numeric value or fraction (e.g. 12, -3.5, or 3/4).' });
       return;
     }
 

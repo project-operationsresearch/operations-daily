@@ -159,7 +159,7 @@ const SchedulingTheoryResults = ({ results, onReset }) => {
                     <tbody>
                       {step.comparison.map((c) => (
                         <tr key={c.rule} style={c.rule === step.rule ? { background: 'var(--surface-highlight)', fontWeight: 800 } : undefined}>
-                          <td>{c.rule}</td>
+                          <td>{c.rule === 'MOORE_HODGSON' ? 'MOORE–HODGSON' : c.rule}</td>
                           <td>{c.sequence}</td>
                           <td><FractionValue value={c.meanFlowTime} /></td>
                           <td><FractionValue value={c.maxLateness} /></td>

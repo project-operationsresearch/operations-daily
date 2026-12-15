@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import StepNavigator from '../StepNavigator';
 import MathText from '../../common/MathText';
+import { useNumberFormat } from '../../../context/NumberFormatContext';
+import { formatEmbeddedFractions } from '../../../services/numberFormatService';
 
 /**
  * OR2ResultsShell
@@ -14,6 +16,7 @@ const OR2ResultsShell = ({
   csvLabel = 'EXPORT CSV ⤓',
   renderStep,
 }) => {
+  const { formatConfig } = useNumberFormat();
   const steps = results?.steps || [];
   const [activeStep, setActiveStep] = useState(0);
 
@@ -56,7 +59,7 @@ const OR2ResultsShell = ({
             </div>
             {currentStep.description && (
               <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', letterSpacing: '0.08em', marginTop: '2px' }}>
-                <MathText text={currentStep.description} />
+                <MathText text={formatEmbeddedFractions(currentStep.description, formatConfig)} />
               </div>
             )}
           </div>

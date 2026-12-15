@@ -4,6 +4,12 @@ import { FractionValue } from '../SimplexTableau';
 import { exportModelToJSON, exportNLPToCSV } from '../../../services/exportService';
 import MathText from '../../common/MathText';
 
+const METHOD_LABELS = {
+  PARABOLIC_1D: '1D Parabolic Optimization',
+  PARABOLIC_2D_KKT: '2D Quadratic KKT',
+  LAGRANGE: 'Lagrange Multipliers',
+};
+
 const NonlinearProgrammingResults = ({ results, onReset }) => {
   return (
     <OR2ResultsShell
@@ -15,7 +21,7 @@ const NonlinearProgrammingResults = ({ results, onReset }) => {
         if (step.type === 'GIVEN') {
           return (
             <div className="solver-info-box">
-              <div><strong>METHOD:</strong> {step.method} ({step.isMax ? 'MAXIMIZE' : 'MINIMIZE'})</div>
+              <div><strong>METHOD:</strong> {METHOD_LABELS[step.method] || step.method} ({step.isMax ? 'MAXIMIZE' : 'MINIMIZE'})</div>
               <div><MathText text={step.description} /></div>
               {step.constraints && step.constraints.length > 0 && (
                 <div>
