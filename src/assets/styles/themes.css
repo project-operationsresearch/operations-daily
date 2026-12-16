@@ -83,9 +83,9 @@
   --simplex-section-border: rgba(74, 222, 128, 0.75);
   --simplex-zrow-bg: #07170d;
   --simplex-tfoot-bg: #091c11;
-  --simplex-pivot-row-bg: #0c331d;
-  --simplex-pivot-row-border: #4ade80;
-  --simplex-pivot-row-text: #bbf7d0;
+  --simplex-pivot-row-bg: #072a36;
+  --simplex-pivot-row-border: #22d3ee;
+  --simplex-pivot-row-text: #a5f3fc;
   --simplex-pivot-col-bg: #072a36;
   --simplex-pivot-col-header-bg: #0b3d4d;
   --simplex-pivot-col-border: #22d3ee;
@@ -181,9 +181,9 @@
   --simplex-section-border: rgba(6, 78, 59, 0.68);
   --simplex-zrow-bg: #f3f7f4;
   --simplex-tfoot-bg: #eaf2ec;
-  --simplex-pivot-row-bg: #d1fae5;
-  --simplex-pivot-row-border: #059669;
-  --simplex-pivot-row-text: #022c22;
+  --simplex-pivot-row-bg: #e0f2fe;
+  --simplex-pivot-row-border: #0284c7;
+  --simplex-pivot-row-text: #0c4a6e;
   --simplex-pivot-col-bg: #e0f2fe;
   --simplex-pivot-col-header-bg: #bae6fd;
   --simplex-pivot-col-border: #0284c7;
