@@ -3,9 +3,10 @@ import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 
 import HomePage from './pages/HomePage';
 import Header from './components/layout/Header';
+import TopSettingsButton from './components/layout/TopSettingsButton';
 import GlobalErrorBoundary from './components/common/GlobalErrorBoundary';
 
-import retroGridBg from './assets/icons/icon-bg.png';
+import retroGridBg from './assets/icons/icon-bg.svg';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { NumberFormatProvider } from './context/NumberFormatContext';
@@ -42,6 +43,8 @@ const LeanQualitySolverPage = lazy(() => import('./pages/om/LeanQualitySolverPag
 const DailyChallengePage = lazy(() => import('./pages/DailyChallengePage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const VisualHubPage = lazy(() => import('./pages/visual/VisualHubPage'));
+const VisualWorkspacePage = lazy(() => import('./pages/visual/VisualWorkspacePage'));
 
 const RouteLoadingFallback = () => (
   <div
@@ -88,6 +91,7 @@ function App() {
       <NumberFormatProvider>
         <AuthProvider>
           <Router>
+            <TopSettingsButton />
             {/* Retro Perspective Grid Background Image */}
             <div className="perspective-grid-bg">
               <img
@@ -137,8 +141,11 @@ function App() {
                     <Route path="/solver/om/cost-benefit" element={<CostBenefitSolverPage />} />
                     <Route path="/solver/om/lean-quality" element={<LeanQualitySolverPage />} />
                     <Route path="/challenge" element={<DailyChallengePage />} />
+                    <Route path="/daily" element={<Navigate to="/challenge" replace />} />
                     <Route path="/history" element={<HistoryPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/visual" element={<VisualHubPage />} />
+                    <Route path="/visual/:module" element={<VisualWorkspacePage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </Suspense>

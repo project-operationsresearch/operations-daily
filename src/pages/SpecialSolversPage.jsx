@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Window from '../components/layout/Window';
 
-import iconTP from '../assets/icons/icon-tp.png';
-import iconAS from '../assets/icons/icon-as.png';
-import iconSR from '../assets/icons/icon-sr.png';
-import iconNF from '../assets/icons/icon-nf.png';
-import iconPS from '../assets/icons/icon-ps.png';
+import iconTP from '../assets/icons/icon-tp.svg';
+import iconAS from '../assets/icons/icon-as.svg';
+import iconSR from '../assets/icons/icon-sr.svg';
+import iconNF from '../assets/icons/icon-nf.svg';
+import iconPS from '../assets/icons/icon-ps.svg';
 
 /**
  * SpecialSolversPage

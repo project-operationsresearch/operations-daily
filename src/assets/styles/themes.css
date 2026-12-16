@@ -48,6 +48,36 @@
   --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
   --dialog-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
   --glow-shadow: 0 0 15px rgba(74, 222, 128, 0.4);
+  /* ── Visual Studio Diagram Tokens (Dark Retro-Cyberpunk) ── */
+  --viz-bg: #020804;
+  --viz-surface: #07140b;
+  --viz-grid-major: rgba(74, 222, 128, 0.18);
+  --viz-grid-minor: rgba(74, 222, 128, 0.07);
+  --viz-axis: #86efac;
+  --viz-axis-label: #4ade80;
+  --viz-feasible-fill: rgba(74, 222, 128, 0.18);
+  --viz-feasible-stroke: #4ade80;
+  --viz-optimal: #fde047;
+  --viz-critical: #f87171;
+  --viz-warning: #fbbf24;
+  --viz-series-1: #4ade80;
+  --viz-series-2: #22d3ee;
+  --viz-series-3: #fbbf24;
+  --viz-series-4: #f87171;
+  --viz-series-5: #c084fc;
+  --viz-series-6: #a3e635;
+  --viz-node-bg: #0a2012;
+  --viz-node-border: #4ade80;
+  --viz-edge-default: rgba(134, 239, 172, 0.55);
+  --viz-edge-active: #fde047;
+  --viz-tooltip-bg: #05160c;
+  --viz-tooltip-border: #4ade80;
+  --viz-rel-a: #ef4444;
+  --viz-rel-e: #f59e0b;
+  --viz-rel-i: #22c55e;
+  --viz-rel-o: #38bdf8;
+  --viz-rel-u: rgba(134, 239, 172, 0.38);
+  --viz-rel-x: #c084fc;
 }
 
 [data-theme='light'] {
@@ -100,4 +130,34 @@
   --card-shadow: 0 4px 16px rgba(2, 44, 34, 0.08);
   --dialog-shadow: 0 10px 28px rgba(2, 44, 34, 0.12);
   --glow-shadow: 0 0 10px rgba(6, 78, 59, 0.18);
+  /* ── Visual Studio Diagram Tokens (Light Terminal) ── */
+  --viz-bg: #ffffff;
+  --viz-surface: #f4f9f6;
+  --viz-grid-major: rgba(6, 78, 59, 0.16);
+  --viz-grid-minor: rgba(6, 78, 59, 0.06);
+  --viz-axis: #022c22;
+  --viz-axis-label: #064e3b;
+  --viz-feasible-fill: rgba(4, 120, 87, 0.14);
+  --viz-feasible-stroke: #047857;
+  --viz-optimal: #b45309;
+  --viz-critical: #b91c1c;
+  --viz-warning: #d97706;
+  --viz-series-1: #047857;
+  --viz-series-2: #0369a1;
+  --viz-series-3: #b45309;
+  --viz-series-4: #b91c1c;
+  --viz-series-5: #7e22ce;
+  --viz-series-6: #4d7c0f;
+  --viz-node-bg: #ecfdf5;
+  --viz-node-border: #064e3b;
+  --viz-edge-default: rgba(6, 78, 59, 0.48);
+  --viz-edge-active: #b45309;
+  --viz-tooltip-bg: #ffffff;
+  --viz-tooltip-border: #064e3b;
+  --viz-rel-a: #dc2626;
+  --viz-rel-e: #d97706;
+  --viz-rel-i: #059669;
+  --viz-rel-o: #0284c7;
+  --viz-rel-u: rgba(6, 78, 59, 0.35);
+  --viz-rel-x: #7e22ce;
 }

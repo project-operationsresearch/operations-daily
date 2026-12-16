@@ -548,3 +548,215 @@ export const ReferencesIcon = ({ className = 'w-full h-full' }) => (
     />
   </svg>
 );
+
+
+/* ── Visual Studio 12-Module Icons (v4.0.0) ── */
+
+export const Opt2DIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <line x1="34" y1="28" x2="34" y2="166" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <line x1="34" y1="166" x2="172" y2="166" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    <polygon points="34,166 34,82 88,68 134,110 134,166" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" />
+    <line x1="26" y1="54" x2="162" y2="118" stroke="currentColor" strokeWidth="4" strokeDasharray="7 6" />
+    <circle cx="88" cy="68" r="9" fill="currentColor" />
+    <circle cx="134" cy="110" r="6" fill="currentColor" opacity="0.7" />
+  </svg>
+);
+
+export const Opt3DIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <line x1="100" y1="26" x2="100" y2="108" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="100" y1="108" x2="34" y2="148" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="100" y1="108" x2="166" y2="148" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <polygon points="100,44 150,74 150,128 100,158 50,128 50,74" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" />
+    <polyline points="50,74 100,104 150,74" stroke="currentColor" strokeWidth="4" fill="none" />
+    <line x1="100" y1="104" x2="100" y2="158" stroke="currentColor" strokeWidth="4" />
+    <circle cx="100" cy="44" r="7" fill="currentColor" />
+    <circle cx="150" cy="74" r="6" fill="currentColor" />
+  </svg>
+);
+
+export const PertCpmIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <rect x="20" y="82" width="40" height="36" rx="5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="4.5" />
+    <rect x="80" y="34" width="40" height="36" rx="5" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="5" />
+    <rect x="80" y="130" width="40" height="36" rx="5" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="4" />
+    <rect x="140" y="82" width="40" height="36" rx="5" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="5" />
+    <line x1="60" y1="94" x2="80" y2="56" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="60" y1="106" x2="80" y2="144" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 4" />
+    <line x1="120" y1="56" x2="140" y2="94" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="120" y1="144" x2="140" y2="106" stroke="currentColor" strokeWidth="3.5" strokeDasharray="5 4" />
+  </svg>
+);
+
+export const NetFlowIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <circle cx="36" cy="100" r="15" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="46" r="15" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="154" r="15" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="164" cy="100" r="15" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="49" y1="90" x2="87" y2="56" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="49" y1="110" x2="87" y2="144" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="100" y1="61" x2="100" y2="139" stroke="currentColor" strokeWidth="3.5" />
+    <line x1="113" y1="56" x2="151" y2="90" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="113" y1="144" x2="151" y2="110" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="130" y1="26" x2="130" y2="174" stroke="currentColor" strokeWidth="3.5" strokeDasharray="6 6" opacity="0.7" />
+  </svg>
+);
+
+export const DecTreeIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <rect x="22" y="84" width="28" height="28" rx="3" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="54" r="14" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="146" r="14" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4.5" />
+    <polygon points="168,28 182,52 154,52" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4" />
+    <polygon points="168,68 182,92 154,92" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4" />
+    <polygon points="168,124 182,148 154,148" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4" />
+    <line x1="50" y1="92" x2="87" y2="60" stroke="currentColor" strokeWidth="4.5" />
+    <line x1="50" y1="104" x2="87" y2="140" stroke="currentColor" strokeWidth="4" />
+    <line x1="114" y1="50" x2="156" y2="42" stroke="currentColor" strokeWidth="4" />
+    <line x1="114" y1="60" x2="156" y2="80" stroke="currentColor" strokeWidth="4" />
+    <line x1="114" y1="146" x2="156" y2="138" stroke="currentColor" strokeWidth="4" />
+  </svg>
+);
+
+export const MarkovVizIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <circle cx="54" cy="124" r="22" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="146" cy="124" r="22" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="52" r="22" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="100" cy="52" r="14" stroke="currentColor" strokeWidth="2.5" opacity="0.7" />
+    <path d="M72 114 Q100 94 128 114" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M128 134 Q100 154 72 134" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M64 104 Q72 78 82 68" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M136 104 Q128 78 118 68" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M36 112 C14 84 44 68 54 102" stroke="currentColor" strokeWidth="3.5" fill="none" />
+  </svg>
+);
+
+export const QueueSimIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <circle cx="34" cy="100" r="11" fill="currentColor" fillOpacity="0.4" stroke="currentColor" strokeWidth="4" />
+    <circle cx="66" cy="100" r="11" fill="currentColor" fillOpacity="0.7" stroke="currentColor" strokeWidth="4" />
+    <circle cx="98" cy="100" r="11" fill="currentColor" stroke="currentColor" strokeWidth="4" />
+    <line x1="20" y1="74" x2="114" y2="74" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <line x1="20" y1="126" x2="114" y2="126" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    <rect x="130" y="42" width="46" height="44" rx="8" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="4.5" />
+    <rect x="130" y="114" width="46" height="44" rx="8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4.5" />
+    <path d="M110 92 L130 66 M110 108 L130 136" stroke="currentColor" strokeWidth="3.5" strokeDasharray="4 4" />
+  </svg>
+);
+
+export const FishboneIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <line x1="24" y1="100" x2="136" y2="100" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" />
+    <polygon points="136,72 178,100 136,128" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" />
+    <line x1="56" y1="42" x2="82" y2="100" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <line x1="98" y1="42" x2="124" y2="100" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <line x1="56" y1="158" x2="82" y2="100" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <line x1="98" y1="158" x2="124" y2="100" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <line x1="40" y1="68" x2="68" y2="68" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+    <line x1="84" y1="132" x2="110" y2="132" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+  </svg>
+);
+
+export const WhyWhyIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <rect x="20" y="82" width="38" height="36" rx="5" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4.5" />
+    <rect x="82" y="42" width="38" height="34" rx="5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    <rect x="82" y="124" width="38" height="34" rx="5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    <rect x="144" y="26" width="36" height="28" rx="5" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4" />
+    <rect x="144" y="72" width="36" height="28" rx="5" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="4" />
+    <rect x="144" y="128" width="36" height="28" rx="5" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4" />
+    <path d="M58 94 L82 60 M58 106 L82 140 M120 56 L144 40 M120 64 L144 86 M120 142 L144 142" stroke="currentColor" strokeWidth="4" />
+  </svg>
+);
+
+export const RelChartIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <polygon points="55,10 145,100 55,190" stroke="currentColor" strokeWidth="4.2" strokeLinejoin="round" />
+    <line x1="55" y1="46" x2="73" y2="28" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="82" x2="91" y2="46" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="118" x2="109" y2="64" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="154" x2="127" y2="82" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="46" x2="127" y2="118" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="82" x2="109" y2="136" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="118" x2="91" y2="154" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <line x1="55" y1="154" x2="73" y2="172" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+    <text x="73" y="46" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">E</text>
+    <text x="73" y="82" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">A</text>
+    <text x="73" y="118" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">U</text>
+    <text x="73" y="154" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">O</text>
+    <text x="91" y="64" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">I</text>
+    <text x="91" y="100" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">O</text>
+    <text x="91" y="136" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">U</text>
+    <text x="109" y="82" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">U</text>
+    <text x="109" y="118" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">O</text>
+    <text x="127" y="100" fill="currentColor" fontSize="16" fontWeight="600" textAnchor="middle" dominantBaseline="central">U</text>
+  </svg>
+);
+
+export const LayoutVizIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <rect x="26" y="34" width="148" height="132" rx="6" stroke="currentColor" strokeWidth="5" fill="none" />
+    <rect x="34" y="42" width="62" height="54" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="104" y="42" width="62" height="54" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="34" y="104" width="62" height="54" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="104" y="104" width="62" height="54" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="3.5" />
+    <path d="M65 69 L135 69 L135 131" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="65" cy="69" r="5" fill="currentColor" />
+    <circle cx="135" cy="131" r="5" fill="currentColor" />
+  </svg>
+);
+
+export const VsmIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Top-left speech bubble + clock */}
+    <path
+      d="M22 14 H74 Q78 14 78 18 V54 Q78 58 74 58 H68 V71 L55 58 H22 Q18 58 18 54 V18 Q18 14 22 14 Z"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="48" cy="36" r="13.5" stroke="currentColor" strokeWidth="5.5" />
+    <path d="M48 28 V36 L54 40" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+
+    {/* Top-right speech bubble + dollar sign */}
+    <path
+      d="M126 14 H178 Q182 14 182 18 V54 Q182 58 178 58 H145 L132 71 V58 H126 Q122 58 122 54 V18 Q122 14 126 14 Z"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path d="M152 21 V51" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" />
+    <path
+      d="M159 29 C159 24.5 145 24.5 145 30 C145 35 159 35 159 41.5 C159 47 145 47 145 42"
+      stroke="currentColor"
+      strokeWidth="5.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+
+    {/* Middle row: 3 process boxes + arrows */}
+    <rect x="12" y="88" width="38" height="30" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="81" y="88" width="38" height="30" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="150" y="88" width="38" height="30" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <path d="M52 103 H74 M67 96 L74 103 L67 110" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M121 103 H143 M136 96 L143 103 L136 110" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+
+    {/* Bottom row: 4 fan-out boxes */}
+    <path
+      d="M100 118 L34 160 M100 118 L77 160 M100 118 L123 160 M100 118 L166 160"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <rect x="13" y="160" width="36" height="28" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="59" y="160" width="36" height="28" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="105" y="160" width="36" height="28" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="151" y="160" width="36" height="28" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+  </svg>
+);

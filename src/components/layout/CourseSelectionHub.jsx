@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import Window from './Window';
 import Navbar from './Navbar';
 
-import iconOrI from '../../assets/icons/icon-ori.png';
-import iconOrII from '../../assets/icons/icon-orii.png';
-import iconOM from '../../assets/icons/icon-om.png';
+import iconOrI from '../../assets/icons/icon-ori.svg';
+import iconOrII from '../../assets/icons/icon-orii.svg';
+import iconOM from '../../assets/icons/icon-om.svg';
 
 const SECTION_DESCRIPTIONS = {
   solver: {

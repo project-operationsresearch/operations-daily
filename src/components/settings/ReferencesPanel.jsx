@@ -101,7 +101,7 @@ const ReferencesPanel = () => {
 
             <div className="references-search-wrap">
               <input
-                type="search"
+                type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search title, author, topic, or tag..."

@@ -5,8 +5,8 @@ import CourseSelectionHub from '../components/layout/CourseSelectionHub';
 import SolverHistoryList from '../components/history/SolverHistoryList';
 import ChallengeCalendarView from '../components/history/ChallengeCalendarView';
 
-import iconSolverH from '../assets/icons/icon-hs.png';
-import iconChallengeH from '../assets/icons/icon-hc.png';
+import iconSolverH from '../assets/icons/icon-hs.svg';
+import iconChallengeH from '../assets/icons/icon-hc.svg';
 
 /* ─────────────────────────────────────────────────
    HistoryPage — Course Selection & History Orchestrator
