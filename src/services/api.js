@@ -821,9 +821,19 @@ export async function sendTestReminderEmail() {
 
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
+      const isLocalHost =
+        typeof window !== 'undefined' &&
+        /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+      if (isLocalHost && res.status === 404) {
+        return {
+          ok: false,
+          error: 'TEST EMAIL ENDPOINT UNAVAILABLE IN LOCAL VITE DEV. USE VERCEL PREVIEW/PRODUCTION OR VERCEL DEV.',
+        };
+      }
       return {
         ok: false,
-        error: 'TEST EMAIL ENDPOINT UNAVAILABLE IN LOCAL VITE DEV. USE VERCEL PREVIEW/PRODUCTION OR VERCEL DEV.',
+        status: res.status,
+        error: `SERVER ERROR (HTTP ${res.status}) REACHING /api/send-test-reminder. CHECK VERCEL FUNCTION LOGS.`,
       };
     }
 

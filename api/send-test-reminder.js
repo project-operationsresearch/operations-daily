@@ -1,4 +1,4 @@
-import { getAdminAuth, getAdminDb, FieldValue } from './_lib/firebaseAdmin.js';
+import { getAdminAuth, getAdminDb } from './_lib/firebaseAdmin.js';
 import {
   getLocalClockInTimezone,
   computeServerStreakFromDocs,
@@ -14,50 +14,51 @@ import {
 const TEST_COOLDOWN_MS = 5 * 60 * 1000;
 
 export async function POST(request) {
-  const missingEnv =
-    !((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()) ||
-    !((process.env.GMAIL_USER || '').trim()) ||
-    !((process.env.GMAIL_APP_PASSWORD || '').trim()) ||
-    !((process.env.UNSUBSCRIBE_SECRET || '').trim());
-
-  if (missingEnv) {
-    return Response.json(
-      { ok: false, error: 'EMAIL REMINDER SERVICE IS NOT CONFIGURED ON THE SERVER YET.' },
-      { status: 503 }
-    );
-  }
-
-  const authHeader = request.headers.get('authorization') || '';
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (!match) {
-    return Response.json({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, { status: 401 });
-  }
-
-  let decoded;
   try {
-    decoded = await getAdminAuth().verifyIdToken(match[1].trim());
-  } catch {
-    return Response.json({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, { status: 401 });
-  }
+    const missingEnv =
+      !((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()) ||
+      !((process.env.GMAIL_USER || '').trim()) ||
+      !((process.env.GMAIL_APP_PASSWORD || '').trim()) ||
+      !((process.env.UNSUBSCRIBE_SECRET || '').trim());
 
-  const uid = decoded?.uid;
-  const email = decoded?.email;
-  if (!uid || !email || !decoded.email_verified) {
-    return Response.json(
-      { ok: false, error: 'VERIFIED GOOGLE ACCOUNT EMAIL IS REQUIRED.' },
-      { status: 403 }
-    );
-  }
+    if (missingEnv) {
+      return Response.json(
+        { ok: false, error: 'EMAIL REMINDER SERVICE IS NOT CONFIGURED ON THE SERVER YET.' },
+        { status: 503 }
+      );
+    }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    body = undefined;
-  }
+    const authHeader = request.headers.get('authorization') || '';
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) {
+      return Response.json({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, { status: 401 });
+    }
 
-  try {
-    const db = getAdminDb();
+    let decoded;
+    try {
+      const adminAuth = await getAdminAuth();
+      decoded = await adminAuth.verifyIdToken(match[1].trim());
+    } catch {
+      return Response.json({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, { status: 401 });
+    }
+
+    const uid = decoded?.uid;
+    const email = decoded?.email;
+    if (!uid || !email || !decoded.email_verified) {
+      return Response.json(
+        { ok: false, error: 'VERIFIED GOOGLE ACCOUNT EMAIL IS REQUIRED.' },
+        { status: 403 }
+      );
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      body = undefined;
+    }
+
+    const { db, FieldValue } = await getAdminDb();
     const userRef = db.collection('users').doc(uid);
     const userSnap = await userRef.get();
     const userData = userSnap.exists ? (userSnap.data() || {}) : {};

@@ -1,4 +1,4 @@
-import { getAdminDb, FieldValue } from './_lib/firebaseAdmin.js';
+import { getAdminDb } from './_lib/firebaseAdmin.js';
 import { verifyUnsubscribeToken, getPublicAppUrl, escapeHtml } from './_lib/mailer.js';
 
 function renderHtmlPage({ title, heading, message, appUrl, isError = false }) {
@@ -25,25 +25,25 @@ function renderHtmlPage({ title, heading, message, appUrl, isError = false }) {
 
 export async function GET(request) {
   const appUrl = getPublicAppUrl();
-  const { searchParams } = new URL(request.url);
-  const uid = (searchParams.get('uid') || '').trim();
-  const sig = (searchParams.get('sig') || '').trim();
-
-  if (!verifyUnsubscribeToken(uid, sig)) {
-    return new Response(
-      renderHtmlPage({
-        title: 'Invalid Unsubscribe Link',
-        heading: 'INVALID UNSUBSCRIBE LINK',
-        message: 'This unsubscribe link is invalid or expired. You can update your email preferences anytime under Settings -> Account.',
-        appUrl,
-        isError: true,
-      }),
-      { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
-  }
-
   try {
-    const db = getAdminDb();
+    const { searchParams } = new URL(request.url);
+    const uid = (searchParams.get('uid') || '').trim();
+    const sig = (searchParams.get('sig') || '').trim();
+
+    if (!verifyUnsubscribeToken(uid, sig)) {
+      return new Response(
+        renderHtmlPage({
+          title: 'Invalid Unsubscribe Link',
+          heading: 'INVALID UNSUBSCRIBE LINK',
+          message: 'This unsubscribe link is invalid or expired. You can update your email preferences anytime under Settings -> Account.',
+          appUrl,
+          isError: true,
+        }),
+        { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+      );
+    }
+
+    const { db, FieldValue } = await getAdminDb();
     await db.collection('users').doc(uid).update({
       emailRemindersEnabled: false,
       updatedAt: FieldValue.serverTimestamp(),

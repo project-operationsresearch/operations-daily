@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import nodemailer from 'nodemailer';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -170,6 +169,7 @@ export async function sendReminderMail({ to, subject, html, text }) {
     throw new Error('GMAIL_USER and GMAIL_APP_PASSWORD environment variables must be configured.');
   }
 
+  const { default: nodemailer } = await import('nodemailer');
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: { user, pass },

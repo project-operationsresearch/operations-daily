@@ -24,7 +24,7 @@ export const POST = handleSchedule(async (metadata) => {
     return;
   }
 
-  const db = getAdminDb();
+  const { db } = await getAdminDb();
   const now = new Date();
   const appUrl = getPublicAppUrl();
 

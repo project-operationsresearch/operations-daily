@@ -1,7 +1,3 @@
-import { getApps, initializeApp, cert } from 'firebase-admin/app';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
-
 function parseServiceAccountFromEnv() {
   const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
   if (!raw) {
@@ -20,7 +16,8 @@ function parseServiceAccountFromEnv() {
   return parsed;
 }
 
-function getOrInitAdminApp() {
+async function getOrInitAdminApp() {
+  const { getApps, initializeApp, cert } = await import('firebase-admin/app');
   if (getApps().length > 0) {
     return getApps()[0];
   }
@@ -30,12 +27,18 @@ function getOrInitAdminApp() {
   });
 }
 
-export function getAdminDb() {
-  return getFirestore(getOrInitAdminApp());
+export async function getAdminDb() {
+  const app = await getOrInitAdminApp();
+  const { getFirestore, FieldValue, Timestamp } = await import('firebase-admin/firestore');
+  return {
+    db: getFirestore(app),
+    FieldValue,
+    Timestamp,
+  };
 }
 
-export function getAdminAuth() {
-  return getAuth(getOrInitAdminApp());
+export async function getAdminAuth() {
+  const app = await getOrInitAdminApp();
+  const { getAuth } = await import('firebase-admin/auth');
+  return getAuth(app);
 }
-
-export { FieldValue, Timestamp };
