@@ -78,6 +78,22 @@
   --viz-rel-o: #38bdf8;
   --viz-rel-u: rgba(134, 239, 172, 0.38);
   --viz-rel-x: #c084fc;
+  /* ── Simplex Tableau Highlight Tokens (Dark Theme) ── */
+  --simplex-grid-border: rgba(74, 222, 128, 0.36);
+  --simplex-section-border: rgba(74, 222, 128, 0.75);
+  --simplex-zrow-bg: #07170d;
+  --simplex-tfoot-bg: #091c11;
+  --simplex-pivot-row-bg: #0c331d;
+  --simplex-pivot-row-border: #4ade80;
+  --simplex-pivot-row-text: #bbf7d0;
+  --simplex-pivot-col-bg: #072a36;
+  --simplex-pivot-col-header-bg: #0b3d4d;
+  --simplex-pivot-col-border: #22d3ee;
+  --simplex-pivot-col-text: #a5f3fc;
+  --simplex-pivot-cell-bg: #423006;
+  --simplex-pivot-cell-border: #fde047;
+  --simplex-pivot-cell-text: #fef08a;
+  --simplex-pivot-cell-glow: rgba(253, 224, 71, 0.42);
 }
 
 [data-theme='light'] {
@@ -160,4 +176,20 @@
   --viz-rel-o: #0284c7;
   --viz-rel-u: rgba(6, 78, 59, 0.35);
   --viz-rel-x: #7e22ce;
+  /* ── Simplex Tableau Highlight Tokens (Light Theme) ── */
+  --simplex-grid-border: rgba(6, 78, 59, 0.28);
+  --simplex-section-border: rgba(6, 78, 59, 0.68);
+  --simplex-zrow-bg: #f3f7f4;
+  --simplex-tfoot-bg: #eaf2ec;
+  --simplex-pivot-row-bg: #d1fae5;
+  --simplex-pivot-row-border: #059669;
+  --simplex-pivot-row-text: #022c22;
+  --simplex-pivot-col-bg: #e0f2fe;
+  --simplex-pivot-col-header-bg: #bae6fd;
+  --simplex-pivot-col-border: #0284c7;
+  --simplex-pivot-col-text: #0c4a6e;
+  --simplex-pivot-cell-bg: #fde68a;
+  --simplex-pivot-cell-border: #b45309;
+  --simplex-pivot-cell-text: #78350f;
+  --simplex-pivot-cell-glow: rgba(180, 83, 9, 0.24);
 }

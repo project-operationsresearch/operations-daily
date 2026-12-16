@@ -1,4 +1,4 @@
-# Operations Daily (v4.0.0)
+# Operations Daily (v4.0.1)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visual** (`/visual` — 12-module interactive Visual Studio & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.0.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visual** (`/visual` — 12-module interactive Visual Studio & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.0.1` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.

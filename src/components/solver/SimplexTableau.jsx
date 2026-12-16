@@ -118,87 +118,47 @@ const SimplexTableau = ({
   const iterationLabel = `I${iterationIndex}`;
 
   const isColRatioTest = Boolean(ratios?.some((r) => r?.col !== undefined));
+  const ratioFooterLabel = colRatioLabel ? (Array.isArray(colRatioLabel) ? colRatioLabel[0] : colRatioLabel) : 'NMR';
 
   return (
-    <div style={{ width: '100%', overflowX: 'auto', background: 'var(--bg-panel)', borderRadius: '8px', border: '2px solid var(--neon)' }}>
-      {title && (
-        <div
-          style={{
-            padding: '8px 12px',
-            background: 'var(--header-bg)',
-            borderBottom: '2px solid var(--neon)',
-            fontSize: '0.90rem',
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            color: 'var(--neon)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <span>{title}</span>
+    <div className="simplex-tableau-wrap">
+      {(title || pivot) && (
+        <div className="simplex-tableau-bar">
+          {title && <span className="simplex-tableau-title">{title}</span>}
           {pivot && (
-            <span style={{ fontSize: '0.85rem', color: 'var(--neon)', fontWeight: 600 }}>
-              Entering: <strong>{formatVariable(pivot.enteringVar)}</strong> | Leaving: <strong>{formatVariable(pivot.leavingVar)}</strong> | Pivot: <strong><FractionValue value={pivot.value} /></strong>
-            </span>
+            <div className="simplex-pivot-legend">
+              <span className="simplex-legend-chip">
+                <span className="simplex-legend-swatch is-row" aria-hidden="true" />
+                <span>PIVOT ROW ({formatVariable(pivot.leavingVar)})</span>
+              </span>
+              <span className="simplex-legend-chip">
+                <span className="simplex-legend-swatch is-col" aria-hidden="true" />
+                <span>PIVOT COL ({formatVariable(pivot.enteringVar)})</span>
+              </span>
+              <span className="simplex-legend-chip">
+                <span className="simplex-legend-swatch is-cell" aria-hidden="true" />
+                <span>PIVOT: <strong><FractionValue value={pivot.value} /></strong></span>
+              </span>
+            </div>
           )}
         </div>
       )}
 
-      <table
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          textAlign: 'center',
-          fontFamily: 'var(--font-retro)',
-          fontSize: '0.92rem',
-          background: 'var(--table-bg)',
-          color: 'var(--neon)',
-        }}
-      >
+      <table className={`simplex-tableau-table${isColRatioTest ? ' has-tfoot' : ''}`}>
         <thead>
-          <tr style={{ background: 'var(--table-th-bg)', borderBottom: '2px solid var(--border-panel, var(--neon))' }}>
+          <tr>
             {/* Iteration Header (e.g. I0, I1, I2) */}
-            <th
-              style={{
-                padding: '10px 14px',
-                borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                color: 'var(--text-main, #4ade80)',
-                minWidth: '55px',
-              }}
-            >
+            <th style={{ minWidth: '55px' }}>
               {iterationLabel}
             </th>
 
             {/* Basic Variables Column Header */}
-            <th
-              style={{
-                padding: '10px 14px',
-                borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                color: 'var(--text-main, #4ade80)',
-                minWidth: '60px',
-              }}
-            >
+            <th style={{ minWidth: '60px' }}>
               BV
             </th>
 
             {/* Explicit Z Column Header */}
-            <th
-              style={{
-                padding: '10px 14px',
-                borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                color: 'var(--text-main, #4ade80)',
-                minWidth: '50px',
-              }}
-            >
+            <th className="col-z" style={{ minWidth: '50px' }}>
               {objectiveName}
             </th>
 
@@ -210,18 +170,8 @@ const SimplexTableau = ({
               return (
                 <th
                   key={colName}
-                  style={{
-                    padding: '10px 14px',
-                    borderRight: isPivotCol ? '2px solid var(--border-panel, #4ade80)' : '1.5px solid var(--border-panel, #4ade80)',
-                    borderLeft: isPivotCol ? '2px solid var(--border-panel, #4ade80)' : 'none',
-                    borderTop: isPivotCol ? '2.5px solid var(--border-panel, #4ade80)' : 'none',
-                    fontWeight: 800,
-                    letterSpacing: '0.1em',
-                    color: 'var(--text-main, #4ade80)',
-                    background: isPivotCol ? 'var(--neon-faint, rgba(74, 222, 128, 0.22))' : 'transparent',
-                    boxShadow: isPivotCol ? 'inset 0 0 14px rgba(74, 222, 128, 0.3)' : 'none',
-                    minWidth: '60px',
-                  }}
+                  className={isPivotCol ? 'is-pivot-col' : undefined}
+                  style={{ minWidth: '60px' }}
                 >
                   {formatVariable(colName)}
                 </th>
@@ -229,29 +179,12 @@ const SimplexTableau = ({
             })}
 
             {/* RHS Column Header */}
-            <th
-              style={{
-                padding: '10px 14px',
-                borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                color: 'var(--text-main, #4ade80)',
-                minWidth: '70px',
-              }}
-            >
+            <th className="col-rhs" style={{ minWidth: '70px' }}>
               RHS
             </th>
 
             {/* Ratio Column Header (PMR) */}
-            <th
-              style={{
-                padding: '10px 14px',
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                color: 'var(--text-main, #4ade80)',
-                minWidth: '65px',
-              }}
-            >
+            <th className="col-pmr" style={{ minWidth: '65px' }}>
               PMR
             </th>
           </tr>
@@ -275,54 +208,19 @@ const SimplexTableau = ({
             const ratioItem = ratios?.find((r) => r?.row === rIdx);
 
             return (
-              <tr
-                key={rIdx}
-                style={{
-                  borderTop: isPivotRow ? '2px solid var(--border-panel, #4ade80)' : 'none',
-                  borderBottom: isPivotRow ? '2px solid var(--border-panel, #4ade80)' : rIdx === totalRows - 1 && !isColRatioTest ? 'none' : '1.5px solid var(--border-panel, #4ade80)',
-                  background: isPivotRow
-                    ? 'var(--neon-faint, rgba(74, 222, 128, 0.2))'
-                    : isZRow
-                    ? 'var(--neon-faint, rgba(74, 222, 128, 0.05))'
-                    : 'transparent',
-                }}
-              >
+              <tr key={rIdx} className={isZRow ? 'is-z-row' : undefined}>
                 {/* 1. Row Number (R1, R2, R3...) */}
-                <td
-                  style={{
-                    padding: '9px 12px',
-                    borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                    fontWeight: isPivotRow ? 900 : 700,
-                    letterSpacing: '0.08em',
-                    color: 'var(--text-main, #4ade80)',
-                    background: isPivotRow ? 'var(--neon-faint, rgba(74, 222, 128, 0.25))' : 'transparent',
-                  }}
-                >
+                <td className={['col-row-num', isPivotRow ? 'is-pivot-row' : ''].filter(Boolean).join(' ')}>
                   {rowNumberLabel}
                 </td>
 
                 {/* 2. BV (Basic Variable) */}
-                <td
-                  style={{
-                    padding: '9px 12px',
-                    borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                    fontWeight: 800,
-                    color: 'var(--text-main, #4ade80)',
-                    background: isPivotRow ? 'var(--neon-faint, rgba(74, 222, 128, 0.25))' : 'transparent',
-                  }}
-                >
+                <td className={['col-bv', isPivotRow ? 'is-pivot-row' : ''].filter(Boolean).join(' ')}>
                   {formatVariable(bvName)}
                 </td>
 
                 {/* 3. Z Coefficient */}
-                <td
-                  style={{
-                    padding: '9px 12px',
-                    borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                    fontWeight: isZRow ? 800 : 500,
-                    color: 'var(--text-main, #4ade80)',
-                  }}
-                >
+                <td className={['col-z', isPivotRow ? 'is-pivot-row' : ''].filter(Boolean).join(' ')}>
                   {zCoeff}
                 </td>
 
@@ -332,54 +230,32 @@ const SimplexTableau = ({
                   const cellVal = origCol !== -1 && row[origCol] !== undefined ? row[origCol] : 0;
                   const isPivotCell = pivot && pivot.row === rIdx && pivot.col === origCol;
                   const isPivotCol = pivot && pivot.col === origCol;
+                  const isPivotColEnd = isPivotCol && isZRow && !isColRatioTest;
+
+                  const cellClass = isPivotCell
+                    ? 'is-pivot-cell'
+                    : [
+                        isPivotCol ? 'is-pivot-col' : '',
+                        isPivotColEnd ? 'is-pivot-col-end' : '',
+                        isPivotRow ? 'is-pivot-row' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined;
 
                   return (
-                    <td
-                      key={colName}
-                      style={{
-                        padding: '9px 12px',
-                        borderTop: isPivotCell ? '2px solid var(--border-panel, #4ade80)' : 'none',
-                        borderBottom: isPivotCell ? '2px solid var(--border-panel, #4ade80)' : 'none',
-                        borderLeft: isPivotCell ? '2px solid var(--border-panel, #4ade80)' : isPivotCol ? '2px solid var(--border-panel, #4ade80)' : 'none',
-                        borderRight: isPivotCell ? '2px solid var(--border-panel, #4ade80)' : isPivotCol ? '2px solid var(--border-panel, #4ade80)' : '1.5px solid var(--border-panel, #4ade80)',
-                        color: 'var(--text-main, #4ade80)',
-                        background: isPivotCell
-                          ? 'var(--neon-dim, rgba(74, 222, 128, 0.35))'
-                          : isPivotCol
-                          ? 'var(--neon-faint, rgba(74, 222, 128, 0.22))'
-                          : isPivotRow
-                          ? 'var(--neon-faint, rgba(74, 222, 128, 0.2))'
-                          : 'transparent',
-                        fontWeight: isPivotCell ? 900 : isPivotCol || isPivotRow ? 800 : isZRow ? 700 : 500,
-                      }}
-                    >
+                    <td key={colName} className={cellClass}>
                       <FractionValue value={cellVal} />
                     </td>
                   );
                 })}
 
                 {/* 5. RHS Column */}
-                <td
-                  style={{
-                    padding: '9px 12px',
-                    borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                    fontWeight: 700,
-                    color: 'var(--text-main, #4ade80)',
-                    background: isPivotRow ? 'var(--neon-faint, rgba(74, 222, 128, 0.2))' : 'transparent',
-                  }}
-                >
+                <td className={['col-rhs', isPivotRow ? 'is-pivot-row' : ''].filter(Boolean).join(' ')}>
                   <FractionValue value={row[rhsColIdx]} />
                 </td>
 
                 {/* 6. Ratio Column (PMR) */}
-                <td
-                  style={{
-                    padding: '9px 12px',
-                    color: 'var(--text-main, #4ade80)',
-                    fontWeight: isPivotRow ? 800 : 500,
-                    background: isPivotRow ? 'var(--neon-faint, rgba(74, 222, 128, 0.22))' : 'transparent',
-                  }}
-                >
+                <td className={['col-pmr', isPivotRow ? 'is-pivot-row' : ''].filter(Boolean).join(' ')}>
                   {(() => {
                     if (isZRow) return '-';
                     if (!ratioItem) return '-';
@@ -396,36 +272,12 @@ const SimplexTableau = ({
 
         {isColRatioTest && (
           <tfoot>
-            <tr style={{ background: 'var(--table-th-bg)', borderTop: '2px solid var(--border-panel, var(--neon))' }}>
-              <td
-                style={{
-                  padding: '9px 12px',
-                  borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                  color: 'var(--text-main, #4ade80)',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
-                }}
-              >
-                {colRatioLabel ? (Array.isArray(colRatioLabel) ? colRatioLabel[0] : colRatioLabel) : 'NMR'}
+            <tr>
+              <td className="col-row-num" style={{ fontWeight: 800, fontSize: '0.82rem' }}>
+                {ratioFooterLabel}
               </td>
-              <td
-                style={{
-                  padding: '9px 12px',
-                  borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                  color: 'var(--text-main, #4ade80)',
-                }}
-              >
-                —
-              </td>
-              <td
-                style={{
-                  padding: '9px 12px',
-                  borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                  color: 'var(--text-main, #4ade80)',
-                }}
-              >
-                —
-              </td>
+              <td className="col-bv">—</td>
+              <td className="col-z">—</td>
               {varHeaders.map((colName, vIdx) => {
                 const origCol = varColIndices[vIdx];
                 const ratioItem = ratios.find((r) => r?.col === origCol);
@@ -434,13 +286,7 @@ const SimplexTableau = ({
                 return (
                   <td
                     key={colName}
-                    style={{
-                      padding: '9px 12px',
-                      borderRight: '1.5px solid var(--border-panel, #4ade80)',
-                      color: 'var(--text-main, #4ade80)',
-                      background: isPivot ? 'var(--neon-faint, rgba(74, 222, 128, 0.22))' : 'transparent',
-                      fontWeight: isPivot ? 800 : 500,
-                    }}
+                    className={isPivot ? 'is-pivot-col is-pivot-col-end' : undefined}
                   >
                     {ratioItem ? (
                       <FractionValue value={ratioItem.value} />
@@ -450,8 +296,8 @@ const SimplexTableau = ({
                   </td>
                 );
               })}
-              <td style={{ padding: '9px 12px', borderRight: '1.5px solid var(--border-panel, #4ade80)', color: 'var(--text-main, #4ade80)' }}>—</td>
-              <td style={{ padding: '9px 12px', color: 'var(--text-main, #4ade80)' }}>—</td>
+              <td className="col-rhs">—</td>
+              <td className="col-pmr">—</td>
             </tr>
           </tfoot>
         )}

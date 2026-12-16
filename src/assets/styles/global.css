@@ -1373,6 +1373,208 @@ td input:focus {
   box-shadow: 0 0 10px var(--neon-dim) !important;
 }
 
+/* ─── Standardized Simplex Tableau (Dual-Theme Pivot & Grid Styling) ─── */
+.simplex-tableau-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--bg-panel);
+  border-radius: 8px;
+  border: 2px solid var(--table-border, var(--neon));
+  -webkit-overflow-scrolling: touch;
+}
+
+.simplex-tableau-bar {
+  padding: 7px 12px;
+  background: var(--header-bg);
+  border-bottom: 1.5px solid var(--simplex-section-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-family: var(--font-retro);
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.simplex-tableau-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-main);
+}
+
+.simplex-pivot-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.simplex-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.simplex-legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.simplex-legend-swatch.is-row {
+  background: var(--simplex-pivot-row-bg);
+  border: 1.5px solid var(--simplex-pivot-row-border);
+}
+
+.simplex-legend-swatch.is-col {
+  background: var(--simplex-pivot-col-bg);
+  border: 1.5px solid var(--simplex-pivot-col-border);
+}
+
+.simplex-legend-swatch.is-cell {
+  background: var(--simplex-pivot-cell-bg);
+  border: 1.5px solid var(--simplex-pivot-cell-border);
+}
+
+.simplex-tableau-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  text-align: center;
+  font-family: var(--font-retro);
+  font-size: 0.92rem;
+  background-color: var(--table-bg);
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.simplex-tableau-table th,
+.simplex-tableau-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--simplex-grid-border);
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.simplex-tableau-table th:first-child,
+.simplex-tableau-table td:first-child {
+  border-left: none;
+}
+
+.simplex-tableau-table th:last-child,
+.simplex-tableau-table td:last-child {
+  border-right: none;
+}
+
+.simplex-tableau-table thead tr:first-child th {
+  border-top: none;
+}
+
+.simplex-tableau-table:not(.has-tfoot) tbody tr:last-child td,
+.simplex-tableau-table.has-tfoot tfoot tr:last-child td {
+  border-bottom: none;
+}
+
+.simplex-tableau-table thead th {
+  padding: 10px 14px;
+  background-color: var(--table-th-bg);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  border-bottom: 2px solid var(--simplex-section-border);
+}
+
+.simplex-tableau-table tbody td {
+  background-color: var(--table-bg);
+  font-weight: 500;
+}
+
+.simplex-tableau-table tbody tr.is-z-row td {
+  background-color: var(--simplex-zrow-bg);
+  border-top: 2px solid var(--simplex-section-border);
+  font-weight: 700;
+}
+
+.simplex-tableau-table tfoot td {
+  background-color: var(--simplex-tfoot-bg);
+  border-top: 2px solid var(--simplex-section-border);
+  font-weight: 600;
+}
+
+.simplex-tableau-table th.col-z,
+.simplex-tableau-table td.col-z {
+  border-right: 1.5px solid var(--simplex-section-border);
+}
+
+.simplex-tableau-table th.col-rhs,
+.simplex-tableau-table td.col-rhs {
+  border-left: 1.5px solid var(--simplex-section-border);
+}
+
+.simplex-tableau-table td.col-row-num {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.simplex-tableau-table td.col-bv {
+  font-weight: 800;
+}
+
+.simplex-tableau-table td.col-rhs {
+  font-weight: 700;
+}
+
+.simplex-tableau-table tbody td.is-pivot-row {
+  background-color: var(--simplex-pivot-row-bg);
+  color: var(--simplex-pivot-row-text);
+  font-weight: 800;
+  box-shadow: inset 0 2px 0 var(--simplex-pivot-row-border), inset 0 -2px 0 var(--simplex-pivot-row-border);
+}
+
+.simplex-tableau-table tbody td.is-pivot-row:first-child {
+  font-weight: 900;
+  box-shadow: inset 3px 0 0 var(--simplex-pivot-row-border), inset 0 2px 0 var(--simplex-pivot-row-border), inset 0 -2px 0 var(--simplex-pivot-row-border);
+}
+
+.simplex-tableau-table tbody td.is-pivot-row:last-child {
+  box-shadow: inset -3px 0 0 var(--simplex-pivot-row-border), inset 0 2px 0 var(--simplex-pivot-row-border), inset 0 -2px 0 var(--simplex-pivot-row-border);
+}
+
+.simplex-tableau-table thead th.is-pivot-col {
+  background-color: var(--simplex-pivot-col-header-bg);
+  color: var(--simplex-pivot-col-text);
+  font-weight: 900;
+  box-shadow: inset 0 3px 0 var(--simplex-pivot-col-border), inset 2px 0 0 var(--simplex-pivot-col-border), inset -2px 0 0 var(--simplex-pivot-col-border);
+}
+
+.simplex-tableau-table tbody td.is-pivot-col,
+.simplex-tableau-table tbody tr.is-z-row td.is-pivot-col,
+.simplex-tableau-table tfoot td.is-pivot-col {
+  background-color: var(--simplex-pivot-col-bg);
+  color: var(--simplex-pivot-col-text);
+  font-weight: 800;
+  box-shadow: inset 2px 0 0 var(--simplex-pivot-col-border), inset -2px 0 0 var(--simplex-pivot-col-border);
+}
+
+.simplex-tableau-table tbody td.is-pivot-col-end,
+.simplex-tableau-table tbody tr.is-z-row td.is-pivot-col-end,
+.simplex-tableau-table tfoot td.is-pivot-col-end {
+  box-shadow: inset 2px 0 0 var(--simplex-pivot-col-border), inset -2px 0 0 var(--simplex-pivot-col-border), inset 0 -3px 0 var(--simplex-pivot-col-border);
+}
+
+.simplex-tableau-table tbody td.is-pivot-cell {
+  background-color: var(--simplex-pivot-cell-bg);
+  color: var(--simplex-pivot-cell-text);
+  font-weight: 900;
+  box-shadow: inset 0 0 0 2.5px var(--simplex-pivot-cell-border), inset 0 0 12px var(--simplex-pivot-cell-glow);
+}
+
 /* ─── Window Icon Card ─── */
 .window-card {
   cursor: pointer;

@@ -42,6 +42,9 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
   });
 
   const finalLpTableauStep = steps[steps.length - 1];
+  let currentIteration = Number.isInteger(finalLpTableauStep?.iterationIndex)
+    ? finalLpTableauStep.iterationIndex
+    : 0;
   let currentTableau = finalLpTableauStep.tableau.map((r) => r.map((c) => toFraction(c)));
   let currentColHeaders = [...finalLpTableauStep.colHeaders];
   let currentBasicVars = [...finalLpTableauStep.basicVars];
@@ -241,6 +244,7 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
       type: 'ADD_CUT_TABLEAU',
       title: `Cut #${cutNumber}: Add the Cut into the Simplex Table`,
       description: 'ADD THE CUT INTO THE SIMPLEX TABLE',
+      iterationIndex: currentIteration,
       tableau: formatTableauValues(workingTableau),
       basicVars: [...workingBasicVars],
       colHeaders: [...newColHeaders],
@@ -321,6 +325,7 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
         type: 'NMR_PIVOT_SELECTION',
         title: 'Display Negative Maximum Ratio and Highlight Pivot Row and Column (NMR)',
         description: 'DISPLAY NEGATIVE MAXIMUM RATIO AND HIGHLIGHT PIVOT ROW (NMR) AND COLUMN',
+        iterationIndex: currentIteration,
         tableau: formatTableauValues(workingTableau),
         basicVars: [...workingBasicVars],
         colHeaders: [...newColHeaders],
@@ -384,6 +389,7 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
 
       workingTableau = nextTableau;
       workingBasicVars = nextBasicVars;
+      currentIteration++;
       negRowIdx = findMostNegativeRhsRow(workingTableau);
 
       const postFrac = negRowIdx === -1 ? getFractionalDecisionVars(workingTableau, workingBasicVars) : [];
@@ -395,6 +401,7 @@ export function solveCuttingPlane({ isMax = true, objective = [], constraints = 
         type: 'CUT_ITERATION_TABLEAU',
         title: 'Perform Elementary Row Operations and Form Next Iteration Table',
         description: 'PERFORM ELEMENTARY ROW OPERATIONS AND FORM NEXT ITERATION TABLE. PERFORM NEGATION ROW OPERATION FOR NEGATIVE RHS',
+        iterationIndex: currentIteration,
         tableau: formatTableauValues(workingTableau),
         basicVars: [...workingBasicVars],
         colHeaders: [...newColHeaders],
