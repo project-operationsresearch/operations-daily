@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import CalendarSection from './CalendarSection';
 import ChallengeDetailModal from './ChallengeDetailModal';
+import StreakBanner from '../challenge/StreakBanner';
 import {
   getChallengeModelForDate,
   isAccessibleChallengeDate,
@@ -10,6 +11,7 @@ import {
   getChallengeHistory,
   fetchAllChallengeHistoryFromCloud,
 } from '../../services/api';
+import { computeAllChallengeStreaks } from '../../services/streakService';
 
 /* ─────────────────────────────────────────────────
    ChallengeCalendarView
@@ -49,6 +51,8 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
     };
   }, []);
 
+  const streaks = useMemo(() => computeAllChallengeStreaks(solvedByTrack), [solvedByTrack]);
+
   const handleInspectChallenge = (track, dateKey, record, model) => {
     if (!isAccessibleChallengeDate(dateKey)) {
       return;
@@ -87,6 +91,9 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
           maxHeight: 'none',
         }}
       >
+        {/* Streak Summary Banner */}
+        <StreakBanner streaks={streaks} variant="full" />
+
         {/* Cognitive Legend Bar */}
         <div
           style={{
@@ -179,6 +186,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_ST}
                 track="OM_ST"
                 solvedDates={solvedByTrack.OM_ST}
+                trackStreak={streaks.byTrack.OM_ST}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -186,6 +194,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_FL}
                 track="OM_FL"
                 solvedDates={solvedByTrack.OM_FL}
+                trackStreak={streaks.byTrack.OM_FL}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -193,6 +202,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_LY}
                 track="OM_LY"
                 solvedDates={solvedByTrack.OM_LY}
+                trackStreak={streaks.byTrack.OM_LY}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -200,6 +210,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_FC}
                 track="OM_FC"
                 solvedDates={solvedByTrack.OM_FC}
+                trackStreak={streaks.byTrack.OM_FC}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -207,6 +218,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_CB}
                 track="OM_CB"
                 solvedDates={solvedByTrack.OM_CB}
+                trackStreak={streaks.byTrack.OM_CB}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -214,6 +226,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OM_LQ}
                 track="OM_LQ"
                 solvedDates={solvedByTrack.OM_LQ}
+                trackStreak={streaks.byTrack.OM_LQ}
                 onInspectChallenge={handleInspectChallenge}
               />
             </>
@@ -224,6 +237,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OR2_DP}
                 track="OR2_DP"
                 solvedDates={solvedByTrack.OR2_DP}
+                trackStreak={streaks.byTrack.OR2_DP}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -231,6 +245,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OR2_ST}
                 track="OR2_ST"
                 solvedDates={solvedByTrack.OR2_ST}
+                trackStreak={streaks.byTrack.OR2_ST}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -238,6 +253,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OR2_DG}
                 track="OR2_DG"
                 solvedDates={solvedByTrack.OR2_DG}
+                trackStreak={streaks.byTrack.OR2_DG}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -245,6 +261,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.OR2_NL}
                 track="OR2_NL"
                 solvedDates={solvedByTrack.OR2_NL}
+                trackStreak={streaks.byTrack.OR2_NL}
                 onInspectChallenge={handleInspectChallenge}
               />
             </>
@@ -255,6 +272,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.LP}
                 track="LP"
                 solvedDates={solvedByTrack.LP}
+                trackStreak={streaks.byTrack.LP}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -262,6 +280,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.IP}
                 track="IP"
                 solvedDates={solvedByTrack.IP}
+                trackStreak={streaks.byTrack.IP}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -269,6 +288,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.SA}
                 track="SA"
                 solvedDates={solvedByTrack.SA}
+                trackStreak={streaks.byTrack.SA}
                 onInspectChallenge={handleInspectChallenge}
               />
               <CalendarSection
@@ -276,6 +296,7 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
                 storageKey={CHALLENGE_KEYS.SP}
                 track="SP"
                 solvedDates={solvedByTrack.SP}
+                trackStreak={streaks.byTrack.SP}
                 onInspectChallenge={handleInspectChallenge}
               />
             </>

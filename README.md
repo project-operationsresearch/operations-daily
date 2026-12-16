@@ -1,4 +1,4 @@
-# Operations Daily (v4.0.1)
+# Operations Daily (v4.1.0)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visual** (`/visual` — 12-module interactive Visual Studio & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.0.1` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visual** (`/visual` — 12-module interactive Visual Studio & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.1.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.
@@ -46,6 +46,7 @@ An educational and professional Operations Research suite engineered with dual h
   * **OM:** Daily Scheduling Theory (`OM_ST`), Daily Facility Location (`OM_FL`), Daily Facility Layout (`OM_LY`), Daily Forecasting & Planning (`OM_FC`), Daily Cost–Benefit Analysis (`OM_CB`), and Daily Lean & Quality (`OM_LQ`).
   * All deterministically seeded by calendar date (`YYYY-MM-DD`) starting from **August 2026** through the current local date.
 * **Challenge Integrity Lockout:** Order-invariant, cross-solver protection blocks active today's challenges from being solved inside the solver engines while permitting past archived challenges (`2026-08-01` to yesterday) to launch directly via **Run Directly in Solver** (`Archive Practice Mode`).
+* **Daily Streak Counter & Near-Reset Reminders:** Overall consecutive live-day streak across all 14 tracks plus per-track mini-streaks (excluding Archive Practice Mode backfills), with guest-to-cloud streak merge on Google Sign-In and optional near-reset email notifications (`1h`/`2h`/`3h`/`6h` before local midnight via Vercel Schedules + Gmail SMTP).
 * **Exact Fraction Inputs & Live Countdown:** Accepts exact integer, decimal, and rational (`a/b`) submissions with a live midnight reset countdown for active daily challenges.
 
 ### 4. History & Cloud Sync
@@ -54,7 +55,7 @@ An educational and professional Operations Research suite engineered with dual h
 * **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
 
 ### 5. Settings
-* **Account:** Google Sign-In authentication and manual cloud sync controls.
+* **Account:** Google Sign-In authentication, manual cloud sync controls, and Daily Reset Email Reminder preferences (`1h`/`2h`/`3h`/`6h`, streak-at-risk filter, timezone sync, and test email).
 * **Theme:** Instant **Dark Theme** and **Light Theme** switching.
 * **Number Display:** System-wide toggle between **Exact Fractions** and **Rounded Decimals** (`0` to `6` decimal places).
 * **Review:** Interactive SUS Feedback QR card, 5-star rating submission, and an in-app **Report a Bug** form (module, severity, steps, optional contact) that submits silently to Google Forms with auto-collected client context.

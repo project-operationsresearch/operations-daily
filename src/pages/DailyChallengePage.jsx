@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import CourseSelectionHub from '../components/layout/CourseSelectionHub';
@@ -8,9 +8,12 @@ import OR2ChallengeDisplay from '../components/challenge/OR2ChallengeDisplay';
 import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
 import SubmissionForm from '../components/challenge/SubmissionForm';
 import CountdownTimer from '../components/challenge/CountdownTimer';
+import StreakBanner from '../components/challenge/StreakBanner';
 import { DPIcon, QTIcon, ICIcon, NLPIcon, STIcon, FLIcon, LYIcon, ForecastingIcon, CostBenefitIcon, LeanQualityIcon } from '../components/common/RetroIcons';
 import MathText from '../components/common/MathText';
 import { formatVariable } from '../services/mathFormatting';
+import { useChallengeStreaks } from '../hooks/useChallengeStreaks';
+import { useAuth } from '../context/AuthContext';
 
 import iconDailyLP from '../assets/icons/icon-lp.svg';
 import iconDailyIP from '../assets/icons/icon-ip.svg';
@@ -37,9 +40,14 @@ import { FractionValue } from '../components/solver/SimplexTableau';
 import { useNumberFormat } from '../context/NumberFormatContext';
 import { formatNumericValue, formatEmbeddedFractions } from '../services/numberFormatService';
 
+const REMINDER_NUDGE_DISMISSED_KEY = 'op_reminder_nudge_dismissed';
+
 const DailyChallengePage = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { formatConfig } = useNumberFormat();
+  const { user, reminderPrefs } = useAuth();
+  const streaks = useChallengeStreaks();
   const detectCourse = (t) => {
     const up = String(t || '').toUpperCase();
     if (up.startsWith('OR2_')) return 'OR2';
@@ -57,6 +65,22 @@ const DailyChallengePage = () => {
   );
   const [feedback, setFeedback] = useState(null);
   const [userSingleAnswer, setUserSingleAnswer] = useState('');
+  const [showReminderNudge, setShowReminderNudge] = useState(false);
+
+  const getTrackBadge = (trackKey) => {
+    const tStreak = streaks?.byTrack?.[trackKey];
+    if (!tStreak) return null;
+    if (tStreak.solvedToday && tStreak.currentStreak > 0) {
+      return { label: `✓ ${tStreak.currentStreak}D`, tone: 'done' };
+    }
+    if (tStreak.solvedToday) {
+      return { label: '✓ TODAY', tone: 'done' };
+    }
+    if (tStreak.currentStreak > 0) {
+      return { label: `⚠ ${tStreak.currentStreak}D`, tone: 'at-risk' };
+    }
+    return null;
+  };
 
   useEffect(() => {
     if (location.state?.track) {
@@ -112,7 +136,16 @@ const DailyChallengePage = () => {
   // Mark in local storage & cloud
   const recordSolve = (track, modelSnap) => {
     try {
-      markChallengeAsSolved(track, activeDateKey, modelSnap);
+      markChallengeAsSolved(track, activeDateKey, modelSnap, { isLiveSolve: isCurrentActiveDay });
+      if (isCurrentActiveDay && user && !reminderPrefs?.emailRemindersEnabled) {
+        try {
+          if (!localStorage.getItem(REMINDER_NUDGE_DISMISSED_KEY)) {
+            setShowReminderNudge(true);
+          }
+        } catch {
+          // ignore storage access issues
+        }
+      }
     } catch (e) {
       console.error(e);
     }
@@ -234,6 +267,7 @@ const DailyChallengePage = () => {
     return (
       <CourseSelectionHub
         section="challenge"
+        headerSlot={<StreakBanner streaks={streaks} variant="full" />}
         onSelectOR1={() => setSelectedCourse('OR1')}
         onSelectOR2={() => setSelectedCourse('OR2')}
         onSelectOM={() => setSelectedCourse('OM')}
@@ -253,41 +287,49 @@ const DailyChallengePage = () => {
       {!selectedChallenge ? (
         /* Daily Challenge Selection Hub (OR I, OR II, or OM) */
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <StreakBanner streaks={streaks} variant="full" />
+
           {selectedCourse === 'OM' ? (
             <div className="om-challenge-grid px-4">
               <Window
                 title="DAILY SCHEDULING THEORY"
                 svgIcon={<STIcon />}
+                badge={getTrackBadge('OM_ST')}
                 onClick={() => handleSelectTrackFromHub('OM_ST')}
                 altText="Daily Scheduling Theory Challenge"
               />
               <Window
                 title="DAILY FACILITY LOCATION"
                 svgIcon={<FLIcon />}
+                badge={getTrackBadge('OM_FL')}
                 onClick={() => handleSelectTrackFromHub('OM_FL')}
                 altText="Daily Facility Location Challenge"
               />
               <Window
                 title="DAILY FACILITY LAYOUT"
                 svgIcon={<LYIcon />}
+                badge={getTrackBadge('OM_LY')}
                 onClick={() => handleSelectTrackFromHub('OM_LY')}
                 altText="Daily Facility Layout & Line Balancing Challenge"
               />
               <Window
                 title="DAILY FORECASTING & PLANNING"
                 svgIcon={<ForecastingIcon />}
+                badge={getTrackBadge('OM_FC')}
                 onClick={() => handleSelectTrackFromHub('OM_FC')}
                 altText="Daily Forecasting & Aggregate Planning Challenge"
               />
               <Window
                 title="DAILY COST–BENEFIT ANALYSIS"
                 svgIcon={<CostBenefitIcon />}
+                badge={getTrackBadge('OM_CB')}
                 onClick={() => handleSelectTrackFromHub('OM_CB')}
                 altText="Daily Cost–Benefit Analysis Challenge"
               />
               <Window
                 title="DAILY LEAN & QUALITY"
                 svgIcon={<LeanQualityIcon />}
+                badge={getTrackBadge('OM_LQ')}
                 onClick={() => handleSelectTrackFromHub('OM_LQ')}
                 altText="Daily Lean, Total Productive Maintenance & Quality Challenge"
               />
@@ -297,24 +339,28 @@ const DailyChallengePage = () => {
               <Window
                 title="DAILY DYNAMIC & GOAL"
                 svgIcon={<DPIcon />}
+                badge={getTrackBadge('OR2_DP')}
                 onClick={() => handleSelectTrackFromHub('OR2_DP')}
                 altText="Daily Dynamic & Goal Programming Challenge"
               />
               <Window
                 title="DAILY QUEUEING & MARKOV"
                 svgIcon={<QTIcon />}
+                badge={getTrackBadge('OR2_ST')}
                 onClick={() => handleSelectTrackFromHub('OR2_ST')}
                 altText="Daily Queueing & Markov Chains Challenge"
               />
               <Window
                 title="DAILY INVENTORY, DECISION & GAME"
                 svgIcon={<ICIcon />}
+                badge={getTrackBadge('OR2_DG')}
                 onClick={() => handleSelectTrackFromHub('OR2_DG')}
                 altText="Daily Inventory, Decision & Game Theory Challenge"
               />
               <Window
                 title="DAILY NONLINEAR PROGRAMMING"
                 svgIcon={<NLPIcon />}
+                badge={getTrackBadge('OR2_NL')}
                 onClick={() => handleSelectTrackFromHub('OR2_NL')}
                 altText="Daily Nonlinear & Parabolic Programming Challenge"
               />
@@ -324,6 +370,7 @@ const DailyChallengePage = () => {
               <Window
                 title="DAILY LINEAR PROGRAMMING"
                 iconSrc={iconDailyLP}
+                badge={getTrackBadge('LP')}
                 onClick={() => handleSelectTrackFromHub('LP')}
                 altText="Daily Linear Programming Challenge"
               />
@@ -331,6 +378,7 @@ const DailyChallengePage = () => {
               <Window
                 title="DAILY INTEGER PROGRAMMING"
                 iconSrc={iconDailyIP}
+                badge={getTrackBadge('IP')}
                 onClick={() => handleSelectTrackFromHub('IP')}
                 altText="Daily Integer Programming Challenge"
               />
@@ -338,6 +386,7 @@ const DailyChallengePage = () => {
               <Window
                 title="DAILY SENSITIVITY ANALYSIS"
                 iconSrc={iconDailySA}
+                badge={getTrackBadge('SA')}
                 onClick={() => handleSelectTrackFromHub('SA')}
                 altText="Daily Sensitivity Analysis Challenge"
               />
@@ -345,6 +394,7 @@ const DailyChallengePage = () => {
               <Window
                 title="DAILY SPECIAL MODELS"
                 iconSrc={iconDailySP}
+                badge={getTrackBadge('SP')}
                 onClick={() => handleSelectTrackFromHub('SP')}
                 altText="Daily Special Models Challenge"
               />
@@ -393,6 +443,7 @@ const DailyChallengePage = () => {
                   <span>NEXT ROTATION IN:</span>
                   <CountdownTimer />
                 </div>
+                <StreakBanner streaks={streaks} variant="compact" showReminderShortcut={false} />
               </>
             ) : (
               <>
@@ -420,7 +471,7 @@ const DailyChallengePage = () => {
                       color: 'var(--badge-text)',
                     }}
                   >
-                    ARCHIVE PRACTICE MODE
+                    ARCHIVE PRACTICE MODE (NOT COUNTED IN STREAK)
                   </span>
                 )}
               </>
@@ -706,6 +757,39 @@ const DailyChallengePage = () => {
               )}
             </div>
           </div>
+
+          {showReminderNudge && user && !reminderPrefs?.emailRemindersEnabled && (
+            <div className="streak-nudge-bar" role="status">
+              <span className="streak-nudge-text">
+                KEEP YOUR STREAK ALIVE — GET AN EMAIL REMINDER BEFORE DAILY RESET
+              </span>
+              <div className="streak-nudge-actions">
+                <button
+                  type="button"
+                  className="pill-button"
+                  style={{ fontSize: '0.76rem', padding: '6px 14px' }}
+                  onClick={() => navigate('/settings', { state: { initialView: 'account' } })}
+                >
+                  ENABLE IN ACCOUNT
+                </button>
+                <button
+                  type="button"
+                  className="pill-button"
+                  style={{ fontSize: '0.74rem', padding: '6px 12px', opacity: 0.78 }}
+                  onClick={() => {
+                    setShowReminderNudge(false);
+                    try {
+                      localStorage.setItem(REMINDER_NUDGE_DISMISSED_KEY, '1');
+                    } catch {
+                      // ignore storage access issues
+                    }
+                  }}
+                >
+                  DISMISS
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

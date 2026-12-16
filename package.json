@@ -1,7 +1,7 @@
 {
   "name": "project-operations-daily",
   "private": true,
-  "version": "4.0.1",
+  "version": "4.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vercel/schedules": "^0.0.4",
     "firebase": "^12.19.0",
+    "firebase-admin": "^14.7.0",
+    "nodemailer": "^10.6.7",
     "qrcode": "^1.5.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

@@ -1,9 +1,29 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  VALID_REMINDER_HOURS,
+  getDetectedTimezone,
+  sendTestReminderEmail,
+} from '../../services/api';
 
 const AuthModal = ({ onClose }) => {
-  const { user, authReady, authLoading, syncStatus, lastSyncedAt, signInWithGoogle, logout, manualSync } = useAuth();
+  const {
+    user,
+    authReady,
+    authLoading,
+    syncStatus,
+    lastSyncedAt,
+    reminderPrefs,
+    saveReminderPrefs,
+    signInWithGoogle,
+    logout,
+    manualSync,
+  } = useAuth();
   const [feedback, setFeedback] = useState(null); // { type: 'error' | 'success', text: string }
+  const [reminderStatus, setReminderStatus] = useState(null);
+  const [testSending, setTestSending] = useState(false);
+
+  const detectedTz = getDetectedTimezone();
 
   const handleGoogleSignIn = async () => {
     setFeedback(null);
@@ -20,11 +40,59 @@ const AuthModal = ({ onClose }) => {
 
   const handleSignOut = async () => {
     setFeedback(null);
+    setReminderStatus(null);
     const result = await logout();
     if (!result.ok) {
       setFeedback({ type: 'error', text: result.message });
     } else {
       setFeedback({ type: 'success', text: 'SIGNED OUT. LOCAL GUEST SESSION ACTIVE.' });
+    }
+  };
+
+  const handleUpdateReminder = async (patch) => {
+    setReminderStatus(null);
+    const nextPrefs = {
+      emailRemindersEnabled: reminderPrefs?.emailRemindersEnabled ?? false,
+      reminderHoursBeforeReset: reminderPrefs?.reminderHoursBeforeReset ?? 2,
+      reminderTimezone: reminderPrefs?.reminderTimezone || detectedTz,
+      reminderOnlyWhenStreakAtRisk: reminderPrefs?.reminderOnlyWhenStreakAtRisk ?? false,
+      ...patch,
+    };
+    const res = await saveReminderPrefs(nextPrefs);
+    if (res?.ok) {
+      setReminderStatus({
+        type: 'success',
+        text: nextPrefs.emailRemindersEnabled
+          ? `REMINDERS ACTIVE (${nextPrefs.reminderHoursBeforeReset}H BEFORE MIDNIGHT · ${nextPrefs.reminderTimezone}).`
+          : 'DAILY RESET EMAIL REMINDERS TURNED OFF.',
+      });
+    } else {
+      setReminderStatus({
+        type: 'error',
+        text: res?.error || 'FAILED TO UPDATE REMINDER SETTINGS.',
+      });
+    }
+  };
+
+  const handleSendTest = async () => {
+    if (testSending) return;
+    setTestSending(true);
+    setReminderStatus(null);
+    try {
+      const res = await sendTestReminderEmail();
+      if (res?.ok) {
+        setReminderStatus({
+          type: 'success',
+          text: `✔ TEST EMAIL SENT TO ${res.sentTo || user?.email}. CHECK YOUR INBOX.`,
+        });
+      } else {
+        setReminderStatus({
+          type: 'error',
+          text: res?.error || 'FAILED TO SEND TEST EMAIL.',
+        });
+      }
+    } finally {
+      setTestSending(false);
     }
   };
 
@@ -126,6 +194,113 @@ const AuthModal = ({ onClose }) => {
             {syncLabel}
           </div>
 
+          {/* Daily Reset Email Reminder Preferences */}
+          <div className="reminder-prefs-card">
+            <div className="reminder-prefs-header">
+              <span className="reminder-prefs-title">DAILY RESET EMAIL REMINDERS</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(reminderPrefs?.emailRemindersEnabled)}
+                disabled={reminderPrefs?.loading}
+                onClick={() =>
+                  handleUpdateReminder({
+                    emailRemindersEnabled: !reminderPrefs?.emailRemindersEnabled,
+                    reminderTimezone: reminderPrefs?.reminderTimezone || detectedTz,
+                  })
+                }
+                className={`reminder-switch-btn ${reminderPrefs?.emailRemindersEnabled ? 'is-on' : 'is-off'}`}
+              >
+                {reminderPrefs?.emailRemindersEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="reminder-prefs-sub">
+              TARGET: <strong>{user.email}</strong>
+            </div>
+
+            <div className="reminder-lead-row">
+              <span className="reminder-row-label">NOTIFY BEFORE LOCAL MIDNIGHT:</span>
+              <div className="reminder-lead-pills">
+                {VALID_REMINDER_HOURS.map((hrs) => {
+                  const active = (reminderPrefs?.reminderHoursBeforeReset ?? 2) === hrs;
+                  return (
+                    <button
+                      key={hrs}
+                      type="button"
+                      disabled={reminderPrefs?.loading}
+                      onClick={() => handleUpdateReminder({ reminderHoursBeforeReset: hrs })}
+                      className={`reminder-lead-pill ${active ? 'is-active' : ''}`}
+                    >
+                      {hrs}H
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="reminder-subtoggle-row">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={Boolean(reminderPrefs?.reminderOnlyWhenStreakAtRisk)}
+                disabled={reminderPrefs?.loading}
+                onClick={() =>
+                  handleUpdateReminder({
+                    reminderOnlyWhenStreakAtRisk: !reminderPrefs?.reminderOnlyWhenStreakAtRisk,
+                  })
+                }
+                className={`reminder-check-btn ${reminderPrefs?.reminderOnlyWhenStreakAtRisk ? 'is-checked' : ''}`}
+              >
+                <span className="reminder-check-box" aria-hidden="true">
+                  {reminderPrefs?.reminderOnlyWhenStreakAtRisk ? '✓' : ''}
+                </span>
+                <span>ONLY NOTIFY WHEN AN ACTIVE STREAK (≥ 1D) IS AT RISK</span>
+              </button>
+            </div>
+
+            <div className="reminder-tz-row">
+              <span className="reminder-tz-text">
+                TIMEZONE: <strong>{reminderPrefs?.reminderTimezone || detectedTz}</strong>
+              </span>
+              {reminderPrefs?.reminderTimezone !== detectedTz && (
+                <button
+                  type="button"
+                  disabled={reminderPrefs?.loading}
+                  onClick={() => handleUpdateReminder({ reminderTimezone: detectedTz })}
+                  className="reminder-sync-tz-btn"
+                >
+                  SYNC ({detectedTz})
+                </button>
+              )}
+            </div>
+
+            <div className="reminder-actions-row">
+              <button
+                type="button"
+                disabled={testSending || reminderPrefs?.loading}
+                onClick={handleSendTest}
+                className="pill-button"
+                style={{ fontSize: '0.76rem', padding: '6px 14px', opacity: testSending ? 0.65 : 1 }}
+              >
+                {testSending ? 'SENDING TEST...' : 'SEND TEST EMAIL'}
+              </button>
+            </div>
+
+            <div className="reminder-helper-text">
+              Sent only if you have not solved any active Daily Challenge today. One-click unsubscribe link included in every email.
+            </div>
+
+            {reminderStatus && (
+              <div
+                className={reminderStatus.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+                style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
+              >
+                {reminderStatus.text}
+              </div>
+            )}
+          </div>
+
           {feedback && (
             <div
               className={feedback.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
@@ -192,7 +367,7 @@ const AuthModal = ({ onClose }) => {
         }}
       >
         <div style={{ fontSize: '0.92rem', color: 'var(--text-main)', lineHeight: 1.6, maxWidth: '440px' }}>
-          Sign in with your Google account to securely synchronize solver history, daily challenge completions, and ratings across sessions and devices.
+          Sign in with your Google account to securely synchronize solver history, Daily Challenge streaks, and optional near-reset email reminders across sessions and devices.
         </div>
 
         <div

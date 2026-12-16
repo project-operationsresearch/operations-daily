@@ -3666,3 +3666,401 @@ td input:focus {
     gap: 10px;
   }
 }
+
+/* ─── Daily Challenge Streak Banner, Track Badges & Reminder Preferences (Dual-Theme) ─── */
+.streak-banner {
+  width: min(1140px, 94vw);
+  margin: 0 auto 18px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--text-main);
+  font-family: var(--font-retro);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.streak-banner.is-done {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.streak-banner.is-at-risk {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+}
+
+.streak-banner.is-compact {
+  width: auto;
+  margin: 0;
+  padding: 5px 11px;
+  gap: 8px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.streak-stat-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.streak-stat-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display, 'Orbitron', monospace);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+}
+
+.streak-banner.is-compact .streak-stat-main {
+  font-size: 0.78rem;
+}
+
+.streak-status-chip {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--badge-border);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+
+.streak-status-chip.is-done {
+  border-color: var(--success-border);
+  background: var(--surface-highlight);
+  color: var(--success-text);
+}
+
+.streak-status-chip.is-at-risk {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.streak-meta-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-dim);
+}
+
+.streak-reminder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-retro);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.streak-reminder-btn:hover {
+  background: var(--btn-hover-bg);
+  box-shadow: var(--glow-shadow);
+}
+
+.streak-reminder-btn.is-enabled {
+  border-color: var(--success-border);
+  background: var(--surface-highlight);
+  color: var(--success-text);
+}
+
+.window-track-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-retro);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  pointer-events: none;
+  border: 1px solid var(--badge-border);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.window-track-badge.is-done {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.window-track-badge.is-at-risk {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+[data-theme='light'] .window-track-badge {
+  box-shadow: 0 2px 6px rgba(2, 44, 34, 0.12);
+}
+
+.calendar-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--text-dim);
+}
+
+.calendar-streak-badge.is-done {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.calendar-streak-badge.is-at-risk {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.streak-nudge-bar {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-panel);
+  background: var(--surface-elevated);
+  color: var(--text-main);
+  font-family: var(--font-retro);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.streak-nudge-text {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.streak-nudge-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ─── Account Modal: Daily Reset Email Reminder Card ─── */
+.reminder-prefs-card {
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  font-family: var(--font-retro);
+  color: var(--text-main);
+}
+
+.reminder-prefs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reminder-prefs-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-main);
+}
+
+.reminder-switch-btn {
+  min-width: 62px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--font-retro);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  border: 1.5px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
+
+.reminder-switch-btn.is-on {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+  box-shadow: var(--glow-shadow);
+}
+
+.reminder-prefs-sub {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  word-break: break-word;
+}
+
+.reminder-lead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reminder-row-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+.reminder-lead-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reminder-lead-pill {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-family: var(--font-retro);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-dim);
+}
+
+.reminder-lead-pill.is-active {
+  border-color: var(--neon);
+  background: var(--surface-highlight);
+  color: var(--text-main);
+  box-shadow: var(--glow-shadow);
+}
+
+.reminder-subtoggle-row {
+  display: flex;
+  align-items: center;
+}
+
+.reminder-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--font-retro);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reminder-check-btn.is-checked {
+  color: var(--text-main);
+}
+
+.reminder-check-box {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-panel);
+  background: var(--input-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--neon);
+  flex-shrink: 0;
+}
+
+.reminder-tz-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+
+.reminder-sync-tz-btn {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-retro);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reminder-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.reminder-helper-text {
+  font-size: 0.71rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .streak-banner {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+  .streak-stat-main {
+    font-size: 0.8rem;
+  }
+  .window-track-badge {
+    font-size: 0.64rem;
+    padding: 2px 6px;
+    bottom: 6px;
+    right: 6px;
+  }
+}

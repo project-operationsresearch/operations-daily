@@ -2,7 +2,15 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, googleProvider, OperationType, handleFirestoreError } from '../services/firebase';
-import { syncUserCloudData, setProfileReadyPromise, clearUserLocalCaches } from '../services/api';
+import {
+  syncUserCloudData,
+  setProfileReadyPromise,
+  clearUserLocalCaches,
+  DEFAULT_REMINDER_PREFS,
+  getDetectedTimezone,
+  fetchReminderPreferences,
+  updateReminderPreferences,
+} from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -70,6 +78,11 @@ export const AuthProvider = ({ children }) => {
   const [authLoading, setAuthLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [reminderPrefs, setReminderPrefs] = useState(() => ({
+    ...DEFAULT_REMINDER_PREFS,
+    reminderTimezone: getDetectedTimezone(),
+    loading: false,
+  }));
 
   // Deduplicates concurrent cloud syncs (e.g., signInWithPopup + onAuthStateChanged firing together)
   const syncInFlightRef = useRef({ uid: null, promise: null });
@@ -97,7 +110,13 @@ export const AuthProvider = ({ children }) => {
         const profilePromise = ensureUserProfileDoc(normalized);
         setProfileReadyPromise(profilePromise);
         await profilePromise;
-        const res = await syncUserCloudData();
+        const [res, prefs] = await Promise.all([
+          syncUserCloudData(),
+          fetchReminderPreferences(),
+        ]);
+        if (prefs) {
+          setReminderPrefs({ ...prefs, loading: false });
+        }
         if (res?.synced) {
           setSyncStatus('synced');
           setLastSyncedAt(res.syncedAt);
@@ -127,6 +146,11 @@ export const AuthProvider = ({ children }) => {
       } else {
         setSyncStatus('idle');
         setLastSyncedAt(null);
+        setReminderPrefs({
+          ...DEFAULT_REMINDER_PREFS,
+          reminderTimezone: getDetectedTimezone(),
+          loading: false,
+        });
       }
     });
     return () => unsubscribe();
@@ -166,6 +190,11 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setSyncStatus('idle');
       setLastSyncedAt(null);
+      setReminderPrefs({
+        ...DEFAULT_REMINDER_PREFS,
+        reminderTimezone: getDetectedTimezone(),
+        loading: false,
+      });
       return { ok: true };
     } catch (error) {
       return { ok: false, message: error?.message || 'SIGN-OUT FAILED.' };
@@ -179,6 +208,25 @@ export const AuthProvider = ({ children }) => {
     await runCloudSync(user);
   }, [user, runCloudSync]);
 
+  const refreshReminderPrefs = useCallback(async () => {
+    if (!user?.uid) return;
+    setReminderPrefs((prev) => ({ ...prev, loading: true }));
+    const prefs = await fetchReminderPreferences();
+    setReminderPrefs({ ...prefs, loading: false });
+  }, [user]);
+
+  const saveReminderPrefs = useCallback(async (nextPrefs) => {
+    if (!user?.uid) return { ok: false, error: 'NOT_SIGNED_IN' };
+    setReminderPrefs((prev) => ({ ...prev, loading: true }));
+    const result = await updateReminderPreferences(nextPrefs);
+    if (result?.ok && result.prefs) {
+      setReminderPrefs({ ...result.prefs, loading: false });
+    } else {
+      setReminderPrefs((prev) => ({ ...prev, loading: false }));
+    }
+    return result;
+  }, [user]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -187,6 +235,9 @@ export const AuthProvider = ({ children }) => {
         authLoading,
         syncStatus,
         lastSyncedAt,
+        reminderPrefs,
+        saveReminderPrefs,
+        refreshReminderPrefs,
         signInWithGoogle,
         logout,
         manualSync,

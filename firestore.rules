@@ -35,7 +35,7 @@ service cloud.firestore {
     // ─── Validation Blueprints (Anti-Update-Gap) ───
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt', 'emailRemindersEnabled', 'reminderHoursBeforeReset', 'reminderTimezone', 'reminderOnlyWhenStreakAtRisk', 'lastReminderDateKey', 'lastReminderExecutionId', 'lastTestReminderAt'])
         && isValidId(data.uid)
         && data.uid == userId
         && data.uid == request.auth.uid
@@ -46,6 +46,13 @@ service cloud.firestore {
         && data.email.size() >= 3
         && data.email.size() <= 254
         && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('emailRemindersEnabled' in data) || data.emailRemindersEnabled is bool)
+        && (!('reminderHoursBeforeReset' in data) || (data.reminderHoursBeforeReset is number && data.reminderHoursBeforeReset in [1, 2, 3, 6]))
+        && (!('reminderTimezone' in data) || (data.reminderTimezone is string && data.reminderTimezone.size() >= 1 && data.reminderTimezone.size() <= 64))
+        && (!('reminderOnlyWhenStreakAtRisk' in data) || data.reminderOnlyWhenStreakAtRisk is bool)
+        && (!('lastReminderDateKey' in data) || (data.lastReminderDateKey is string && data.lastReminderDateKey.size() == 10 && data.lastReminderDateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        && (!('lastReminderExecutionId' in data) || (data.lastReminderExecutionId is string && data.lastReminderExecutionId.size() >= 1 && data.lastReminderExecutionId.size() <= 128))
+        && (!('lastTestReminderAt' in data) || data.lastTestReminderAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -75,7 +82,7 @@ service cloud.firestore {
 
     function isValidChallengeRecord(data, userId) {
       return data.keys().hasAll(['dateKey', 'userId', 'type', 'solvedAt', 'model'])
-        && data.keys().hasOnly(['dateKey', 'userId', 'type', 'solvedAt', 'model'])
+        && data.keys().hasOnly(['dateKey', 'userId', 'type', 'solvedAt', 'model', 'isLiveSolve'])
         && data.dateKey is string
         && data.dateKey.size() >= 1
         && data.dateKey.size() <= 32
@@ -89,7 +96,8 @@ service cloud.firestore {
         && data.type in ['LP', 'IP', 'SA', 'SP', 'OR2_DP', 'OR2_ST', 'OR2_DG', 'OR2_NL', 'OM_ST', 'OM_FL', 'OM_LY', 'OM_FC', 'OM_CB', 'OM_LQ']
         && data.solvedAt is timestamp
         && data.model is map
-        && data.model.keys().size() <= 30;
+        && data.model.keys().size() <= 30
+        && (!('isLiveSolve' in data) || data.isLiveSolve is bool);
     }
 
     function isValidRating(data) {
@@ -112,6 +120,9 @@ service cloud.firestore {
       allow create: if isVerifiedOwner(userId)
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
+        && !('lastReminderDateKey' in incoming())
+        && !('lastReminderExecutionId' in incoming())
+        && !('lastTestReminderAt' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedOwner(userId)
@@ -120,7 +131,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'emailRemindersEnabled', 'reminderHoursBeforeReset', 'reminderTimezone', 'reminderOnlyWhenStreakAtRisk', 'updatedAt']);
       allow delete: if false;
 
       // ─── /users/{userId}/solves/{solveId} ───
@@ -162,7 +173,7 @@ service cloud.firestore {
           && incoming().dateKey == existing().dateKey
           && incoming().type == existing().type
           && incoming().solvedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['model', 'solvedAt'])
+          && incoming().diff(existing()).affectedKeys().hasOnly(['model', 'solvedAt', 'isLiveSolve'])
           && exists(/databases/$(database)/documents/users/$(userId));
         allow delete: if false;
       }

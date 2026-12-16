@@ -14,6 +14,7 @@ const Window = ({
   altText = 'Window Icon',
   className = '',
   comingSoon = false,
+  badge = null,
 }) => {
   const handleClick = (e) => {
     if (onClick) {
@@ -77,6 +78,12 @@ const Window = ({
             </div>
 
             {comingSoonOverlay}
+
+            {!comingSoon && badge && (
+              <span className={`window-track-badge is-${badge.tone || 'active'}`}>
+                {badge.label}
+              </span>
+            )}
           </div>
         </div>
       ) : (

@@ -23,7 +23,14 @@ const ALL_MONTHS = [
 
 const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-const CalendarSection = ({ title, storageKey, track, solvedDates: externalSolvedDates, onInspectChallenge }) => {
+const CalendarSection = ({
+  title,
+  storageKey,
+  track,
+  solvedDates: externalSolvedDates,
+  trackStreak = null,
+  onInspectChallenge,
+}) => {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
@@ -144,6 +151,14 @@ const CalendarSection = ({ title, storageKey, track, solvedDates: externalSolved
         >
           {title}
         </div>
+
+        {trackStreak && (trackStreak.longestStreak > 0 || trackStreak.solvedToday) && (
+          <div className={`calendar-streak-badge ${trackStreak.solvedToday ? 'is-done' : trackStreak.currentStreak > 0 ? 'is-at-risk' : 'is-inactive'}`}>
+            <span>STREAK: {trackStreak.currentStreak}D</span>
+            <span>·</span>
+            <span>BEST: {trackStreak.longestStreak}D</span>
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <select

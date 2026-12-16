@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import QRCode from 'qrcode';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
@@ -530,7 +531,14 @@ const ReviewPanel = () => {
    SettingsPage — 5 cards: ACCOUNT · THEME · NUMBER DISPLAY · REVIEW · REFERENCES
 ───────────────────────────────────────────────── */
 const SettingsPage = () => {
-  const [view, setView] = useState(null); // null | 'account' | 'theme' | 'number-display' | 'review' | 'references'
+  const location = useLocation();
+  const [view, setView] = useState(() => location.state?.initialView || null); // null | 'account' | 'theme' | 'number-display' | 'review' | 'references'
+
+  useEffect(() => {
+    if (location.state?.initialView) {
+      setView(location.state.initialView);
+    }
+  }, [location.state]);
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

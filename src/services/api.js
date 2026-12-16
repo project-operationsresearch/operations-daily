@@ -1,7 +1,9 @@
 import { db, auth, OperationType, handleFirestoreError } from './firebase';
 import {
   doc,
+  getDoc,
   setDoc,
+  updateDoc,
   getDocs,
   collection,
   query,
@@ -11,7 +13,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { CHALLENGE_KEYS } from './dailyChallengesService';
+import { CHALLENGE_KEYS, getDayKey, isCurrentDailyDate } from './dailyChallengesService';
 
 /**
  * api.js — Storage & Cloud Synchronization Service for Operations Daily
@@ -23,6 +25,13 @@ export { CHALLENGE_KEYS };
 
 const SOLVE_HISTORY_KEY = 'operations_daily_solve_history';
 const RATINGS_KEY = 'operations_daily_ratings';
+export const CHALLENGE_UPDATED_EVENT = 'operations-daily:challenge-updated';
+
+export function notifyChallengeHistoryUpdated() {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(CHALLENGE_UPDATED_EVENT));
+  }
+}
 
 let profileReadyPromise = Promise.resolve();
 export function setProfileReadyPromise(promise) {
@@ -39,6 +48,7 @@ export function clearUserLocalCaches() {
   } catch {
     // ignore storage access errors
   }
+  notifyChallengeHistoryUpdated();
 }
 const VALID_SOLVE_TYPES = new Set([
   'LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS',
@@ -349,22 +359,29 @@ export function getChallengeHistory(type = 'LP') {
   }
 }
 
-export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}) {
+export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}, options = {}) {
   const normType = VALID_CHALLENGE_TYPES.has(String(type).toUpperCase())
     ? String(type).toUpperCase()
     : 'LP';
   const cleanDateKey = sanitizeId(dateKey).slice(0, 32);
   const key = CHALLENGE_KEYS[normType] || CHALLENGE_KEYS.LP;
+  const isLiveSolve =
+    typeof options.isLiveSolve === 'boolean'
+      ? options.isLiveSolve
+      : isCurrentDailyDate(cleanDateKey);
+
   try {
     const data = getChallengeHistory(normType);
     const localRecord = {
       dateKey: cleanDateKey,
       type: normType,
       solvedAt: new Date().toISOString(),
+      isLiveSolve,
       model: modelSnapshot,
     };
     data[cleanDateKey] = localRecord;
     localStorage.setItem(key, JSON.stringify(data));
+    notifyChallengeHistoryUpdated();
 
     const uid = getAuthenticatedUid();
     if (uid && cleanDateKey) {
@@ -375,6 +392,7 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}) 
         userId: uid,
         type: normType,
         solvedAt: serverTimestamp(),
+        isLiveSolve,
         model: toFirestoreNative(modelSnapshot || {}),
       };
       Promise.resolve(profileReadyPromise)
@@ -393,8 +411,9 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}) 
 }
 
 /**
- * Fetches all 4 challenge tracks (LP, IP, SA, SP) in a single batched Firestore read,
- * merges with localStorage caches, persists them, and returns `{ LP, IP, SA, SP }`.
+ * Fetches all 14 challenge tracks in a batched Firestore read,
+ * merges & uploads any missing local guest records to Firestore (so guest streaks carry over),
+ * persists merged caches locally, and emits a challenge update event.
  */
 export async function fetchAllChallengeHistoryFromCloud() {
   const result = {
@@ -419,6 +438,11 @@ export async function fetchAllChallengeHistoryFromCloud() {
     return result;
   }
 
+  const localBeforeMerge = {};
+  Object.keys(result).forEach((track) => {
+    localBeforeMerge[track] = { ...(result[track] || {}) };
+  });
+
   const path = `users/${uid}/challenges`;
   try {
     const challengesRef = collection(db, 'users', uid, 'challenges');
@@ -434,11 +458,14 @@ export async function fetchAllChallengeHistoryFromCloud() {
         throw orderErr;
       }
     }
+
+    const cloudDocKeys = new Set();
     if (!snapshot.empty) {
       snapshot.docs.forEach((docSnap) => {
         const item = fromFirestoreNative(docSnap.data());
         const t = String(item?.type || '').toUpperCase();
         if (VALID_CHALLENGE_TYPES.has(t) && item.dateKey) {
+          cloudDocKeys.add(`${t}_${item.dateKey}`);
           result[t][item.dateKey] = item;
         }
       });
@@ -451,6 +478,43 @@ export async function fetchAllChallengeHistoryFromCloud() {
         }
       });
     }
+
+    // Upload any local guest challenge solves missing from Firestore (up to 100 per sync)
+    const pendingUploads = [];
+    for (const [track, trackRecords] of Object.entries(localBeforeMerge)) {
+      if (!VALID_CHALLENGE_TYPES.has(track) || !trackRecords) continue;
+      for (const [dk, localRec] of Object.entries(trackRecords)) {
+        const cleanDateKey = sanitizeId(dk).slice(0, 32);
+        if (!cleanDateKey || !localRec || cloudDocKeys.has(`${track}_${cleanDateKey}`)) continue;
+
+        const solvedDt = localRec.solvedAt ? new Date(localRec.solvedAt) : null;
+        const inferredLive =
+          solvedDt && !Number.isNaN(solvedDt.getTime()) ? getDayKey(solvedDt) === cleanDateKey : false;
+        const isLiveSolve = typeof localRec.isLiveSolve === 'boolean' ? localRec.isLiveSolve : inferredLive;
+
+        const challengeDocId = sanitizeId(`${track}_${cleanDateKey}`);
+        const cloudRecord = {
+          dateKey: cleanDateKey,
+          userId: uid,
+          type: track,
+          solvedAt: serverTimestamp(),
+          isLiveSolve,
+          model: toFirestoreNative(localRec.model || {}),
+        };
+        pendingUploads.push(
+          Promise.resolve(profileReadyPromise)
+            .then(() => setDoc(doc(db, 'users', uid, 'challenges', challengeDocId), cloudRecord))
+            .catch(() => {})
+        );
+        if (pendingUploads.length >= 100) break;
+      }
+      if (pendingUploads.length >= 100) break;
+    }
+    if (pendingUploads.length > 0) {
+      await Promise.allSettled(pendingUploads);
+    }
+
+    notifyChallengeHistoryUpdated();
   } catch (error) {
     try {
       handleFirestoreError(error, OperationType.LIST, path);
@@ -482,7 +546,7 @@ export async function syncUserCloudData() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v4.0.1';
+const APP_VERSION_LABEL = 'v4.1.0';
 
 export async function submitBugReport({
   type = 'Bug Report',
@@ -620,4 +684,162 @@ export async function saveRating(rating, comment = '') {
     // ignore
   }
   return { success: true, localOnly: true };
+}
+
+/* ── Daily Reset Email Reminder Preferences ── */
+
+export const VALID_REMINDER_HOURS = [1, 2, 3, 6];
+
+export function isValidIanaTimezone(tz) {
+  if (typeof tz !== 'string' || !tz.trim() || tz.length > 64) return false;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: tz.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getDetectedTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidIanaTimezone(tz) ? tz : 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+export const DEFAULT_REMINDER_PREFS = {
+  emailRemindersEnabled: false,
+  reminderHoursBeforeReset: 2,
+  reminderTimezone: 'UTC',
+  reminderOnlyWhenStreakAtRisk: false,
+  lastReminderDateKey: null,
+};
+
+function normalizeReminderPrefs(raw = {}) {
+  const rawHours = Number(raw?.reminderHoursBeforeReset);
+  const reminderHoursBeforeReset = VALID_REMINDER_HOURS.includes(rawHours) ? rawHours : 2;
+  const rawTz = typeof raw?.reminderTimezone === 'string' ? raw.reminderTimezone.trim() : '';
+  const reminderTimezone = isValidIanaTimezone(rawTz) ? rawTz : getDetectedTimezone();
+  return {
+    emailRemindersEnabled: Boolean(raw?.emailRemindersEnabled),
+    reminderHoursBeforeReset,
+    reminderTimezone,
+    reminderOnlyWhenStreakAtRisk: Boolean(raw?.reminderOnlyWhenStreakAtRisk),
+    lastReminderDateKey: typeof raw?.lastReminderDateKey === 'string' ? raw.lastReminderDateKey : null,
+  };
+}
+
+export async function fetchReminderPreferences() {
+  const uid = getAuthenticatedUid();
+  if (!uid) {
+    return normalizeReminderPrefs({});
+  }
+  const path = `users/${uid}`;
+  try {
+    await Promise.resolve(profileReadyPromise);
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) {
+      return normalizeReminderPrefs({});
+    }
+    return normalizeReminderPrefs(snap.data() || {});
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.GET, path);
+    } catch {
+      // Fall back to defaults
+    }
+    return normalizeReminderPrefs({});
+  }
+}
+
+export async function updateReminderPreferences({
+  emailRemindersEnabled,
+  reminderHoursBeforeReset,
+  reminderTimezone,
+  reminderOnlyWhenStreakAtRisk,
+} = {}) {
+  const uid = getAuthenticatedUid();
+  if (!uid) {
+    return { ok: false, error: 'NOT_SIGNED_IN' };
+  }
+
+  const parsedHours = Number(reminderHoursBeforeReset);
+  const safeHours = VALID_REMINDER_HOURS.includes(parsedHours) ? parsedHours : 2;
+  const cleanTz = isValidIanaTimezone(reminderTimezone)
+    ? String(reminderTimezone).trim()
+    : getDetectedTimezone();
+
+  const payload = {
+    emailRemindersEnabled: Boolean(emailRemindersEnabled),
+    reminderHoursBeforeReset: safeHours,
+    reminderTimezone: cleanTz,
+    reminderOnlyWhenStreakAtRisk: Boolean(reminderOnlyWhenStreakAtRisk),
+    updatedAt: serverTimestamp(),
+  };
+
+  const path = `users/${uid}`;
+  try {
+    await Promise.resolve(profileReadyPromise);
+    await updateDoc(doc(db, 'users', uid), payload);
+    return {
+      ok: true,
+      prefs: normalizeReminderPrefs(payload),
+    };
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    } catch {
+      // Structured error logged
+    }
+    return {
+      ok: false,
+      error: error?.message || 'FAILED_TO_SAVE_PREFERENCES',
+    };
+  }
+}
+
+export async function sendTestReminderEmail() {
+  const currentUser = auth.currentUser;
+  if (!currentUser || !currentUser.uid || !currentUser.emailVerified) {
+    return { ok: false, error: 'SIGN IN WITH A VERIFIED GOOGLE ACCOUNT FIRST.' };
+  }
+
+  try {
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch('/api/send-test-reminder', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        timezone: getDetectedTimezone(),
+      }),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: false,
+        error: 'TEST EMAIL ENDPOINT UNAVAILABLE IN LOCAL VITE DEV. USE VERCEL PREVIEW/PRODUCTION OR VERCEL DEV.',
+      };
+    }
+
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        error: data?.error || 'FAILED TO SEND TEST REMINDER EMAIL.',
+      };
+    }
+    return { ok: true, sentTo: data.sentTo || currentUser.email, timezone: data.timezone };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error?.message || 'NETWORK ERROR SENDING TEST EMAIL.',
+    };
+  }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Window from '../components/layout/Window';
+import { useChallengeStreaks } from '../hooks/useChallengeStreaks';
 
 import iconSimplex from '../assets/icons/icon-simplex.svg';
 import iconChallenge from '../assets/icons/icon-challenge.svg';
@@ -14,6 +15,16 @@ import iconVisual from '../assets/icons/icon-visual.svg';
  */
 const HomePage = () => {
   const navigate = useNavigate();
+  const streaks = useChallengeStreaks();
+  const overall = streaks?.overall;
+
+  const challengeBadge =
+    overall && overall.currentStreak > 0
+      ? {
+          label: overall.solvedToday ? `✓ ${overall.currentStreak}D` : `⚠ ${overall.currentStreak}D`,
+          tone: overall.solvedToday ? 'done' : 'at-risk',
+        }
+      : null;
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -29,6 +40,7 @@ const HomePage = () => {
           iconSrc={iconChallenge}
           onClick={() => navigate('/challenge')}
           altText="Daily Challenge"
+          badge={challengeBadge}
         />
         <Window
           title="HISTORY"

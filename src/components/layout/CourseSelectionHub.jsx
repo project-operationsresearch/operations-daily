@@ -36,6 +36,7 @@ const CourseSelectionHub = ({
   onSelectOM,
   backTo = '/',
   backLabel = 'RETURN TO MAIN SYSTEM',
+  headerSlot = null,
 }) => {
   const [showComingSoonModal, setShowComingSoonModal] = useState(false);
 
@@ -55,6 +56,8 @@ const CourseSelectionHub = ({
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar backTo={backTo} label={backLabel} />
+
+      {headerSlot}
 
       <div className="course-selection-grid px-4">
         <Window
