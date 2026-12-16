@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 
 import HomePage from './pages/HomePage';
 import Header from './components/layout/Header';
@@ -151,6 +152,7 @@ function App() {
                 </Suspense>
               </GlobalErrorBoundary>
             </div>
+            <Analytics />
           </Router>
         </AuthProvider>
       </NumberFormatProvider>
