@@ -24,4 +24,30 @@ export default defineConfig({
     allowedHosts: true,
     hmr: false,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)/,
+            },
+            {
+              name: 'vendor-firebase-auth',
+              test: /node_modules[\\/](firebase[\\/]auth|@firebase[\\/]auth)/,
+            },
+            {
+              name: 'vendor-firebase-firestore',
+              test: /node_modules[\\/](firebase[\\/]firestore|@firebase[\\/]firestore)/,
+            },
+            {
+              name: 'vendor-firebase',
+              test: /node_modules[\\/](firebase|@firebase)/,
+            },
+          ],
+        },
+      },
+    },
+  },
 })

@@ -4,10 +4,10 @@ import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import CourseSelectionHub from '../components/layout/CourseSelectionHub';
 
-import iconLP from '../assets/icons/icon-lp.png';
-import iconIP from '../assets/icons/icon-ip.png';
-import iconSA from '../assets/icons/icon-sa.png';
-import iconSP from '../assets/icons/icon-sp.png';
+import iconLP from '../assets/icons/icon-lp.svg';
+import iconIP from '../assets/icons/icon-ip.svg';
+import iconSA from '../assets/icons/icon-sa.svg';
+import iconSP from '../assets/icons/icon-sp.svg';
 
 /**
  * SolverCoursePage

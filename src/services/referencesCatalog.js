@@ -17,6 +17,7 @@ export const REFERENCE_COURSES = [
   { id: 'OR I', label: 'OR I' },
   { id: 'OR II', label: 'OR II' },
   { id: 'OM', label: 'OM' },
+  { id: 'VISUAL', label: 'VISUAL & IE' },
 ];
 
 export const REFERENCES_CATALOG = [
@@ -108,6 +109,50 @@ export const REFERENCES_CATALOG = [
       'Rigorous treatment of simplex geometry, primal-dual theory, sensitivity analysis, network simplex, and integer formulations hosted on the author’s Princeton book page.',
     url: 'https://vanderbei.princeton.edu/LPbook/',
     tags: ['Simplex', 'Duality', 'Sensitivity', 'Network Flow'],
+  },
+  {
+    id: 'rother-shook-vsm',
+    title: 'Learning to See',
+    authorOrOrg: 'Mike Rother & John Shook · Lean Enterprise Institute',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Canonical Value Stream Mapping (VSM) workbook covering Takt time, Pacemaker, Heijunka, Supermarkets, and Current/Future-State mapping.',
+    url: 'https://www.lean.org/store/book/learning-to-see/',
+    tags: ['VSM', 'Takt Time', 'Heijunka', 'Supermarket', 'Lean'],
+  },
+  {
+    id: 'tompkins-facilities-planning',
+    title: 'Facilities Planning',
+    authorOrOrg: 'James A. Tompkins, John A. White, Yavuz A. Bozer & J. M. A. Tanchoco · Wiley',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Industrial Engineering standard for Muther Activity Relationship (REL) Charts, Systematic Layout Planning (SLP), From–To charts, and CRAFT layout optimization.',
+    url: 'https://www.wiley.com/en-us/Facilities+Planning%2C+4th+Edition-p-9780470444047',
+    tags: ['REL Chart', 'SLP', 'CRAFT', 'From-To', 'Facility Layout'],
+  },
+  {
+    id: 'hopp-spearman-factory-physics',
+    title: 'Factory Physics',
+    authorOrOrg: 'Wallace J. Hopp & Mark L. Spearman · Waveland Press',
+    category: 'BOOKS',
+    courses: ['OR II', 'OM'],
+    summary:
+      'Connects queueing theory (Little’s Law, Kingman’s VUT equation) with WIP, lead time, bottlenecks, and Lean pull/CONWIP systems.',
+    url: 'https://www.waveland.com/browse.php?t=608',
+    tags: ['Factory Physics', 'Queueing', 'WIP', 'CONWIP', 'Lead Time'],
+  },
+  {
+    id: 'montgomery-sqc',
+    title: 'Introduction to Statistical Quality Control',
+    authorOrOrg: 'Douglas C. Montgomery · Wiley',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Foundational reference for SPC control charts, process capability (Cp/Cpk), Ishikawa/Fishbone diagrams, and Six Sigma QC tools.',
+    url: 'https://www.wiley.com/en-us/Introduction+to+Statistical+Quality+Control%2C+8th+Edition-p-9781119399308',
+    tags: ['SPC', 'Capability', 'Fishbone', 'Six Sigma', 'QC Tools'],
   },
 
   // ─── ONLINE SOLVERS & VISUALIZERS ───
@@ -232,6 +277,94 @@ export const REFERENCES_CATALOG = [
     url: 'https://www.pmcalculators.com/',
     tags: ['PERT/CPM', 'Critical Path', 'Project Scheduling', 'Float'],
   },
+  {
+    id: 'geogebra-3d',
+    title: 'GeoGebra 3D Calculator',
+    authorOrOrg: 'GeoGebra',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OR II', 'VISUAL'],
+    summary:
+      'Interactive 3D graphing calculator for plotting 3D LP polytopes, half-space planes, and 3D nonlinear optimization surfaces.',
+    url: 'https://www.geogebra.org/3d',
+    tags: ['3D Graphing', 'Polytope', 'NLP Surface', '3D Optimization'],
+  },
+  {
+    id: 'visualgo',
+    title: 'VisuAlgo',
+    authorOrOrg: 'National University of Singapore',
+    category: 'SOLVERS',
+    courses: ['OR I', 'VISUAL'],
+    summary:
+      'Step-by-step interactive algorithm animations for Dijkstra’s Shortest Path, Max-Flow/Min-Cut, and graph traversals.',
+    url: 'https://visualgo.net/',
+    tags: ['Dijkstra', 'Max Flow', 'Min Cut', 'Graph Algorithms'],
+  },
+  {
+    id: 'google-or-tools',
+    title: 'Google OR-Tools',
+    authorOrOrg: 'Google · Open-Source Optimization Suite',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OR II', 'OM'],
+    summary:
+      'Open-source optimization library and guides for LP, MIP, Assignment, Network Flows, Routing, and CP-SAT Scheduling.',
+    url: 'https://developers.google.com/optimization',
+    tags: ['LP/MIP', 'Network Flows', 'Routing', 'CP-SAT', 'Scheduling'],
+  },
+  {
+    id: 'diagrams-net',
+    title: 'diagrams.net (draw.io)',
+    authorOrOrg: 'JGraph · Free Open-Source Diagramming',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OM', 'VISUAL'],
+    summary:
+      'Free browser diagram editor with built-in shape libraries for Value Stream Mapping, Flowcharts, Fishbone (Ishikawa), Decision Trees, and Facility Layouts.',
+    url: 'https://app.diagrams.net/',
+    tags: ['VSM', 'Fishbone', 'Decision Tree', 'Flowchart', 'Layout'],
+  },
+  {
+    id: 'visual-paradigm-vsm',
+    title: 'Visual Paradigm Online — VSM & Diagram Suite',
+    authorOrOrg: 'Visual Paradigm',
+    category: 'SOLVERS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Online Value Stream Mapping, PERT/CPM flowchart, Fishbone, and Lean diagramming templates.',
+    url: 'https://online.visual-paradigm.com/diagrams/features/value-stream-mapping-software/',
+    tags: ['VSM', 'PERT/CPM', 'Fishbone', 'Lean Templates'],
+  },
+  {
+    id: 'mermaid-live',
+    title: 'Mermaid Live Editor',
+    authorOrOrg: 'Mermaid.js · Text-to-Diagram Visualizer',
+    category: 'SOLVERS',
+    courses: ['OR I', 'OR II', 'OM', 'VISUAL'],
+    summary:
+      'Browser-based live renderer for Flowcharts, Gantt/PERT schedules, Markov state diagrams, and Decision Trees.',
+    url: 'https://mermaid.live/',
+    tags: ['Flowchart', 'Gantt', 'Markov', 'Decision Tree'],
+  },
+  {
+    id: 'lucidchart',
+    title: 'Lucidchart',
+    authorOrOrg: 'Lucid Software · Process & QC Diagramming',
+    category: 'SOLVERS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Collaborative web diagramming tool with templates for Value Stream Maps, Flowcharts, Fishbone/5 Whys, and SIPOC.',
+    url: 'https://www.lucidchart.com/',
+    tags: ['VSM', '5 Whys', 'Fishbone', 'SIPOC', 'Process Map'],
+  },
+  {
+    id: 'qi-macros',
+    title: 'QI Macros — 7 Basic QC Tools & Lean Templates',
+    authorOrOrg: 'KnowWare International',
+    category: 'SOLVERS',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Visual references and templates for Fishbone/Ishikawa diagrams, Pareto charts, SPC Control Charts, Histograms, Scatter plots, and Value Stream Maps.',
+    url: 'https://www.qimacros.com/quality-tools/',
+    tags: ['7 QC Tools', 'Fishbone', 'Pareto', 'Control Charts', 'VSM'],
+  },
 
   // ─── OPEN COURSES & LIBRARIES ───
   {
@@ -266,6 +399,61 @@ export const REFERENCES_CATALOG = [
       'Official documentation and modeling tutorials for formulating LP and integer optimization models in Python using CBC, GLPK, and HiGHS.',
     url: 'https://coin-or.github.io/pulp/',
     tags: ['Python', 'COIN-OR', 'LP Modeling', 'Integer Programming'],
+  },
+  {
+    id: 'asq-quality-resources',
+    title: 'ASQ Quality Resources',
+    authorOrOrg: 'American Society for Quality',
+    category: 'COURSES',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Authoritative open guides for the 7 Basic QC Tools (Fishbone, Pareto, Control Charts, Histograms, Flowcharts), 5 Whys, and Value Stream Mapping.',
+    url: 'https://asq.org/quality-resources',
+    tags: ['7 QC Tools', 'Fishbone', '5 Whys', 'VSM', 'Quality'],
+  },
+  {
+    id: 'lei-lean-lexicon',
+    title: 'Lean Enterprise Institute — Lean Lexicon',
+    authorOrOrg: 'Lean Enterprise Institute',
+    category: 'COURSES',
+    courses: ['OM', 'VISUAL'],
+    summary:
+      'Canonical glossary of Lean and VSM terminology (Takt Time, Kaizen Burst, Kanban, Heijunka, Supermarket, Lead Time, PCE).',
+    url: 'https://www.lean.org/lexicon-terms/',
+    tags: ['Lean Lexicon', 'Takt Time', 'Kanban', 'Heijunka', 'VSM'],
+  },
+  {
+    id: 'nist-sematech-handbook',
+    title: 'NIST/SEMATECH e-Handbook of Statistical Methods',
+    authorOrOrg: 'NIST',
+    category: 'COURSES',
+    courses: ['OM', 'OR II'],
+    summary:
+      'Public-domain engineering statistics reference covering SPC control charts, process capability, forecasting/smoothing, and experimental design.',
+    url: 'https://www.itl.nist.gov/div898/handbook/',
+    tags: ['SPC', 'Capability', 'Forecasting', 'Statistics', 'NIST'],
+  },
+  {
+    id: 'mit-ocw-6041',
+    title: 'MIT OCW 6.041 — Probabilistic Systems Analysis & Applied Probability',
+    authorOrOrg: 'MIT OpenCourseWare',
+    category: 'COURSES',
+    courses: ['OR II'],
+    summary:
+      'Open lectures and notes covering Markov chains, steady-state/absorbing states, Poisson processes, and queueing theory.',
+    url: 'https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/',
+    tags: ['Markov Chains', 'Poisson', 'Queueing', 'MIT OCW'],
+  },
+  {
+    id: 'simpy-docs',
+    title: 'SimPy Documentation',
+    authorOrOrg: 'SimPy Community · Python Discrete-Event Simulation',
+    category: 'COURSES',
+    courses: ['OR II', 'OM', 'VISUAL'],
+    summary:
+      'Official documentation for building discrete-event queueing and manufacturing system simulations in Python.',
+    url: 'https://simpy.readthedocs.io/',
+    tags: ['Python', 'Discrete-Event', 'Queueing Sim', 'Simulation'],
   },
 ];
 

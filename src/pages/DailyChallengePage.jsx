@@ -12,10 +12,10 @@ import { DPIcon, QTIcon, ICIcon, NLPIcon, STIcon, FLIcon, LYIcon, ForecastingIco
 import MathText from '../components/common/MathText';
 import { formatVariable } from '../services/mathFormatting';
 
-import iconDailyLP from '../assets/icons/icon-lp.png';
-import iconDailyIP from '../assets/icons/icon-ip.png';
-import iconDailySA from '../assets/icons/icon-sa.png';
-import iconDailySP from '../assets/icons/icon-sp.png';
+import iconDailyLP from '../assets/icons/icon-lp.svg';
+import iconDailyIP from '../assets/icons/icon-ip.svg';
+import iconDailySA from '../assets/icons/icon-sa.svg';
+import iconDailySP from '../assets/icons/icon-sp.svg';
 
 import {
   getDailyLPModel,

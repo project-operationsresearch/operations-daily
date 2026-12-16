@@ -9,12 +9,12 @@ import { NumberDisplayIcon, ReferencesIcon } from '../components/common/RetroIco
 import { useTheme } from '../context/ThemeContext';
 import { saveRating, submitBugReport } from '../services/api';
 
-import iconAccount from '../assets/icons/icon-account.png';
-import iconTheme from '../assets/icons/icon-theme.png';
-import iconReview from '../assets/icons/icon-review.png';
-import iconThemed from '../assets/icons/icon-td.png';
-import iconThemel from '../assets/icons/icon-tl.png';
-import iconHero from '../assets/icons/icon-hero.png';
+import iconAccount from '../assets/icons/icon-account.svg';
+import iconTheme from '../assets/icons/icon-theme.svg';
+import iconReview from '../assets/icons/icon-review.svg';
+import iconThemed from '../assets/icons/icon-td.svg';
+import iconThemel from '../assets/icons/icon-tl.svg';
+import iconHero from '../assets/icons/icon-hero.svg';
 
 const SUS_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc6eeGgqaLGDVZFCXyb5OiIqlG-EpYliOptSceSQM_NHRepSg/viewform';
 
@@ -88,6 +88,7 @@ const BUG_MODULES = [
   'OR I Solvers',
   'OR II Solvers',
   'OM Solvers',
+  'Visual Studio / Diagrams',
   'Daily Challenges',
   'History / Cloud Sync',
   'Settings / Theme',
@@ -95,20 +96,41 @@ const BUG_MODULES = [
   'Other',
 ];
 const BUG_SEVERITIES = ['Low', 'Medium', 'High / Critical'];
+const RECOMMENDATION_CATEGORIES = [
+  'New Feature / Solver',
+  'Visual / Diagram Enhancement',
+  'UI / UX Improvement',
+  'Content / Reference',
+  'Performance / Other',
+];
 
 const BugReportPanel = () => {
+  const [reportType, setReportType] = useState('bug'); // 'bug' | 'recommendation'
   const [moduleName, setModuleName] = useState(BUG_MODULES[0]);
   const [severity, setSeverity] = useState('Medium');
+  const [category, setCategory] = useState(RECOMMENDATION_CATEGORIES[0]);
   const [description, setDescription] = useState('');
   const [contact, setContact] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [validationError, setValidationError] = useState('');
 
+  const isRecommendation = reportType === 'recommendation';
+
+  const handleModeSwitch = (mode) => {
+    setReportType(mode);
+    setValidationError('');
+    setSubmitted(false);
+  };
+
   const handleSubmit = async () => {
     if (isSubmitting) return;
     if (!description.trim()) {
-      setValidationError('PLEASE DESCRIBE THE BUG BEFORE SUBMITTING.');
+      setValidationError(
+        isRecommendation
+          ? 'PLEASE DESCRIBE YOUR RECOMMENDATION BEFORE SUBMITTING.'
+          : 'PLEASE DESCRIBE THE BUG BEFORE SUBMITTING.'
+      );
       setSubmitted(false);
       return;
     }
@@ -116,13 +138,21 @@ const BugReportPanel = () => {
     setIsSubmitting(true);
     setSubmitted(false);
     try {
-      const res = await submitBugReport({ module: moduleName, severity, description, contact });
+      const res = await submitBugReport({
+        type: isRecommendation ? 'Recommendation' : 'Bug Report',
+        module: moduleName,
+        severity,
+        category,
+        description,
+        contact,
+      });
       if (res?.ok) {
         setSubmitted(true);
         setDescription('');
         setContact('');
         setModuleName(BUG_MODULES[0]);
         setSeverity('Medium');
+        setCategory(RECOMMENDATION_CATEGORIES[0]);
       }
     } finally {
       setIsSubmitting(false);
@@ -137,9 +167,30 @@ const BugReportPanel = () => {
           <span className="window-dot" />
           <span className="window-dot" />
         </div>
-        <div className="window-title">REPORT A BUG</div>
+        <div className="window-title">BUG REPORT &amp; RECOMMENDATION</div>
       </div>
       <div className="retro-window-body bug-report-body">
+        <div className="bug-report-type-tabs" role="tablist" aria-label="Submission Type">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isRecommendation}
+            onClick={() => handleModeSwitch('bug')}
+            className={`bug-report-type-btn ${!isRecommendation ? 'is-active' : ''}`}
+          >
+            BUG REPORT
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isRecommendation}
+            onClick={() => handleModeSwitch('recommendation')}
+            className={`bug-report-type-btn ${isRecommendation ? 'is-active' : ''}`}
+          >
+            RECOMMENDATION
+          </button>
+        </div>
+
         <div className="bug-report-row">
           <label className="bug-report-field">
             <span className="bug-report-label">MODULE</span>
@@ -149,18 +200,31 @@ const BugReportPanel = () => {
               ))}
             </select>
           </label>
-          <label className="bug-report-field">
-            <span className="bug-report-label">SEVERITY</span>
-            <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="pill-select">
-              {BUG_SEVERITIES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+          {isRecommendation ? (
+            <label className="bug-report-field">
+              <span className="bug-report-label">CATEGORY</span>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className="pill-select">
+                {RECOMMENDATION_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="bug-report-field">
+              <span className="bug-report-label">SEVERITY</span>
+              <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="pill-select">
+                {BUG_SEVERITIES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
 
         <label className="bug-report-field">
-          <span className="bug-report-label">DESCRIPTION &amp; STEPS TO REPRODUCE *</span>
+          <span className="bug-report-label">
+            {isRecommendation ? 'RECOMMENDATION DETAILS *' : 'DESCRIPTION & STEPS TO REPRODUCE *'}
+          </span>
           <textarea
             value={description}
             onChange={(e) => {
@@ -170,7 +234,11 @@ const BugReportPanel = () => {
             }}
             maxLength={2000}
             rows={5}
-            placeholder="What went wrong? Include the steps you took, what you expected, and what actually happened."
+            placeholder={
+              isRecommendation
+                ? 'Share your idea, feature request, diagram suggestion, or workflow improvement.'
+                : 'What went wrong? Include the steps you took, what you expected, and what actually happened.'
+            }
             className="bug-report-textarea"
           />
         </label>
@@ -204,10 +272,18 @@ const BugReportPanel = () => {
               cursor: isSubmitting ? 'wait' : 'pointer',
             }}
           >
-            {isSubmitting ? 'TRANSMITTING...' : 'SUBMIT BUG REPORT'}
+            {isSubmitting
+              ? 'TRANSMITTING...'
+              : isRecommendation
+                ? 'SUBMIT RECOMMENDATION'
+                : 'SUBMIT BUG REPORT'}
           </button>
           {submitted && (
-            <span className="bug-report-success">✔ BUG REPORT LOGGED. THANK YOU!</span>
+            <span className="bug-report-success">
+              {isRecommendation
+                ? '✔ RECOMMENDATION LOGGED. THANK YOU!'
+                : '✔ BUG REPORT LOGGED. THANK YOU!'}
+            </span>
           )}
         </div>
       </div>

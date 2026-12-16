@@ -482,16 +482,26 @@ export async function syncUserCloudData() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v3.0.4';
+const APP_VERSION_LABEL = 'v4.0.0';
 
-export async function submitBugReport({ module = 'Other', severity = 'Medium', description = '', contact = '' } = {}) {
+export async function submitBugReport({
+  type = 'Bug Report',
+  module = 'Other',
+  severity = 'Medium',
+  category = '',
+  description = '',
+  contact = '',
+} = {}) {
   const cleanDescription = String(description || '').trim().slice(0, 2000);
   if (!cleanDescription) {
     return { ok: false, error: 'EMPTY_DESCRIPTION' };
   }
+  const cleanType = String(type || 'Bug Report').trim().slice(0, 40);
   const cleanModule = String(module || 'Other').trim().slice(0, 80);
   const cleanSeverity = String(severity || 'Medium').trim().slice(0, 40);
+  const cleanCategory = String(category || '').trim().slice(0, 80);
   const cleanContact = String(contact || '').trim().slice(0, 200);
+  const isRecommendation = cleanType.toLowerCase().includes('recommend');
 
   let hash = '';
   let theme = '';
@@ -508,7 +518,10 @@ export async function submitBugReport({ module = 'Other', severity = 'Medium', d
 
   const report = [
     `Version: ${APP_VERSION_LABEL}`,
-    `Severity: ${cleanSeverity}`,
+    `Type: ${cleanType}`,
+    isRecommendation
+      ? `Category: ${cleanCategory || 'General Suggestion'}`
+      : `Severity: ${cleanSeverity}`,
     `Module: ${cleanModule}`,
     `Description: ${cleanDescription}`,
     cleanContact ? `Contact: ${cleanContact}` : null,

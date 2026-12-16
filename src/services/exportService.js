@@ -497,3 +497,12 @@ export function exportLeanQualityToCSV(results, defaultPrefix = 'lean_quality') 
   }
   downloadCSV(lines, defaultPrefix);
 }
+
+
+/* ── Visual Studio SVG / PNG / JSON Diagram Exports ── */
+export {
+  exportDiagramSVG,
+  exportDiagramPNG,
+  exportVisualConfigJSON,
+  parseImportedVisualJSON,
+} from './visual/diagramExportService';
