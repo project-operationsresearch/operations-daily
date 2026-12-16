@@ -760,8 +760,9 @@ export async function updateReminderPreferences({
   reminderTimezone,
   reminderOnlyWhenStreakAtRisk,
 } = {}) {
+  const currentUser = auth.currentUser;
   const uid = getAuthenticatedUid();
-  if (!uid) {
+  if (!uid || !currentUser) {
     return { ok: false, error: 'NOT_SIGNED_IN' };
   }
 
@@ -771,14 +772,66 @@ export async function updateReminderPreferences({
     ? String(reminderTimezone).trim()
     : getDetectedTimezone();
 
-  const payload = {
+  const requestPrefs = {
     emailRemindersEnabled: Boolean(emailRemindersEnabled),
     reminderHoursBeforeReset: safeHours,
     reminderTimezone: cleanTz,
     reminderOnlyWhenStreakAtRisk: Boolean(reminderOnlyWhenStreakAtRisk),
-    updatedAt: serverTimestamp(),
   };
 
+  try {
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch('/api/reminder-preferences', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(requestPrefs),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const data = await res.json();
+      if (res.ok && data?.ok) {
+        return {
+          ok: true,
+          prefs: normalizeReminderPrefs(data.prefs || requestPrefs),
+        };
+      }
+      return {
+        ok: false,
+        error: data?.error || 'FAILED_TO_SAVE_PREFERENCES',
+      };
+    }
+
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    if (!isLocalHost || res.status !== 404) {
+      return {
+        ok: false,
+        error: `SERVER ERROR (HTTP ${res.status}) SAVING REMINDER PREFERENCES.`,
+      };
+    }
+  } catch {
+    // Only fall back to direct Firestore update on local Vite dev if /api route is absent
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    if (!isLocalHost) {
+      return {
+        ok: false,
+        error: 'NETWORK ERROR SAVING REMINDER PREFERENCES.',
+      };
+    }
+  }
+
+  // Local Vite dev fallback via client Firestore updateDoc
+  const payload = {
+    ...requestPrefs,
+    updatedAt: serverTimestamp(),
+  };
   const path = `users/${uid}`;
   try {
     await Promise.resolve(profileReadyPromise);

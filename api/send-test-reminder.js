@@ -104,10 +104,23 @@ export async function POST(request) {
     });
 
     await sendReminderMail({ to: email, subject, html, text });
-    await userRef.set(
-      { lastTestReminderAt: FieldValue.serverTimestamp() },
-      { merge: true }
-    );
+
+    const profilePatch = {
+      lastTestReminderAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (!userSnap.exists || !userData.uid || !userData.email) {
+      profilePatch.uid = uid;
+      profilePatch.email = email.trim().slice(0, 254);
+      profilePatch.displayName =
+        String(userData.displayName || decoded.name || email.split('@')[0] || 'Operator')
+          .trim()
+          .slice(0, 120) || 'Operator';
+    }
+    if (!userData.createdAt) {
+      profilePatch.createdAt = FieldValue.serverTimestamp();
+    }
+    await userRef.set(profilePatch, { merge: true });
 
     return Response.json({
       ok: true,
