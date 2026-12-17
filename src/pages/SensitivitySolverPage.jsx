@@ -475,7 +475,7 @@ const SensitivitySolverPage = () => {
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: '4rem' }}>
       <Navbar
-        backTo={results ? () => setResults(null) : "/solver/or-1"}
+        backTo={results ? () => setResults(null) : "/solver"}
         label={results ? "RETURN TO INPUT FORM" : "RETURN TO SOLVER SELECTION"}
       />
 

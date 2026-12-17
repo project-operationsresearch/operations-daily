@@ -10,8 +10,8 @@ import MathText from '../../common/MathText';
  */
 const OR2SolverPageShell = ({
   title,
-  backTo = '/solver/or-2',
-  backLabel = 'RETURN TO OPERATIONS RESEARCH II SOLVERS',
+  backTo = '/solver',
+  backLabel = 'RETURN TO SOLVER SELECTION',
   hasResults,
   onClearResults,
   toolbarLeft,

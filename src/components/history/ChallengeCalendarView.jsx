@@ -2,6 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import CalendarSection from './CalendarSection';
 import ChallengeDetailModal from './ChallengeDetailModal';
 import StreakBanner from '../challenge/StreakBanner';
+import CourseFilterBar, { useCourseFilter } from '../common/CourseFilterBar';
+
+const CHALLENGE_HISTORY_COURSE_OPTIONS = [
+  { id: 'OR1', label: 'OR I (4)' },
+  { id: 'OR2', label: 'OR II (4)' },
+  { id: 'OM', label: 'OM (6)' },
+];
 import {
   getChallengeModelForDate,
   isAccessibleChallengeDate,
@@ -20,7 +27,8 @@ import { computeAllChallengeStreaks } from '../../services/streakService';
    Strictly bounded from August 2026 to Today.
    Performs a single batched cloud sync for all 4 tracks.
 ───────────────────────────────────────────────── */
-const ChallengeCalendarView = ({ course = 'OR1' }) => {
+const ChallengeCalendarView = () => {
+  const [course, setCourse] = useCourseFilter({ includeAll: false });
   const [inspectModal, setInspectModal] = useState(null); // { track, dateKey, record, model }
   const [solvedByTrack, setSolvedByTrack] = useState(() => ({
     LP: getChallengeHistory('LP'),
@@ -93,6 +101,14 @@ const ChallengeCalendarView = ({ course = 'OR1' }) => {
       >
         {/* Streak Summary Banner */}
         <StreakBanner streaks={streaks} variant="full" />
+
+        {/* Course Filter Chips (OR I | OR II | OM) */}
+        <CourseFilterBar
+          value={course}
+          onChange={setCourse}
+          options={CHALLENGE_HISTORY_COURSE_OPTIONS}
+          ariaLabel="Challenge history course filter"
+        />
 
         {/* Cognitive Legend Bar */}
         <div

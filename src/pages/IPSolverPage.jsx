@@ -19,7 +19,7 @@ const IPSolverPage = () => {
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar
-        backTo={hasResults ? handleReturn : "/solver/or-1"}
+        backTo={hasResults ? handleReturn : "/solver"}
         label={hasResults ? "RETURN TO INPUT FORM" : "RETURN TO SOLVER SELECTION"}
       />
 

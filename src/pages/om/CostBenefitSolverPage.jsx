@@ -172,8 +172,8 @@ const CostBenefitSolverPage = () => {
   return (
     <OR2SolverPageShell
       title="COST–BENEFIT ANALYSIS SOLVER"
-      backTo="/solver/om"
-      backLabel="RETURN TO OPERATIONS MANAGEMENT SOLVERS"
+      backTo="/solver"
+      backLabel="RETURN TO SOLVER SELECTION"
       hasResults={Boolean(results)}
       onClearResults={() => setResults(null)}
       onRandom={handleRandom}

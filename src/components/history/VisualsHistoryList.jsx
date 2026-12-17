@@ -14,6 +14,14 @@ import {
 } from '../../services/visual/visualModulesRegistry';
 import { exportHistoryToJSON } from '../../services/exportService';
 import { TrashIcon } from '../common/RetroIcons';
+import CourseFilterBar, { useCourseFilter } from '../common/CourseFilterBar';
+
+const HISTORY_COURSE_OPTIONS = [
+  { id: 'ALL', label: 'ALL' },
+  { id: 'OR1', label: 'OR I' },
+  { id: 'OR2', label: 'OR II' },
+  { id: 'OM', label: 'OM' },
+];
 
 const SOURCE_LABELS = {
   SAVE: 'SAVED',
@@ -22,8 +30,9 @@ const SOURCE_LABELS = {
   EXPORT_JSON: 'JSON',
 };
 
-const VisualsHistoryList = ({ course = 'OR1' }) => {
+const VisualsHistoryList = () => {
   const navigate = useNavigate();
+  const [course, setCourse] = useCourseFilter({ includeAll: true });
   const [history, setHistory] = useState([]);
   const [selectedModule, setSelectedModule] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +42,7 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
 
   useEffect(() => {
     setSelectedModule('ALL');
+    setConfirmClear(false);
     setEditingId(null);
   }, [course]);
 
@@ -53,13 +63,17 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
   const isOM = course === 'OM';
 
   const courseHistory = useMemo(() => {
+    if (course === 'ALL') return history;
     return history.filter((item) => {
       const resolved = item?.course || resolveVisualCourse(item?.moduleId, item?.config || {});
       return String(resolved).toUpperCase() === course;
     });
   }, [history, course]);
 
-  const filterModules = useMemo(() => ['ALL', ...getModulesForCourse(course)], [course]);
+  const filterModules = useMemo(
+    () => (course === 'ALL' ? ['ALL', ...Object.keys(VISUAL_MODULE_META)] : ['ALL', ...getModulesForCourse(course)]),
+    [course]
+  );
 
   const filteredHistory = useMemo(() => {
     return courseHistory.filter((item) => {
@@ -133,7 +147,7 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
   };
 
   const handleClearAll = () => {
-    const remaining = clearVisualHistory(course);
+    const remaining = clearVisualHistory(course === 'ALL' ? null : course);
     setHistory(remaining);
     setConfirmClear(false);
     setEditingId(null);
@@ -143,7 +157,9 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
     <div className="retro-window" style={{ maxWidth: '850px', width: '100%' }}>
       <div className="retro-window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div className="window-title" style={{ minWidth: 0, flex: '1 1 auto' }}>
-          {isOM
+          {course === 'ALL'
+            ? 'ALL VISUALS HISTORY'
+            : isOM
             ? 'OPERATIONS MANAGEMENT VISUALS HISTORY'
             : isOR2
             ? 'OPERATIONS RESEARCH II VISUALS HISTORY'
@@ -155,8 +171,16 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
       </div>
 
       <div className="retro-window-body" style={{ minHeight: '340px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {/* Controls Bar: Module Filter Tabs & Search */}
+        {/* Controls Bar: Course Chips, Module Filter Tabs & Search */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <CourseFilterBar
+            compact
+            value={course}
+            onChange={setCourse}
+            options={HISTORY_COURSE_OPTIONS}
+            ariaLabel="Visuals history course filter"
+          />
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-dim)', marginRight: '4px' }}>
               FILTER:
@@ -318,7 +342,9 @@ const VisualsHistoryList = ({ course = 'OR1' }) => {
             >
               <span>
                 {courseHistory.length === 0
-                  ? 'NO SAVED VISUALS FOUND FOR THIS COURSE. SAVE OR EXPORT A DIAGRAM TO BEGIN.'
+                  ? course === 'ALL'
+                    ? 'NO SAVED VISUALS FOUND. SAVE OR EXPORT A DIAGRAM TO BEGIN.'
+                    : 'NO SAVED VISUALS FOUND FOR THIS COURSE. SAVE OR EXPORT A DIAGRAM TO BEGIN.'
                   : 'NO RECORDS MATCH THE APPLIED FILTER.'}
               </span>
               {courseHistory.length === 0 ? (

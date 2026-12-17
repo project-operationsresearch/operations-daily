@@ -21,7 +21,7 @@ const SpecialSolversPage = () => {
 
   return (
     <div className="w-full flex flex-col items-center">
-      <Navbar backTo="/solver/or-1" label="RETURN TO SOLVER SELECTION" />
+      <Navbar backTo="/solver" label="RETURN TO SOLVER SELECTION" />
 
       {/* 5-Card Horizontal Row matching SP Solvers.png */}
       <div className="special-solver-grid px-4">

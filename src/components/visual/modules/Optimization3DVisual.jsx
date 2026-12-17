@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import DiagramCanvas from '../DiagramCanvas';
 import VisualEditorLayout from '../VisualEditorLayout';
 import SvgMathText from '../SvgMathText';
@@ -87,8 +88,12 @@ const PRESETS = [
 
 const Optimization3DVisual = () => {
   const { formatConfig } = useNumberFormat();
-  const [selectedPreset, setSelectedPreset] = useState(PRESETS[0].id);
-  const [mode, setMode] = useState('LP_3D'); // 'LP_3D' | 'IP_3D' | 'NLP_3D'
+  const location = useLocation();
+  const startInNlp3D = !location.state?.visualRecord && location.state?.initialMode === 'NLP_3D';
+  const [selectedPreset, setSelectedPreset] = useState(() =>
+    startInNlp3D ? 'nlp3d_dome' : PRESETS[0].id
+  );
+  const [mode, setMode] = useState(() => (startInNlp3D ? 'NLP_3D' : 'LP_3D')); // 'LP_3D' | 'IP_3D' | 'NLP_3D'
   const [isMax, setIsMax] = useState(true);
 
   // Camera orbit state

@@ -11,9 +11,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { NumberFormatProvider } from './context/NumberFormatContext';
 
-const SolverCoursePage = lazy(() =>
-  import('./pages/SolverPage').then((mod) => ({ default: mod.SolverCoursePage }))
-);
 const SolverPage = lazy(() => import('./pages/SolverPage'));
 const LPSolverPage = lazy(() => import('./pages/LPSolverPage'));
 const IPSolverPage = lazy(() => import('./pages/IPSolverPage'));
@@ -24,7 +21,6 @@ const AssignmentSolverPage = lazy(() => import('./pages/AssignmentSolverPage'));
 const ShortestRouteSolverPage = lazy(() => import('./pages/ShortestRouteSolverPage'));
 const NetworkFlowSolverPage = lazy(() => import('./pages/NetworkFlowSolverPage'));
 const ProjectSchedulingSolverPage = lazy(() => import('./pages/ProjectSchedulingSolverPage'));
-const OR2SolverHubPage = lazy(() => import('./pages/OR2SolverHubPage'));
 const DynamicProgrammingSolverPage = lazy(() => import('./pages/or2/DynamicProgrammingSolverPage'));
 const QueueingSolverPage = lazy(() => import('./pages/or2/QueueingSolverPage'));
 const MarkovChainSolverPage = lazy(() => import('./pages/or2/MarkovChainSolverPage'));
@@ -33,7 +29,6 @@ const DecisionAnalysisSolverPage = lazy(() => import('./pages/or2/DecisionAnalys
 const GameTheorySolverPage = lazy(() => import('./pages/or2/GameTheorySolverPage'));
 const GoalProgrammingSolverPage = lazy(() => import('./pages/or2/GoalProgrammingSolverPage'));
 const NonlinearProgrammingSolverPage = lazy(() => import('./pages/or2/NonlinearProgrammingSolverPage'));
-const OMSolverHubPage = lazy(() => import('./pages/OMSolverHubPage'));
 const SchedulingTheorySolverPage = lazy(() => import('./pages/om/SchedulingTheorySolverPage'));
 const FacilityLocationSolverPage = lazy(() => import('./pages/om/FacilityLocationSolverPage'));
 const FacilityLayoutSolverPage = lazy(() => import('./pages/om/FacilityLayoutSolverPage'));
@@ -118,8 +113,8 @@ function App() {
                 <Suspense fallback={<RouteLoadingFallback />}>
                   <Routes>
                     <Route path="/" element={<HomePage />} />
-                    <Route path="/solver" element={<SolverCoursePage />} />
-                    <Route path="/solver/or-1" element={<SolverPage />} />
+                    <Route path="/solver" element={<SolverPage />} />
+                    <Route path="/solver/or-1" element={<Navigate to="/solver" state={{ initialCourse: 'OR1' }} replace />} />
                     <Route path="/solver/lp" element={<LPSolverPage />} />
                     <Route path="/solver/ip" element={<IPSolverPage />} />
                     <Route path="/solver/sensitivity" element={<SensitivitySolverPage />} />
@@ -129,7 +124,7 @@ function App() {
                     <Route path="/solver/special/shortest-route" element={<ShortestRouteSolverPage />} />
                     <Route path="/solver/special/network-flow" element={<NetworkFlowSolverPage />} />
                     <Route path="/solver/special/project-scheduling" element={<ProjectSchedulingSolverPage />} />
-                    <Route path="/solver/or-2" element={<OR2SolverHubPage />} />
+                    <Route path="/solver/or-2" element={<Navigate to="/solver" state={{ initialCourse: 'OR2' }} replace />} />
                     <Route path="/solver/or-2/dynamic-programming" element={<DynamicProgrammingSolverPage />} />
                     <Route path="/solver/or-2/queueing" element={<QueueingSolverPage />} />
                     <Route path="/solver/or-2/markov-chains" element={<MarkovChainSolverPage />} />
@@ -139,7 +134,7 @@ function App() {
                     <Route path="/solver/or-2/game-theory" element={<GameTheorySolverPage />} />
                     <Route path="/solver/or-2/goal-programming" element={<GoalProgrammingSolverPage />} />
                     <Route path="/solver/or-2/nonlinear-programming" element={<NonlinearProgrammingSolverPage />} />
-                    <Route path="/solver/om" element={<OMSolverHubPage />} />
+                    <Route path="/solver/om" element={<Navigate to="/solver" state={{ initialCourse: 'OM' }} replace />} />
                     <Route path="/solver/om/scheduling-theory" element={<SchedulingTheorySolverPage />} />
                     <Route path="/solver/om/facility-location" element={<FacilityLocationSolverPage />} />
                     <Route path="/solver/om/facility-layout" element={<FacilityLayoutSolverPage />} />

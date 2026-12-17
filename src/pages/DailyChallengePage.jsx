@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
-import CourseSelectionHub from '../components/layout/CourseSelectionHub';
+import CourseFilterBar, { useCourseFilter } from '../components/common/CourseFilterBar';
 import DailyModelDisplay from '../components/challenge/DailyModelDisplay';
 import OR2ChallengeDisplay from '../components/challenge/OR2ChallengeDisplay';
 import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
@@ -42,22 +42,133 @@ import { formatNumericValue, formatEmbeddedFractions } from '../services/numberF
 
 const REMINDER_NUDGE_DISMISSED_KEY = 'op_reminder_nudge_dismissed';
 
+const CHALLENGE_TRACKS = [
+  // OR I (4)
+  {
+    track: 'LP',
+    course: 'OR1',
+    title: 'DAILY LINEAR PROGRAMMING',
+    iconSrc: iconDailyLP,
+    altText: 'Daily Linear Programming Challenge',
+  },
+  {
+    track: 'IP',
+    course: 'OR1',
+    title: 'DAILY INTEGER PROGRAMMING',
+    iconSrc: iconDailyIP,
+    altText: 'Daily Integer Programming Challenge',
+  },
+  {
+    track: 'SA',
+    course: 'OR1',
+    title: 'DAILY SENSITIVITY ANALYSIS',
+    iconSrc: iconDailySA,
+    altText: 'Daily Sensitivity Analysis Challenge',
+  },
+  {
+    track: 'SP',
+    course: 'OR1',
+    title: 'DAILY SPECIAL MODELS',
+    iconSrc: iconDailySP,
+    altText: 'Daily Special Models Challenge',
+  },
+  // OR II (4)
+  {
+    track: 'OR2_DP',
+    course: 'OR2',
+    title: 'DAILY DYNAMIC & GOAL',
+    Icon: DPIcon,
+    altText: 'Daily Dynamic & Goal Programming Challenge',
+  },
+  {
+    track: 'OR2_ST',
+    course: 'OR2',
+    title: 'DAILY QUEUEING & MARKOV',
+    Icon: QTIcon,
+    altText: 'Daily Queueing & Markov Chains Challenge',
+  },
+  {
+    track: 'OR2_DG',
+    course: 'OR2',
+    title: 'DAILY INVENTORY, DECISION & GAME',
+    Icon: ICIcon,
+    altText: 'Daily Inventory, Decision & Game Theory Challenge',
+  },
+  {
+    track: 'OR2_NL',
+    course: 'OR2',
+    title: 'DAILY NONLINEAR PROGRAMMING',
+    Icon: NLPIcon,
+    altText: 'Daily Nonlinear & Parabolic Programming Challenge',
+  },
+  // OM (6)
+  {
+    track: 'OM_ST',
+    course: 'OM',
+    title: 'DAILY SCHEDULING THEORY',
+    Icon: STIcon,
+    altText: 'Daily Scheduling Theory Challenge',
+  },
+  {
+    track: 'OM_FL',
+    course: 'OM',
+    title: 'DAILY FACILITY LOCATION',
+    Icon: FLIcon,
+    altText: 'Daily Facility Location Challenge',
+  },
+  {
+    track: 'OM_LY',
+    course: 'OM',
+    title: 'DAILY FACILITY LAYOUT',
+    Icon: LYIcon,
+    altText: 'Daily Facility Layout & Line Balancing Challenge',
+  },
+  {
+    track: 'OM_FC',
+    course: 'OM',
+    title: 'DAILY FORECASTING & PLANNING',
+    Icon: ForecastingIcon,
+    altText: 'Daily Forecasting & Aggregate Planning Challenge',
+  },
+  {
+    track: 'OM_CB',
+    course: 'OM',
+    title: 'DAILY COST–BENEFIT ANALYSIS',
+    Icon: CostBenefitIcon,
+    altText: 'Daily Cost–Benefit Analysis Challenge',
+  },
+  {
+    track: 'OM_LQ',
+    course: 'OM',
+    title: 'DAILY LEAN & QUALITY',
+    Icon: LeanQualityIcon,
+    altText: 'Daily Lean, Total Productive Maintenance & Quality Challenge',
+  },
+];
+
+const CHALLENGE_FILTER_OPTIONS = [
+  { id: 'ALL', label: 'ALL (14)' },
+  { id: 'OR1', label: 'OR I (4)' },
+  { id: 'OR2', label: 'OR II (4)' },
+  { id: 'OM', label: 'OM (6)' },
+];
+
+const detectCourse = (t) => {
+  const up = String(t || '').toUpperCase();
+  if (up.startsWith('OR2_')) return 'OR2';
+  if (up.startsWith('OM_')) return 'OM';
+  return 'OR1';
+};
+
 const DailyChallengePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { formatConfig } = useNumberFormat();
   const { user, reminderPrefs } = useAuth();
   const streaks = useChallengeStreaks();
-  const detectCourse = (t) => {
-    const up = String(t || '').toUpperCase();
-    if (up.startsWith('OR2_')) return 'OR2';
-    if (up.startsWith('OM_')) return 'OM';
-    return 'OR1';
-  };
-  const [selectedCourse, setSelectedCourse] = useState(() => {
-    const t = location.state?.track;
-    if (!t) return null;
-    return detectCourse(t);
+  const [activeCourse, setActiveCourse] = useCourseFilter({
+    includeAll: true,
+    initialCourse: location.state?.track ? detectCourse(location.state.track) : null,
   });
   const [selectedChallenge, setSelectedChallenge] = useState(() => location.state?.track || null);
   const [activeDateKey, setActiveDateKey] = useState(() =>
@@ -66,6 +177,11 @@ const DailyChallengePage = () => {
   const [feedback, setFeedback] = useState(null);
   const [userSingleAnswer, setUserSingleAnswer] = useState('');
   const [showReminderNudge, setShowReminderNudge] = useState(false);
+
+  const visibleTracks = useMemo(() => {
+    if (activeCourse === 'ALL') return CHALLENGE_TRACKS;
+    return CHALLENGE_TRACKS.filter((item) => item.course === activeCourse);
+  }, [activeCourse]);
 
   const getTrackBadge = (trackKey) => {
     const tStreak = streaks?.byTrack?.[trackKey];
@@ -84,7 +200,6 @@ const DailyChallengePage = () => {
 
   useEffect(() => {
     if (location.state?.track) {
-      setSelectedCourse(detectCourse(location.state.track));
       setSelectedChallenge(location.state.track);
       setFeedback(null);
       setUserSingleAnswer('');
@@ -263,147 +378,46 @@ const DailyChallengePage = () => {
     }
   };
 
-  if (!selectedCourse) {
+  if (!selectedChallenge) {
     return (
-      <CourseSelectionHub
-        section="challenge"
-        headerSlot={<StreakBanner streaks={streaks} variant="full" />}
-        onSelectOR1={() => setSelectedCourse('OR1')}
-        onSelectOR2={() => setSelectedCourse('OR2')}
-        onSelectOM={() => setSelectedCourse('OM')}
-        backTo="/"
-        backLabel="RETURN TO MAIN SYSTEM"
-      />
+      <div className="visual-hub-wrapper">
+        <Navbar backTo="/" label="RETURN TO MAIN SYSTEM" />
+
+        <StreakBanner streaks={streaks} variant="full" />
+
+        <CourseFilterBar
+          value={activeCourse}
+          onChange={setActiveCourse}
+          options={CHALLENGE_FILTER_OPTIONS}
+          ariaLabel="Daily challenge course categories"
+        />
+
+        <div className="visual-hub-grid">
+          {visibleTracks.map(({ track, title, iconSrc, Icon, altText }) => (
+            <Window
+              key={track}
+              title={title}
+              iconSrc={iconSrc}
+              svgIcon={Icon ? <Icon /> : undefined}
+              badge={getTrackBadge(track)}
+              onClick={() => handleSelectTrackFromHub(track)}
+              altText={altText}
+            />
+          ))}
+        </div>
+      </div>
     );
   }
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar
-        backTo={selectedChallenge ? handleBackToTrackHub : () => setSelectedCourse(null)}
-        label={selectedChallenge ? 'RETURN TO CHALLENGE SELECTION' : 'RETURN TO COURSE SELECTION'}
+        backTo={handleBackToTrackHub}
+        label="RETURN TO CHALLENGE SELECTION"
       />
 
-      {!selectedChallenge ? (
-        /* Daily Challenge Selection Hub (OR I, OR II, or OM) */
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <StreakBanner streaks={streaks} variant="full" />
-
-          {selectedCourse === 'OM' ? (
-            <div className="om-challenge-grid px-4">
-              <Window
-                title="DAILY SCHEDULING THEORY"
-                svgIcon={<STIcon />}
-                badge={getTrackBadge('OM_ST')}
-                onClick={() => handleSelectTrackFromHub('OM_ST')}
-                altText="Daily Scheduling Theory Challenge"
-              />
-              <Window
-                title="DAILY FACILITY LOCATION"
-                svgIcon={<FLIcon />}
-                badge={getTrackBadge('OM_FL')}
-                onClick={() => handleSelectTrackFromHub('OM_FL')}
-                altText="Daily Facility Location Challenge"
-              />
-              <Window
-                title="DAILY FACILITY LAYOUT"
-                svgIcon={<LYIcon />}
-                badge={getTrackBadge('OM_LY')}
-                onClick={() => handleSelectTrackFromHub('OM_LY')}
-                altText="Daily Facility Layout & Line Balancing Challenge"
-              />
-              <Window
-                title="DAILY FORECASTING & PLANNING"
-                svgIcon={<ForecastingIcon />}
-                badge={getTrackBadge('OM_FC')}
-                onClick={() => handleSelectTrackFromHub('OM_FC')}
-                altText="Daily Forecasting & Aggregate Planning Challenge"
-              />
-              <Window
-                title="DAILY COST–BENEFIT ANALYSIS"
-                svgIcon={<CostBenefitIcon />}
-                badge={getTrackBadge('OM_CB')}
-                onClick={() => handleSelectTrackFromHub('OM_CB')}
-                altText="Daily Cost–Benefit Analysis Challenge"
-              />
-              <Window
-                title="DAILY LEAN & QUALITY"
-                svgIcon={<LeanQualityIcon />}
-                badge={getTrackBadge('OM_LQ')}
-                onClick={() => handleSelectTrackFromHub('OM_LQ')}
-                altText="Daily Lean, Total Productive Maintenance & Quality Challenge"
-              />
-            </div>
-          ) : selectedCourse === 'OR2' ? (
-            <div className="daily-challenge-grid px-4">
-              <Window
-                title="DAILY DYNAMIC & GOAL"
-                svgIcon={<DPIcon />}
-                badge={getTrackBadge('OR2_DP')}
-                onClick={() => handleSelectTrackFromHub('OR2_DP')}
-                altText="Daily Dynamic & Goal Programming Challenge"
-              />
-              <Window
-                title="DAILY QUEUEING & MARKOV"
-                svgIcon={<QTIcon />}
-                badge={getTrackBadge('OR2_ST')}
-                onClick={() => handleSelectTrackFromHub('OR2_ST')}
-                altText="Daily Queueing & Markov Chains Challenge"
-              />
-              <Window
-                title="DAILY INVENTORY, DECISION & GAME"
-                svgIcon={<ICIcon />}
-                badge={getTrackBadge('OR2_DG')}
-                onClick={() => handleSelectTrackFromHub('OR2_DG')}
-                altText="Daily Inventory, Decision & Game Theory Challenge"
-              />
-              <Window
-                title="DAILY NONLINEAR PROGRAMMING"
-                svgIcon={<NLPIcon />}
-                badge={getTrackBadge('OR2_NL')}
-                onClick={() => handleSelectTrackFromHub('OR2_NL')}
-                altText="Daily Nonlinear & Parabolic Programming Challenge"
-              />
-            </div>
-          ) : (
-            <div className="daily-challenge-grid px-4">
-              <Window
-                title="DAILY LINEAR PROGRAMMING"
-                iconSrc={iconDailyLP}
-                badge={getTrackBadge('LP')}
-                onClick={() => handleSelectTrackFromHub('LP')}
-                altText="Daily Linear Programming Challenge"
-              />
-
-              <Window
-                title="DAILY INTEGER PROGRAMMING"
-                iconSrc={iconDailyIP}
-                badge={getTrackBadge('IP')}
-                onClick={() => handleSelectTrackFromHub('IP')}
-                altText="Daily Integer Programming Challenge"
-              />
-
-              <Window
-                title="DAILY SENSITIVITY ANALYSIS"
-                iconSrc={iconDailySA}
-                badge={getTrackBadge('SA')}
-                onClick={() => handleSelectTrackFromHub('SA')}
-                altText="Daily Sensitivity Analysis Challenge"
-              />
-
-              <Window
-                title="DAILY SPECIAL MODELS"
-                iconSrc={iconDailySP}
-                badge={getTrackBadge('SP')}
-                onClick={() => handleSelectTrackFromHub('SP')}
-                altText="Daily Special Models Challenge"
-              />
-            </div>
-          )}
-        </div>
-      ) : (
-        /* Active or Archived Challenge View */
-        <div style={{ width: '100%', maxWidth: '1280px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      {/* Active or Archived Challenge View */}
+      <div style={{ width: '100%', maxWidth: '1280px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           {/* Context-Aware Date Banner */}
           <div
             style={{
@@ -791,7 +805,6 @@ const DailyChallengePage = () => {
             </div>
           )}
         </div>
-      )}
     </div>
   );
 };

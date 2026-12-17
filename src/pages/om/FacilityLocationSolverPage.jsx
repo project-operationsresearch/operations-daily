@@ -117,8 +117,8 @@ const FacilityLocationSolverPage = () => {
   return (
     <OR2SolverPageShell
       title="FACILITY LOCATION SOLVER"
-      backTo="/solver/om"
-      backLabel="RETURN TO OPERATIONS MANAGEMENT SOLVERS"
+      backTo="/solver"
+      backLabel="RETURN TO SOLVER SELECTION"
       hasResults={Boolean(results)}
       onClearResults={() => setResults(null)}
       onRandom={handleRandom}

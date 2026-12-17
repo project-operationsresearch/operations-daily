@@ -1,7 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Window from '../../components/layout/Window';
+import CourseFilterBar, { useCourseFilter } from '../../components/common/CourseFilterBar';
+import { getModulesForCourse } from '../../services/visual/visualModulesRegistry';
 import {
   Opt2DIcon,
   Opt3DIcon,
@@ -18,61 +20,74 @@ import {
 } from '../../components/common/RetroIcons';
 
 const VISUAL_MODULES = [
-  { slug: 'optimization-2d', title: '2D OPTIMIZATION GRAPH', category: 'OR', Icon: Opt2DIcon },
-  { slug: 'optimization-3d', title: '3D OPTIMIZATION GRAPH', category: 'OR', Icon: Opt3DIcon },
-  { slug: 'pert-cpm', title: 'PERT / CPM FLOWCHART', category: 'OR', Icon: PertCpmIcon },
-  { slug: 'network-flow', title: 'NETWORK FLOW DIAGRAM', category: 'OR', Icon: NetFlowIcon },
-  { slug: 'decision-tree', title: 'DECISION TREE', category: 'STOCHASTIC', Icon: DecTreeIcon },
-  { slug: 'markov-chain', title: 'MARKOV CHAIN DIAGRAM', category: 'STOCHASTIC', Icon: MarkovVizIcon },
-  { slug: 'queueing-sim', title: 'QUEUEING SIMULATION', category: 'STOCHASTIC', Icon: QueueSimIcon },
-  { slug: 'fishbone', title: 'FISHBONE DIAGRAM', category: 'OM & IE', Icon: FishboneIcon },
-  { slug: 'why-why', title: 'WHY–WHY DIAGRAM', category: 'OM & IE', Icon: WhyWhyIcon },
-  { slug: 'rel-chart', title: 'ACTIVITY REL CHART', category: 'OM & IE', Icon: RelChartIcon },
-  { slug: 'facility-layout', title: 'FACILITY BLOCK DIAGRAM', category: 'OM & IE', Icon: LayoutVizIcon },
-  { slug: 'vsm', title: 'VALUE STREAM MAPPING', category: 'OM & IE', Icon: VsmIcon },
+  { slug: 'optimization-2d', title: '2D OPTIMIZATION GRAPH', Icon: Opt2DIcon },
+  { slug: 'optimization-3d', title: '3D OPTIMIZATION GRAPH', Icon: Opt3DIcon },
+  { slug: 'pert-cpm', title: 'PERT / CPM FLOWCHART', Icon: PertCpmIcon },
+  { slug: 'network-flow', title: 'NETWORK FLOW DIAGRAM', Icon: NetFlowIcon },
+  { slug: 'decision-tree', title: 'DECISION TREE', Icon: DecTreeIcon },
+  { slug: 'markov-chain', title: 'MARKOV CHAIN DIAGRAM', Icon: MarkovVizIcon },
+  { slug: 'queueing-sim', title: 'QUEUEING SIMULATION', Icon: QueueSimIcon },
+  { slug: 'fishbone', title: 'FISHBONE DIAGRAM', Icon: FishboneIcon },
+  { slug: 'why-why', title: 'WHY–WHY DIAGRAM', Icon: WhyWhyIcon },
+  { slug: 'rel-chart', title: 'ACTIVITY REL CHART', Icon: RelChartIcon },
+  { slug: 'facility-layout', title: 'FACILITY BLOCK DIAGRAM', Icon: LayoutVizIcon },
+  { slug: 'vsm', title: 'VALUE STREAM MAPPING', Icon: VsmIcon },
 ];
 
-const CATEGORY_FILTERS = [
+const COURSE_FILTERS = [
   { id: 'ALL', label: 'ALL (12)' },
-  { id: 'OR', label: 'OR (4)' },
-  { id: 'STOCHASTIC', label: 'STOCHASTIC (3)' },
-  { id: 'OM & IE', label: 'OM & IE (5)' },
+  { id: 'OR1', label: 'OR I (4)' },
+  { id: 'OR2', label: 'OR II (5)' },
+  { id: 'OM', label: 'OM (5)' },
 ];
 
 /**
  * VisualHubPage (/visuals)
- * Unified 12-card Visuals hub with category filter chips.
+ * Unified 12-card Visuals hub with course filter chips (ALL | OR I | OR II | OM).
  */
 const VisualHubPage = () => {
   const navigate = useNavigate();
-  const [activeCategory, setActiveCategory] = useState('ALL');
+  const [activeCourse, setActiveCourse] = useCourseFilter({ includeAll: true });
 
   const visibleModules = useMemo(() => {
-    if (activeCategory === 'ALL') return VISUAL_MODULES;
-    return VISUAL_MODULES.filter((m) => m.category === activeCategory);
-  }, [activeCategory]);
+    if (activeCourse === 'ALL') return VISUAL_MODULES;
+    const allowedSlugs = new Set(getModulesForCourse(activeCourse));
+    return VISUAL_MODULES.filter((m) => allowedSlugs.has(m.slug));
+  }, [activeCourse]);
+
+  const handleOpenModule = (slug) => {
+    if (slug === 'optimization-2d') {
+      if (activeCourse === 'OR2') {
+        navigate(`/visuals/${slug}`, { state: { initialMode: 'NLP_1D' } });
+        return;
+      }
+      if (activeCourse === 'OR1') {
+        navigate(`/visuals/${slug}`, { state: { initialMode: 'LP' } });
+        return;
+      }
+    } else if (slug === 'optimization-3d') {
+      if (activeCourse === 'OR2') {
+        navigate(`/visuals/${slug}`, { state: { initialMode: 'NLP_3D' } });
+        return;
+      }
+      if (activeCourse === 'OR1') {
+        navigate(`/visuals/${slug}`, { state: { initialMode: 'LP_3D' } });
+        return;
+      }
+    }
+    navigate(`/visuals/${slug}`);
+  };
 
   return (
     <div className="visual-hub-wrapper">
       <Navbar backTo="/" label="RETURN TO MAIN SYSTEM" />
 
-      <div className="visual-filter-bar" role="tablist" aria-label="Visuals module categories">
-        {CATEGORY_FILTERS.map((cat) => {
-          const isActive = activeCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`visual-filter-chip ${isActive ? 'is-active' : ''}`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
-      </div>
+      <CourseFilterBar
+        value={activeCourse}
+        onChange={setActiveCourse}
+        options={COURSE_FILTERS}
+        ariaLabel="Visuals course categories"
+      />
 
       <div className="visual-hub-grid">
         {visibleModules.map(({ slug, title, Icon }) => (
@@ -80,7 +95,7 @@ const VisualHubPage = () => {
             key={slug}
             title={title}
             svgIcon={<Icon />}
-            onClick={() => navigate(`/visuals/${slug}`)}
+            onClick={() => handleOpenModule(slug)}
             altText={title}
           />
         ))}

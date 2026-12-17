@@ -292,8 +292,8 @@ const LeanQualitySolverPage = () => {
   return (
     <OR2SolverPageShell
       title="LEAN, TOTAL PRODUCTIVE MAINTENANCE & QUALITY SOLVER"
-      backTo="/solver/om"
-      backLabel="RETURN TO OPERATIONS MANAGEMENT SOLVERS"
+      backTo="/solver"
+      backLabel="RETURN TO SOLVER SELECTION"
       hasResults={Boolean(results)}
       onClearResults={() => setResults(null)}
       onRandom={handleRandom}

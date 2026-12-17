@@ -3301,6 +3301,11 @@ td input:focus {
   padding: 6px 10px;
 }
 
+.visual-filter-bar--compact {
+  padding: 2px 0 4px;
+  justify-content: flex-start;
+}
+
 .visual-filter-chip {
   font-family: var(--font-retro);
   font-size: 0.82rem;
@@ -3669,7 +3674,10 @@ td input:focus {
 
 /* ─── Daily Challenge Streak Banner, Track Badges & Reminder Preferences (Dual-Theme) ─── */
 .streak-banner {
-  width: min(1140px, 94vw);
+  width: 100%;
+  max-width: 1140px;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0 auto 18px;
   padding: 10px 16px;
   border-radius: 8px;
@@ -3709,6 +3717,8 @@ td input:focus {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .streak-stat-main {
@@ -3735,6 +3745,8 @@ td input:focus {
   border: 1px solid var(--badge-border);
   background: var(--badge-bg);
   color: var(--badge-text);
+  max-width: 100%;
+  white-space: normal;
 }
 
 .streak-status-chip.is-done {

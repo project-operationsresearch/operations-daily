@@ -9,6 +9,20 @@ import {
 import { checkMatchesCurrentDailyProblem } from '../../services/dailyChallengesService';
 import { exportHistoryToJSON } from '../../services/exportService';
 import { TrashIcon } from '../common/RetroIcons';
+import CourseFilterBar, { useCourseFilter } from '../common/CourseFilterBar';
+
+const HISTORY_COURSE_OPTIONS = [
+  { id: 'ALL', label: 'ALL' },
+  { id: 'OR1', label: 'OR I' },
+  { id: 'OR2', label: 'OR II' },
+  { id: 'OM', label: 'OM' },
+];
+
+const ORDERED_SOLVER_TYPES = [
+  'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS',
+  'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP',
+  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ',
+];
 
 const OR1_TYPES = new Set(['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']);
 const OR2_TYPES = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP']);
@@ -42,8 +56,9 @@ const TYPE_DISPLAY_LABELS = {
   LQ: 'LEAN, MAINTENANCE & QUALITY',
 };
 
-const SolverHistoryList = ({ course = 'OR1' }) => {
+const SolverHistoryList = () => {
   const navigate = useNavigate();
+  const [course, setCourse] = useCourseFilter({ includeAll: true });
   const [history, setHistory] = useState([]);
   const [selectedType, setSelectedType] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,6 +66,7 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
 
   useEffect(() => {
     setSelectedType('ALL');
+    setConfirmClear(false);
   }, [course]);
 
   useEffect(() => {
@@ -138,7 +154,7 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
 
   const isOR2 = course === 'OR2';
   const isOM = course === 'OM';
-  const allowedSet = isOM ? OM_TYPES : isOR2 ? OR2_TYPES : OR1_TYPES;
+  const allowedSet = course === 'ALL' ? null : isOM ? OM_TYPES : isOR2 ? OR2_TYPES : OR1_TYPES;
 
   const handleClearAll = () => {
     const remaining = clearSolveHistory(allowedSet);
@@ -146,13 +162,23 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
     setConfirmClear(false);
   };
 
-  const filterTabs = isOM
-    ? ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
-    : isOR2
-    ? ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP']
-    : ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
+  const filterTabs = useMemo(() => {
+    if (isOM) return ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ'];
+    if (isOR2) return ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP'];
+    if (course === 'OR1') return ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
+
+    const present = new Set();
+    history.forEach((item) => {
+      let norm = String(item?.type || 'LP').toUpperCase();
+      if (norm === 'SENSITIVITY') norm = 'SA';
+      if (norm === 'DA') norm = 'DT';
+      present.add(norm);
+    });
+    return ['ALL', ...ORDERED_SOLVER_TYPES.filter((t) => present.has(t))];
+  }, [course, isOM, isOR2, history]);
 
   const courseHistory = useMemo(() => {
+    if (!allowedSet) return history;
     return history.filter((item) => allowedSet.has(String(item.type || 'LP').toUpperCase()));
   }, [history, allowedSet]);
 
@@ -182,7 +208,9 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
     <div className="retro-window" style={{ maxWidth: '850px', width: '100%' }}>
       <div className="retro-window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div className="window-title" style={{ minWidth: 0, flex: '1 1 auto' }}>
-          {isOM
+          {course === 'ALL'
+            ? 'ALL SOLVER HISTORY'
+            : isOM
             ? 'OPERATIONS MANAGEMENT SOLVER HISTORY'
             : isOR2
             ? 'OPERATIONS RESEARCH II SOLVER HISTORY'
@@ -194,38 +222,48 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
       </div>
 
       <div className="retro-window-body" style={{ minHeight: '340px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {/* Controls Bar: Type Tabs & Search */}
+        {/* Controls Bar: Course Chips, Type Tabs & Search */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <CourseFilterBar
+            compact
+            value={course}
+            onChange={setCourse}
+            options={HISTORY_COURSE_OPTIONS}
+            ariaLabel="Solver history course filter"
+          />
+
           {/* Type Filter Buttons */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-dim)', marginRight: '4px' }}>
-              FILTER:
-            </span>
-            {filterTabs.map((t) => {
-              const active = selectedType === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setSelectedType(t)}
-                  style={{
-                    backgroundColor: active ? 'var(--neon)' : 'var(--btn-bg)',
-                    color: active ? 'var(--bg-panel)' : 'var(--text-main)',
-                    border: '1px solid var(--btn-border)',
-                    borderRadius: '4px',
-                    fontSize: '0.80rem',
-                    fontWeight: 700,
-                    padding: '4px 10px',
-                    cursor: 'pointer',
-                    letterSpacing: '0.08em',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  {TYPE_DISPLAY_LABELS[t] || t}
-                </button>
-              );
-            })}
-          </div>
+          {(course !== 'ALL' || filterTabs.length > 2) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-dim)', marginRight: '4px' }}>
+                FILTER:
+              </span>
+              {filterTabs.map((t) => {
+                const active = selectedType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setSelectedType(t)}
+                    style={{
+                      backgroundColor: active ? 'var(--neon)' : 'var(--btn-bg)',
+                      color: active ? 'var(--bg-panel)' : 'var(--text-main)',
+                      border: '1px solid var(--btn-border)',
+                      borderRadius: '4px',
+                      fontSize: '0.80rem',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                      letterSpacing: '0.08em',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {TYPE_DISPLAY_LABELS[t] || t}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Search Box & Clear Button Row */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
@@ -253,7 +291,7 @@ const SolverHistoryList = ({ course = 'OR1' }) => {
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => exportHistoryToJSON(courseHistory)}
+                  onClick={() => exportHistoryToJSON(courseHistory, `solver_history_${course.toLowerCase()}`)}
                   className="retro-btn"
                   title="Export course solve history records to a JSON file"
                   style={{

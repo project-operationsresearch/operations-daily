@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import DiagramCanvas from '../DiagramCanvas';
 import VisualEditorLayout from '../VisualEditorLayout';
 import SvgMathText from '../SvgMathText';
@@ -117,8 +118,12 @@ const SERIES_COLORS = [
 
 const Optimization2DVisual = () => {
   const { formatConfig } = useNumberFormat();
-  const [selectedPreset, setSelectedPreset] = useState(PRESETS[0].id);
-  const [mode, setMode] = useState('LP'); // 'LP' | 'IP' | 'NLP_1D' | 'NLP_2D'
+  const location = useLocation();
+  const startInNlp1D = !location.state?.visualRecord && location.state?.initialMode === 'NLP_1D';
+  const [selectedPreset, setSelectedPreset] = useState(() =>
+    startInNlp1D ? 'nlp_1d_parabola' : PRESETS[0].id
+  );
+  const [mode, setMode] = useState(() => (startInNlp1D ? 'NLP_1D' : 'LP')); // 'LP' | 'IP' | 'NLP_1D' | 'NLP_2D'
   const [isMax, setIsMax] = useState(true);
 
   // LP / IP state

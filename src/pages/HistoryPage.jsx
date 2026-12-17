@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
-import CourseSelectionHub from '../components/layout/CourseSelectionHub';
 import SolverHistoryList from '../components/history/SolverHistoryList';
 import ChallengeCalendarView from '../components/history/ChallengeCalendarView';
 import VisualsHistoryList from '../components/history/VisualsHistoryList';
@@ -11,30 +10,16 @@ import iconChallengeH from '../assets/icons/icon-hc.svg';
 import iconVisual from '../assets/icons/icon-visual.svg';
 
 /* ─────────────────────────────────────────────────
-   HistoryPage — Course Selection & History Orchestrator
+   HistoryPage — Direct History Hub & Panel Orchestrator
 ───────────────────────────────────────────────── */
 const HistoryPage = () => {
-  const [selectedCourse, setSelectedCourse] = useState(null); // null | 'OR1' | 'OR2' | 'OM'
   const [view, setView] = useState(null); // null | 'solvers' | 'challenges' | 'visuals'
-
-  if (!selectedCourse) {
-    return (
-      <CourseSelectionHub
-        section="history"
-        onSelectOR1={() => setSelectedCourse('OR1')}
-        onSelectOR2={() => setSelectedCourse('OR2')}
-        onSelectOM={() => setSelectedCourse('OM')}
-        backTo="/"
-        backLabel="RETURN TO MAIN SYSTEM"
-      />
-    );
-  }
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar
-        backTo={view ? () => setView(null) : () => setSelectedCourse(null)}
-        label={view ? 'RETURN TO HISTORY SELECTION' : 'RETURN TO COURSE SELECTION'}
+        backTo={view ? () => setView(null) : '/'}
+        label={view ? 'RETURN TO HISTORY SELECTION' : 'RETURN TO MAIN SYSTEM'}
       />
 
       {!view ? (
@@ -63,11 +48,11 @@ const HistoryPage = () => {
           />
         </div>
       ) : view === 'solvers' ? (
-        <SolverHistoryList course={selectedCourse} />
+        <SolverHistoryList />
       ) : view === 'visuals' ? (
-        <VisualsHistoryList course={selectedCourse} />
+        <VisualsHistoryList />
       ) : (
-        <ChallengeCalendarView course={selectedCourse} />
+        <ChallengeCalendarView />
       )}
     </div>
   );
