@@ -17,7 +17,7 @@ export const REFERENCE_COURSES = [
   { id: 'OR I', label: 'OR I' },
   { id: 'OR II', label: 'OR II' },
   { id: 'OM', label: 'OM' },
-  { id: 'VISUAL', label: 'VISUAL & IE' },
+  { id: 'VISUALS', label: 'VISUALS & IE' },
 ];
 
 export const REFERENCES_CATALOG = [
@@ -115,7 +115,7 @@ export const REFERENCES_CATALOG = [
     title: 'Learning to See',
     authorOrOrg: 'Mike Rother & John Shook · Lean Enterprise Institute',
     category: 'BOOKS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Canonical Value Stream Mapping (VSM) workbook covering Takt time, Pacemaker, Heijunka, Supermarkets, and Current/Future-State mapping.',
     url: 'https://www.lean.org/store/book/learning-to-see/',
@@ -126,7 +126,7 @@ export const REFERENCES_CATALOG = [
     title: 'Facilities Planning',
     authorOrOrg: 'James A. Tompkins, John A. White, Yavuz A. Bozer & J. M. A. Tanchoco · Wiley',
     category: 'BOOKS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Industrial Engineering standard for Muther Activity Relationship (REL) Charts, Systematic Layout Planning (SLP), From–To charts, and CRAFT layout optimization.',
     url: 'https://www.wiley.com/en-us/Facilities+Planning%2C+4th+Edition-p-9780470444047',
@@ -148,7 +148,7 @@ export const REFERENCES_CATALOG = [
     title: 'Introduction to Statistical Quality Control',
     authorOrOrg: 'Douglas C. Montgomery · Wiley',
     category: 'BOOKS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Foundational reference for SPC control charts, process capability (Cp/Cpk), Ishikawa/Fishbone diagrams, and Six Sigma QC tools.',
     url: 'https://www.wiley.com/en-us/Introduction+to+Statistical+Quality+Control%2C+8th+Edition-p-9781119399308',
@@ -282,7 +282,7 @@ export const REFERENCES_CATALOG = [
     title: 'GeoGebra 3D Calculator',
     authorOrOrg: 'GeoGebra',
     category: 'SOLVERS',
-    courses: ['OR I', 'OR II', 'VISUAL'],
+    courses: ['OR I', 'OR II', 'VISUALS'],
     summary:
       'Interactive 3D graphing calculator for plotting 3D LP polytopes, half-space planes, and 3D nonlinear optimization surfaces.',
     url: 'https://www.geogebra.org/3d',
@@ -293,7 +293,7 @@ export const REFERENCES_CATALOG = [
     title: 'VisuAlgo',
     authorOrOrg: 'National University of Singapore',
     category: 'SOLVERS',
-    courses: ['OR I', 'VISUAL'],
+    courses: ['OR I', 'VISUALS'],
     summary:
       'Step-by-step interactive algorithm animations for Dijkstra’s Shortest Path, Max-Flow/Min-Cut, and graph traversals.',
     url: 'https://visualgo.net/',
@@ -315,7 +315,7 @@ export const REFERENCES_CATALOG = [
     title: 'diagrams.net (draw.io)',
     authorOrOrg: 'JGraph · Free Open-Source Diagramming',
     category: 'SOLVERS',
-    courses: ['OR I', 'OM', 'VISUAL'],
+    courses: ['OR I', 'OM', 'VISUALS'],
     summary:
       'Free browser diagram editor with built-in shape libraries for Value Stream Mapping, Flowcharts, Fishbone (Ishikawa), Decision Trees, and Facility Layouts.',
     url: 'https://app.diagrams.net/',
@@ -326,7 +326,7 @@ export const REFERENCES_CATALOG = [
     title: 'Visual Paradigm Online — VSM & Diagram Suite',
     authorOrOrg: 'Visual Paradigm',
     category: 'SOLVERS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Online Value Stream Mapping, PERT/CPM flowchart, Fishbone, and Lean diagramming templates.',
     url: 'https://online.visual-paradigm.com/diagrams/features/value-stream-mapping-software/',
@@ -337,7 +337,7 @@ export const REFERENCES_CATALOG = [
     title: 'Mermaid Live Editor',
     authorOrOrg: 'Mermaid.js · Text-to-Diagram Visualizer',
     category: 'SOLVERS',
-    courses: ['OR I', 'OR II', 'OM', 'VISUAL'],
+    courses: ['OR I', 'OR II', 'OM', 'VISUALS'],
     summary:
       'Browser-based live renderer for Flowcharts, Gantt/PERT schedules, Markov state diagrams, and Decision Trees.',
     url: 'https://mermaid.live/',
@@ -348,7 +348,7 @@ export const REFERENCES_CATALOG = [
     title: 'Lucidchart',
     authorOrOrg: 'Lucid Software · Process & QC Diagramming',
     category: 'SOLVERS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Collaborative web diagramming tool with templates for Value Stream Maps, Flowcharts, Fishbone/5 Whys, and SIPOC.',
     url: 'https://www.lucidchart.com/',
@@ -359,7 +359,7 @@ export const REFERENCES_CATALOG = [
     title: 'QI Macros — 7 Basic QC Tools & Lean Templates',
     authorOrOrg: 'KnowWare International',
     category: 'SOLVERS',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Visual references and templates for Fishbone/Ishikawa diagrams, Pareto charts, SPC Control Charts, Histograms, Scatter plots, and Value Stream Maps.',
     url: 'https://www.qimacros.com/quality-tools/',
@@ -405,7 +405,7 @@ export const REFERENCES_CATALOG = [
     title: 'ASQ Quality Resources',
     authorOrOrg: 'American Society for Quality',
     category: 'COURSES',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Authoritative open guides for the 7 Basic QC Tools (Fishbone, Pareto, Control Charts, Histograms, Flowcharts), 5 Whys, and Value Stream Mapping.',
     url: 'https://asq.org/quality-resources',
@@ -416,7 +416,7 @@ export const REFERENCES_CATALOG = [
     title: 'Lean Enterprise Institute — Lean Lexicon',
     authorOrOrg: 'Lean Enterprise Institute',
     category: 'COURSES',
-    courses: ['OM', 'VISUAL'],
+    courses: ['OM', 'VISUALS'],
     summary:
       'Canonical glossary of Lean and VSM terminology (Takt Time, Kaizen Burst, Kanban, Heijunka, Supermarket, Lead Time, PCE).',
     url: 'https://www.lean.org/lexicon-terms/',
@@ -449,7 +449,7 @@ export const REFERENCES_CATALOG = [
     title: 'SimPy Documentation',
     authorOrOrg: 'SimPy Community · Python Discrete-Event Simulation',
     category: 'COURSES',
-    courses: ['OR II', 'OM', 'VISUAL'],
+    courses: ['OR II', 'OM', 'VISUALS'],
     summary:
       'Official documentation for building discrete-event queueing and manufacturing system simulations in Python.',
     url: 'https://simpy.readthedocs.io/',

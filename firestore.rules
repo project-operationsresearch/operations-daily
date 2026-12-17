@@ -80,6 +80,31 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidVisualRecord(data, userId, visualId) {
+      return data.keys().hasAll(['id', 'userId', 'moduleId', 'course', 'source', 'timestamp', 'description', 'config', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'moduleId', 'course', 'source', 'timestamp', 'description', 'config', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == visualId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.moduleId is string
+        && data.moduleId in ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow', 'decision-tree', 'markov-chain', 'queueing-sim', 'fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm']
+        && data.course is string
+        && data.course in ['OR1', 'OR2', 'OM']
+        && data.source is string
+        && data.source in ['SAVE', 'EXPORT_SVG', 'EXPORT_PNG', 'EXPORT_JSON']
+        && data.timestamp is string
+        && data.timestamp.size() >= 1
+        && data.timestamp.size() <= 40
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 200
+        && data.config is map
+        && data.config.keys().size() <= 30
+        && data.createdAt is timestamp;
+    }
+
     function isValidChallengeRecord(data, userId) {
       return data.keys().hasAll(['dateKey', 'userId', 'type', 'solvedAt', 'model'])
         && data.keys().hasOnly(['dateKey', 'userId', 'type', 'solvedAt', 'model', 'isLiveSolve'])
@@ -176,6 +201,38 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['model', 'solvedAt', 'isLiveSolve'])
           && exists(/databases/$(database)/documents/users/$(userId));
         allow delete: if false;
+      }
+
+      // ─── /users/{userId}/visuals/{visualId} ───
+      match /visuals/{visualId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(visualId);
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(visualId)
+          && isValidVisualRecord(incoming(), userId, visualId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(visualId)
+          && isValidVisualRecord(incoming(), userId, visualId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().moduleId == existing().moduleId
+          && incoming().course == existing().course
+          && incoming().source == existing().source
+          && incoming().timestamp == existing().timestamp
+          && incoming().config == existing().config
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['description'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(visualId)
+          && exists(/databases/$(database)/documents/users/$(userId));
       }
     }
 

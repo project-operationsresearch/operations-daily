@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 
 import HomePage from './pages/HomePage';
 import Header from './components/layout/Header';
@@ -85,6 +85,12 @@ const RouteLoadingFallback = () => (
   </div>
 );
 
+const VisualLegacyRedirect = () => {
+  const { module } = useParams();
+  const location = useLocation();
+  return <Navigate to={`/visuals/${module}`} state={location.state} replace />;
+};
+
 function App() {
   return (
     <ThemeProvider>
@@ -144,8 +150,10 @@ function App() {
                     <Route path="/daily" element={<Navigate to="/challenge" replace />} />
                     <Route path="/history" element={<HistoryPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
-                    <Route path="/visual" element={<VisualHubPage />} />
-                    <Route path="/visual/:module" element={<VisualWorkspacePage />} />
+                    <Route path="/visuals" element={<VisualHubPage />} />
+                    <Route path="/visuals/:module" element={<VisualWorkspacePage />} />
+                    <Route path="/visual" element={<Navigate to="/visuals" replace />} />
+                    <Route path="/visual/:module" element={<VisualLegacyRedirect />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </Suspense>

@@ -14,6 +14,12 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { CHALLENGE_KEYS, getDayKey, isCurrentDailyDate } from './dailyChallengesService';
+import {
+  VALID_VISUAL_MODULES,
+  VALID_VISUAL_SOURCES,
+  resolveVisualCourse,
+  buildVisualAutoDescription,
+} from './visual/visualModulesRegistry';
 
 /**
  * api.js — Storage & Cloud Synchronization Service for Operations Daily
@@ -24,6 +30,7 @@ import { CHALLENGE_KEYS, getDayKey, isCurrentDailyDate } from './dailyChallenges
 export { CHALLENGE_KEYS };
 
 const SOLVE_HISTORY_KEY = 'operations_daily_solve_history';
+const VISUALS_HISTORY_KEY = 'operations_daily_visuals_history';
 const RATINGS_KEY = 'operations_daily_ratings';
 export const CHALLENGE_UPDATED_EVENT = 'operations-daily:challenge-updated';
 
@@ -41,6 +48,7 @@ export function setProfileReadyPromise(promise) {
 export function clearUserLocalCaches() {
   try {
     localStorage.removeItem(SOLVE_HISTORY_KEY);
+    localStorage.removeItem(VISUALS_HISTORY_KEY);
     localStorage.removeItem(RATINGS_KEY);
     Object.values(CHALLENGE_KEYS).forEach((key) => {
       if (key) localStorage.removeItem(key);
@@ -527,7 +535,7 @@ export async function fetchAllChallengeHistoryFromCloud() {
 }
 
 /**
- * Synchronizes user-scoped cloud records (solve history + all challenge tracks)
+ * Synchronizes user-scoped cloud records (solve history + challenge tracks + visuals history)
  * immediately after Google Sign-In.
  */
 export async function syncUserCloudData() {
@@ -537,8 +545,306 @@ export async function syncUserCloudData() {
   await Promise.allSettled([
     fetchSolveHistoryFromCloud(),
     fetchAllChallengeHistoryFromCloud(),
+    fetchVisualHistoryFromCloud(),
   ]);
   return { synced: true, syncedAt: new Date().toISOString() };
+}
+
+/* ── Visuals History ── */
+
+export function getVisualHistory() {
+  try {
+    const raw = localStorage.getItem(VISUALS_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveVisualRecord({
+  moduleId,
+  title = '',
+  description = '',
+  source = 'SAVE',
+  config = {},
+  statusBadge = '',
+  metrics = [],
+} = {}) {
+  const slug = String(moduleId || '').trim();
+  if (!VALID_VISUAL_MODULES.has(slug)) {
+    return null;
+  }
+
+  try {
+    const history = getVisualHistory();
+    const safeConfig = config && typeof config === 'object' ? config : {};
+    const course = resolveVisualCourse(slug, safeConfig);
+    const rawSource = String(source || 'SAVE').toUpperCase();
+    const normSource = VALID_VISUAL_SOURCES.has(rawSource) ? rawSource : 'SAVE';
+
+    const latest = history[0];
+    if (
+      latest &&
+      latest.moduleId === slug &&
+      latest.course === course &&
+      JSON.stringify(latest.config || {}) === JSON.stringify(safeConfig)
+    ) {
+      return { record: latest, deduplicated: true };
+    }
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateStr = `${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const recordId = sanitizeId(String(Date.now()));
+    const rawDesc = String(description || '').trim();
+    const finalDesc = (
+      rawDesc ||
+      buildVisualAutoDescription({
+        moduleId: slug,
+        title,
+        config: safeConfig,
+        statusBadge,
+        metrics,
+        timestamp: dateStr,
+      })
+    ).slice(0, 200);
+
+    const localRecord = {
+      id: recordId,
+      moduleId: slug,
+      course,
+      source: normSource,
+      timestamp: dateStr.slice(0, 40),
+      description: finalDesc,
+      config: safeConfig,
+      createdAt: now.toISOString(),
+    };
+
+    const updated = [localRecord, ...history.filter((h) => h.id !== recordId)].slice(0, 50);
+    localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(updated));
+
+    const uid = getAuthenticatedUid();
+    if (uid) {
+      const path = `users/${uid}/visuals/${recordId}`;
+      const cloudRecord = {
+        id: recordId,
+        userId: uid,
+        moduleId: slug,
+        course,
+        source: normSource,
+        timestamp: localRecord.timestamp,
+        description: localRecord.description,
+        config: toFirestoreNative(safeConfig),
+        createdAt: serverTimestamp(),
+      };
+      Promise.resolve(profileReadyPromise)
+        .then(() => setDoc(doc(db, 'users', uid, 'visuals', recordId), cloudRecord))
+        .catch((error) => {
+          try {
+            handleFirestoreError(error, OperationType.CREATE, path);
+          } catch {
+            // Local copy already saved
+          }
+        });
+    }
+
+    return { record: localRecord, deduplicated: false };
+  } catch (e) {
+    console.error('saveVisualRecord error:', e);
+    return null;
+  }
+}
+
+export function renameVisualRecord(recordId, nextDescription) {
+  const cleanDesc = String(nextDescription || '').trim().slice(0, 200);
+  const history = getVisualHistory();
+  if (!cleanDesc) return history;
+
+  const cleanId = sanitizeId(recordId);
+  const updated = history.map((item) =>
+    String(item.id) === String(recordId) ? { ...item, description: cleanDesc } : item
+  );
+  try {
+    localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore storage errors
+  }
+
+  const uid = getAuthenticatedUid();
+  if (uid && cleanId) {
+    const path = `users/${uid}/visuals/${cleanId}`;
+    Promise.resolve(profileReadyPromise)
+      .then(() => updateDoc(doc(db, 'users', uid, 'visuals', cleanId), { description: cleanDesc }))
+      .catch((error) => {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        } catch {
+          // Non-fatal background sync error logged via handleFirestoreError
+        }
+      });
+  }
+
+  return updated;
+}
+
+export function deleteVisualRecord(recordId) {
+  try {
+    const cleanId = sanitizeId(recordId);
+    const history = getVisualHistory();
+    const updated = history.filter((h) => String(h.id) !== String(recordId));
+    localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(updated));
+
+    const uid = getAuthenticatedUid();
+    if (uid && cleanId) {
+      const path = `users/${uid}/visuals/${cleanId}`;
+      deleteDoc(doc(db, 'users', uid, 'visuals', cleanId)).catch((error) => {
+        try {
+          handleFirestoreError(error, OperationType.DELETE, path);
+        } catch {
+          // Non-fatal background sync error logged via handleFirestoreError
+        }
+      });
+    }
+    return updated;
+  } catch (e) {
+    console.error('deleteVisualRecord error:', e);
+    return getVisualHistory();
+  }
+}
+
+export function clearVisualHistory(courseFilter = null) {
+  const normCourse = courseFilter ? String(courseFilter).toUpperCase() : null;
+  let remaining = [];
+  try {
+    if (normCourse) {
+      remaining = getVisualHistory().filter(
+        (h) => resolveVisualCourse(h?.moduleId, h?.config) !== normCourse && String(h?.course || '').toUpperCase() !== normCourse
+      );
+    }
+    localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(remaining));
+  } catch {
+    // ignore localStorage failure
+  }
+
+  const uid = getAuthenticatedUid();
+  if (!uid) return remaining;
+
+  const path = `users/${uid}/visuals`;
+  const visualsRef = collection(db, 'users', uid, 'visuals');
+  const q = query(visualsRef, where('userId', '==', uid), limit(100));
+
+  Promise.resolve(profileReadyPromise)
+    .then(() => getDocs(q))
+    .then((snapshot) => {
+      const docsToDelete = normCourse
+        ? snapshot.docs.filter((docSnap) => {
+            const data = docSnap.data() || {};
+            const c = String(data.course || resolveVisualCourse(data.moduleId, data.config)).toUpperCase();
+            return c === normCourse;
+          })
+        : snapshot.docs;
+      return Promise.allSettled(
+        docsToDelete.map((docSnap) =>
+          deleteDoc(doc(db, 'users', uid, 'visuals', docSnap.id))
+        )
+      );
+    })
+    .catch((error) => {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch {
+        // Non-fatal background sync error logged via handleFirestoreError
+      }
+    });
+
+  return remaining;
+}
+
+export async function fetchVisualHistoryFromCloud() {
+  const uid = getAuthenticatedUid();
+  if (!uid) {
+    return getVisualHistory();
+  }
+
+  const path = `users/${uid}/visuals`;
+  try {
+    const visualsRef = collection(db, 'users', uid, 'visuals');
+    let snapshot;
+    try {
+      const orderedQ = query(visualsRef, where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(100));
+      snapshot = await getDocs(orderedQ);
+    } catch (orderErr) {
+      if (orderErr?.code === 'failed-precondition') {
+        const fallbackQ = query(visualsRef, where('userId', '==', uid), limit(100));
+        snapshot = await getDocs(fallbackQ);
+      } else {
+        throw orderErr;
+      }
+    }
+
+    const cloudRecords = !snapshot.empty
+      ? snapshot.docs.map((docSnap) => fromFirestoreNative(docSnap.data()))
+      : [];
+    const cloudIds = new Set(cloudRecords.map((item) => String(item?.id || '')));
+    const localRecords = getVisualHistory();
+
+    // Upload any local guest records missing from Firestore (up to 50)
+    const pendingUploads = [];
+    for (const localRec of localRecords) {
+      if (!localRec || !localRec.id || !VALID_VISUAL_MODULES.has(localRec.moduleId)) continue;
+      const cleanId = sanitizeId(localRec.id);
+      if (!cleanId || cloudIds.has(String(localRec.id))) continue;
+
+      const course = resolveVisualCourse(localRec.moduleId, localRec.config || {});
+      const normSource = VALID_VISUAL_SOURCES.has(String(localRec.source || '').toUpperCase())
+        ? String(localRec.source).toUpperCase()
+        : 'SAVE';
+      const cloudRecord = {
+        id: cleanId,
+        userId: uid,
+        moduleId: localRec.moduleId,
+        course,
+        source: normSource,
+        timestamp: String(localRec.timestamp || '').slice(0, 40) || 'GUEST RECORD',
+        description: String(localRec.description || '').slice(0, 200) || localRec.moduleId,
+        config: toFirestoreNative(localRec.config || {}),
+        createdAt: serverTimestamp(),
+      };
+      pendingUploads.push(
+        Promise.resolve(profileReadyPromise)
+          .then(() => setDoc(doc(db, 'users', uid, 'visuals', cleanId), cloudRecord))
+          .catch(() => {})
+      );
+      if (pendingUploads.length >= 50) break;
+    }
+    if (pendingUploads.length > 0) {
+      await Promise.allSettled(pendingUploads);
+    }
+
+    if (cloudRecords.length > 0 || localRecords.length > 0) {
+      const seen = new Set();
+      const merged = [];
+      for (const item of [...cloudRecords, ...localRecords]) {
+        if (item && item.id && !seen.has(String(item.id))) {
+          seen.add(String(item.id));
+          merged.push(item);
+        }
+      }
+      merged.sort((a, b) => getRecordSortKey(b) - getRecordSortKey(a));
+      const bounded = merged.slice(0, 50);
+      localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(bounded));
+      return bounded;
+    }
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } catch {
+      // Fall back to local cache gracefully
+    }
+  }
+  return getVisualHistory();
 }
 
 /* ── Bug Reports (Silent Google Forms Submission) ── */
@@ -546,7 +852,7 @@ export async function syncUserCloudData() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v4.1.0';
+const APP_VERSION_LABEL = 'v4.2.0';
 
 export async function submitBugReport({
   type = 'Bug Report',

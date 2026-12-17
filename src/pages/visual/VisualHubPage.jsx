@@ -40,8 +40,8 @@ const CATEGORY_FILTERS = [
 ];
 
 /**
- * VisualHubPage (/visual)
- * Unified 12-card Visual Studio hub with category filter chips.
+ * VisualHubPage (/visuals)
+ * Unified 12-card Visuals hub with category filter chips.
  */
 const VisualHubPage = () => {
   const navigate = useNavigate();
@@ -56,7 +56,7 @@ const VisualHubPage = () => {
     <div className="visual-hub-wrapper">
       <Navbar backTo="/" label="RETURN TO MAIN SYSTEM" />
 
-      <div className="visual-filter-bar" role="tablist" aria-label="Visual module categories">
+      <div className="visual-filter-bar" role="tablist" aria-label="Visuals module categories">
         {CATEGORY_FILTERS.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
@@ -80,7 +80,7 @@ const VisualHubPage = () => {
             key={slug}
             title={title}
             svgIcon={<Icon />}
-            onClick={() => navigate(`/visual/${slug}`)}
+            onClick={() => navigate(`/visuals/${slug}`)}
             altText={title}
           />
         ))}

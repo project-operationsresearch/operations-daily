@@ -429,6 +429,20 @@ const Optimization2DVisual = () => {
       if (cfg.c1 !== undefined) setC1(cfg.c1);
       if (cfg.c2 !== undefined) setC2(cfg.c2);
       if (Array.isArray(cfg.constraints)) setConstraints(cfg.constraints);
+      if (cfg.nlp1dMethod) setNlp1dMethod(cfg.nlp1dMethod);
+      if (cfg.a1d !== undefined) setA1d(cfg.a1d);
+      if (cfg.b1d !== undefined) setB1d(cfg.b1d);
+      if (cfg.c1d !== undefined) setC1d(cfg.c1d);
+      if (cfg.c3gs !== undefined) setC3gs(cfg.c3gs);
+      if (cfg.lower1d !== undefined) setLower1d(cfg.lower1d);
+      if (cfg.upper1d !== undefined) setUpper1d(cfg.upper1d);
+      if (cfg.a2 !== undefined) setA2(cfg.a2);
+      if (cfg.b2 !== undefined) setB2(cfg.b2);
+      if (cfg.c2q !== undefined) setC2q(cfg.c2q);
+      if (cfg.d2 !== undefined) setD2(cfg.d2);
+      if (cfg.e2 !== undefined) setE2(cfg.e2);
+      if (cfg.k2 !== undefined) setK2(cfg.k2);
+      if (typeof cfg.nlp2dUseEquality === 'boolean') setNlp2dUseEquality(cfg.nlp2dUseEquality);
       return;
     }
     const p = imported.payload;
@@ -1267,7 +1281,27 @@ const Optimization2DVisual = () => {
           statusVariant={statusVariant}
           tooltip={tooltip}
           metrics={metricsStrip}
-          configData={{ mode, isMax, c1, c2, constraints }}
+          configData={{
+            mode,
+            isMax,
+            c1,
+            c2,
+            constraints,
+            nlp1dMethod,
+            a1d,
+            b1d,
+            c1d,
+            c3gs,
+            lower1d,
+            upper1d,
+            a2,
+            b2,
+            c2q,
+            d2,
+            e2,
+            k2,
+            nlp2dUseEquality,
+          }}
           onImportConfig={handleImportConfig}
           onImportError={setImportError}
           legendItems={[

@@ -1,17 +1,19 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   exportDiagramSVG,
   exportDiagramPNG,
   exportVisualConfigJSON,
   parseImportedVisualJSON,
 } from '../../services/exportService';
+import { saveVisualRecord } from '../../services/api';
 import MathText from '../common/MathText';
 
 /**
  * DiagramCanvas
- * Shared interactive retro window container for all 12 Visual Studio modules.
+ * Shared interactive retro window container for all 12 Visuals modules.
  * Supports zoom/pan, grid/legend toggles, fullscreen mode, floating MathText tooltips,
- * theme-resolved SVG + 2x PNG export, and Visual/Solver JSON export + import.
+ * theme-resolved SVG + 2x PNG export, and Visuals/Solver JSON export + import.
  */
 const DiagramCanvas = ({
   title,
@@ -37,6 +39,12 @@ const DiagramCanvas = ({
   const svgRef = useRef(null);
   const viewportRef = useRef(null);
   const fileInputRef = useRef(null);
+  const consumedRecordIdRef = useRef(null);
+  const saveTimerRef = useRef(null);
+  const bannerTimerRef = useRef(null);
+
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -47,8 +55,59 @@ const DiagramCanvas = ({
   const [showLegend, setShowLegend] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExportingPng, setIsExportingPng] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState(''); // '' | 'saved' | 'exists'
+  const [loadedBanner, setLoadedBanner] = useState('');
 
   const showGrid = externalShowGrid !== null ? externalShowGrid : internalShowGrid;
+  const isLocked = statusBadge === 'DAILY CHALLENGE LOCKED';
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    };
+  }, []);
+
+  const visualRecord = location.state?.visualRecord;
+  useEffect(() => {
+    if (
+      visualRecord &&
+      visualRecord.moduleId === moduleId &&
+      visualRecord.config &&
+      onImportConfig &&
+      consumedRecordIdRef.current !== visualRecord.id
+    ) {
+      consumedRecordIdRef.current = visualRecord.id;
+      onImportConfig({ kind: 'VISUAL_CONFIG', moduleId, config: visualRecord.config });
+      setLoadedBanner('LOADED FROM VISUALS HISTORY');
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLoadedBanner(''), 2600);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [visualRecord, moduleId, onImportConfig, navigate, location.pathname]);
+
+  const recordVisualSnapshot = useCallback(
+    (source = 'SAVE') => {
+      if (!moduleId || !configData || isLocked) return null;
+      return saveVisualRecord({
+        moduleId,
+        title,
+        source,
+        config: configData,
+        statusBadge,
+        metrics,
+      });
+    },
+    [moduleId, configData, isLocked, title, statusBadge, metrics]
+  );
+
+  const handleManualSave = () => {
+    const res = recordVisualSnapshot('SAVE');
+    if (!res) return;
+    setSaveFeedback(res.deduplicated ? 'exists' : 'saved');
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => setSaveFeedback(''), 1800);
+  };
 
   const resetView = useCallback(() => {
     setZoom(1);
@@ -117,7 +176,10 @@ const DiagramCanvas = ({
     if (!svgRef.current || isExportingPng) return;
     setIsExportingPng(true);
     try {
-      await exportDiagramPNG(svgRef.current, exportPrefix, 2);
+      const ok = await exportDiagramPNG(svgRef.current, exportPrefix, 2);
+      if (ok) {
+        recordVisualSnapshot('EXPORT_PNG');
+      }
     } finally {
       setIsExportingPng(false);
     }
@@ -261,6 +323,21 @@ const DiagramCanvas = ({
         </div>
 
         <div className="viz-toolbar-group">
+          {moduleId && configData && (
+            <button
+              type="button"
+              className={`viz-toolbar-btn ${saveFeedback ? 'is-active' : ''}`}
+              onClick={handleManualSave}
+              disabled={isLocked}
+              title={isLocked ? 'Saving disabled while Daily Challenge is active' : 'Save diagram snapshot to Visuals History'}
+            >
+              {saveFeedback === 'saved'
+                ? '✔ SAVED'
+                : saveFeedback === 'exists'
+                ? '✔ IN HISTORY'
+                : 'SAVE'}
+            </button>
+          )}
           {onImportConfig && (
             <>
               <input
@@ -274,7 +351,7 @@ const DiagramCanvas = ({
                 type="button"
                 className="viz-toolbar-btn"
                 onClick={() => fileInputRef.current?.click()}
-                title="Import Visual Config or Compatible Solver JSON"
+                title="Import Visuals Config or Compatible Solver JSON"
               >
                 IMPORT JSON ⤒
               </button>
@@ -284,8 +361,11 @@ const DiagramCanvas = ({
             <button
               type="button"
               className="viz-toolbar-btn"
-              onClick={() => exportVisualConfigJSON(moduleId, configData, exportPrefix)}
-              title="Export Visual Studio JSON Config"
+              onClick={() => {
+                exportVisualConfigJSON(moduleId, configData, exportPrefix);
+                recordVisualSnapshot('EXPORT_JSON');
+              }}
+              title="Export Visuals JSON Config"
             >
               JSON ⤓
             </button>
@@ -293,7 +373,11 @@ const DiagramCanvas = ({
           <button
             type="button"
             className="viz-toolbar-btn"
-            onClick={() => exportDiagramSVG(svgRef.current, exportPrefix)}
+            onClick={() => {
+              if (exportDiagramSVG(svgRef.current, exportPrefix)) {
+                recordVisualSnapshot('EXPORT_SVG');
+              }
+            }}
             title="Export Theme-Resolved SVG"
           >
             SVG ⤓
@@ -317,6 +401,25 @@ const DiagramCanvas = ({
           </button>
         </div>
       </div>
+
+      {/* Loaded From History Banner */}
+      {loadedBanner && (
+        <div
+          role="status"
+          style={{
+            padding: '6px 14px',
+            fontSize: '0.76rem',
+            fontWeight: 700,
+            letterSpacing: '0.1em',
+            color: 'var(--success-text)',
+            backgroundColor: 'var(--success-bg)',
+            borderBottom: '1px solid var(--success-border)',
+            textAlign: 'center',
+          }}
+        >
+          ✔ {loadedBanner}
+        </div>
+      )}
 
       {/* SVG Viewport */}
       <div

@@ -110,6 +110,7 @@ const PertCpmVisual = () => {
     setImportError('');
     if (imported.kind === 'VISUAL_CONFIG' && Array.isArray(imported.config?.tasks)) {
       setTasks(imported.config.tasks);
+      if (imported.config.viewMode) setViewMode(imported.config.viewMode);
       setDragOverrides({});
       return;
     }

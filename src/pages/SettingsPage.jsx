@@ -89,7 +89,7 @@ const BUG_MODULES = [
   'OR I Solvers',
   'OR II Solvers',
   'OM Solvers',
-  'Visual Studio / Diagrams',
+  'Visuals / Diagrams',
   'Daily Challenges',
   'History / Cloud Sync',
   'Settings / Theme',
@@ -99,7 +99,7 @@ const BUG_MODULES = [
 const BUG_SEVERITIES = ['Low', 'Medium', 'High / Critical'];
 const RECOMMENDATION_CATEGORIES = [
   'New Feature / Solver',
-  'Visual / Diagram Enhancement',
+  'Visuals / Diagram Enhancement',
   'UI / UX Improvement',
   'Content / Reference',
   'Performance / Other',

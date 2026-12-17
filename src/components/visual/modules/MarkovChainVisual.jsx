@@ -113,6 +113,7 @@ const MarkovChainVisual = () => {
       setMatrix(imported.config.matrix);
       if (imported.config.mode) setMode(imported.config.mode);
       if (imported.config.initDist) setInitDist(imported.config.initDist);
+      if (imported.config.nSteps !== undefined) setNSteps(Number(imported.config.nSteps));
       setDragOverrides({});
       return;
     }

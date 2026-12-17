@@ -35,12 +35,12 @@ const VisualWorkspacePage = () => {
   const ActiveModule = MODULE_MAP[module];
 
   if (!ActiveModule) {
-    return <Navigate to="/visual" replace />;
+    return <Navigate to="/visuals" replace />;
   }
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Navbar backTo="/visual" label="RETURN TO VISUAL STUDIO" />
+      <Navbar backTo="/visuals" label="RETURN TO VISUALS" />
 
       <Suspense
         fallback={
@@ -51,7 +51,7 @@ const VisualWorkspacePage = () => {
                 <span className="window-dot" />
                 <span className="window-dot" />
               </div>
-              <div className="window-title">VISUAL STUDIO</div>
+              <div className="window-title">VISUALS</div>
             </div>
             <div className="retro-window-body" style={{ padding: '26px', color: 'var(--text-dim)', fontWeight: 700, letterSpacing: '0.12em' }}>
               LOADING DIAGRAM ENGINE...

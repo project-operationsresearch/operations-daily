@@ -285,6 +285,13 @@ const Optimization3DVisual = () => {
       if (cfg.c2 !== undefined) setC2(cfg.c2);
       if (cfg.c3 !== undefined) setC3(cfg.c3);
       if (Array.isArray(cfg.constraints)) setConstraints(cfg.constraints);
+      if (cfg.a !== undefined) setA(cfg.a);
+      if (cfg.b !== undefined) setB(cfg.b);
+      if (cfg.c !== undefined) setC(cfg.c);
+      if (cfg.d !== undefined) setD(cfg.d);
+      if (cfg.e !== undefined) setE(cfg.e);
+      if (cfg.k !== undefined) setK(cfg.k);
+      if (cfg.domainSpan !== undefined) setDomainSpan(cfg.domainSpan);
       return;
     }
     const p = imported.payload;

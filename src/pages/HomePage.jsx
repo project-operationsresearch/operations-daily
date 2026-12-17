@@ -11,7 +11,7 @@ import iconVisual from '../assets/icons/icon-visual.svg';
 /**
  * HomePage — Main System Hub
  * 4 scripted retro window cards in a single horizontal row on desktop/landscape:
- * [SOLVER] [DAILY CHALLENGE] [HISTORY] [VISUAL]
+ * [SOLVER] [DAILY CHALLENGE] [HISTORY] [VISUALS]
  */
 const HomePage = () => {
   const navigate = useNavigate();
@@ -49,10 +49,10 @@ const HomePage = () => {
           altText="History"
         />
         <Window
-          title="VISUAL"
+          title="VISUALS"
           iconSrc={iconVisual}
-          onClick={() => navigate('/visual')}
-          altText="Visual Studio — Interactive Diagrams & Simulations"
+          onClick={() => navigate('/visuals')}
+          altText="Visuals — Interactive Diagrams & Simulations"
         />
       </div>
     </div>

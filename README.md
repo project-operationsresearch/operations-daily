@@ -1,4 +1,4 @@
-# Operations Daily (v4.1.0)
+# Operations Daily (v4.2.0)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visual** (`/visual` — 12-module interactive Visual Studio & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.1.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 12-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.2.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.
@@ -52,7 +52,8 @@ An educational and professional Operations Research suite engineered with dual h
 ### 4. History & Cloud Sync
 * **Solver History:** Course-scoped chronological log across all 22 OR I, OR II & OM solvers (`DT` also backward-compatibly displays legacy `DA` records) with complete-word filter chips, search, JSON export, individual/bulk deletion, and one-click model reload.
 * **Challenge History:** Course-scoped interactive calendars (4 for OR I, 4 for OR II, 6 for OM) bounded to August 2026–Today, highlighting completed dates, marking **TODAY**, and disabling future dates.
-* **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
+* **Visuals History:** Course-scoped (`OR I`, `OR II`, `OM`) history of saved and exported diagrams across all 12 Visuals modules (with mode-aware routing for 2D/3D Optimization LP/IP vs. NLP), supporting inline renaming, JSON log export, deletion, and 1-click diagram reload.
+* **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, visuals history, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
 
 ### 5. Settings
 * **Account:** Google Sign-In authentication, manual cloud sync controls, and Daily Reset Email Reminder preferences (`1h`/`2h`/`3h`/`6h`, streak-at-risk filter, timezone sync, and test email).
@@ -63,11 +64,11 @@ An educational and professional Operations Research suite engineered with dual h
 
 ---
 
-### 6. Visual Studio (`/visual` — 12 Interactive Modules)
+### 6. Visuals (`/visuals` — 12 Interactive Modules)
 * **OR (`4 Modules`):** **2D Optimization Graph** (`LP / IP / NLP 1D & 2D` with interactive $Z$-sweep, lattice points & contours), **3D Optimization Graph** (`3D LP Polytope`, `3D IP Lattice`, `3D NLP Surface` with drag-to-orbit & $Z$-plane slice), **PERT / CPM Flowchart** (6-box AON network & float Gantt), and **Network Flow Diagram** (Max-Flow / Min-Cut & Dijkstra Shortest Route).
 * **Stochastic (`3 Modules`):** **Decision Tree** (Decision/Chance/Terminal nodes with EMV rollback, pruning & Hurwicz $\alpha$ slider), **Markov Chain Diagram** (weighted state transition digraph, self-loops, absorbing rings & $P^{(n)}$ stepper), and **Queueing Simulation** (real-time `M/M/1`, `M/M/s`, `M/M/1/K`, `M/M/s/K` animation with live vs. theoretical metrics).
 * **OM & IE (`5 Modules`):** **Fishbone Diagram** (Ishikawa 6M/8P/4S cause-and-effect), **Why–Why Diagram** (branching 5 Whys root-cause tree), **Activity Relationship Chart** (clickable Muther REL diamond grid), **Facility Layout Visual** (draggable/swappable 2D block floorplan with flow arrows & CRAFT optimization), and **Value Stream Mapping** (material/info flow, data blocks, inventory triangles, sawtooth lead-time ladder & PCE/Takt diagnostics).
-* **Vector/Raster Export & JSON I/O:** Theme-resolved `EXPORT SVG`, 2× `EXPORT PNG`, `EXPORT JSON`, and `IMPORT JSON` (accepting both Visual Studio configs and compatible Solver JSON exports).
+* **Vector/Raster Export & JSON I/O:** Theme-resolved `EXPORT SVG`, 2× `EXPORT PNG`, `EXPORT JSON`, and `IMPORT JSON` (accepting both Visuals configs and compatible Solver JSON exports), plus explicit `SAVE` and automatic export capture into Visuals History.
 
 ## Local Development
 
