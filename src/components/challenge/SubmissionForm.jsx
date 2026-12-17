@@ -65,7 +65,7 @@ const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
             onChange={(e) => setZVal(e.target.value)}
             className="pill-input"
             style={{ width: '160px', height: '44px', fontSize: '1.15rem', textAlign: 'center' }}
-            placeholder="0 or 3/4"
+            placeholder="enter value"
           />
         </div>
 
@@ -81,7 +81,7 @@ const SubmissionForm = ({ numVars = 2, onSubmitSolution }) => {
               onChange={(e) => handleVarChange(idx, e.target.value)}
               className="pill-input"
               style={{ width: '160px', height: '44px', fontSize: '1.15rem', textAlign: 'center' }}
-              placeholder="0 or 3/4"
+              placeholder="enter value"
             />
           </div>
         ))}

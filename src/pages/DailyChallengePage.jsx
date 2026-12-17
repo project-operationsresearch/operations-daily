@@ -718,7 +718,7 @@ const DailyChallengePage = () => {
                         inputMode="decimal"
                         value={userSingleAnswer}
                         onChange={(e) => setUserSingleAnswer(e.target.value)}
-                        placeholder="0 or 3/4"
+                        placeholder="enter value"
                         className="pill-input"
                         style={{ width: '160px', height: '44px', fontSize: '1.15rem', textAlign: 'center' }}
                       />
