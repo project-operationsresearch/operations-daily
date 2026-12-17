@@ -89,7 +89,7 @@ service cloud.firestore {
         && data.userId == userId
         && data.userId == request.auth.uid
         && data.moduleId is string
-        && data.moduleId in ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow', 'decision-tree', 'markov-chain', 'queueing-sim', 'fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm']
+        && data.moduleId in ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow', 'decision-tree', 'markov-chain', 'queueing-sim', 'fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot']
         && data.course is string
         && data.course in ['OR1', 'OR2', 'OM']
         && data.source is string

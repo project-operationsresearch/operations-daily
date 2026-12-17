@@ -8,7 +8,7 @@ import {
 
 const CATEGORY_LABELS = {
   BOOKS: 'BOOK',
-  SOLVERS: 'SOLVER',
+  SOLVERS: 'SOFTWARE / WEBAPP',
   COURSES: 'COURSE / DOCS',
 };
 
@@ -56,7 +56,7 @@ const ReferencesPanel = () => {
         }}
       >
         <p style={{ margin: 0, fontSize: '0.86rem', lineHeight: 1.5, color: 'var(--text-dim)' }}>
-          Curated textbooks, interactive online solvers, and open academic documentation supporting Operations
+          Curated textbooks, softwares &amp; webapps, and open academic documentation supporting Operations
           Research (OR I &amp; OR II) and Operations Management (OM).
         </p>
 

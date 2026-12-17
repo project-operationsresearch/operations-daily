@@ -9,7 +9,7 @@
 
 const round = (v, dp = 4) => (Number.isFinite(v) ? Number(v.toFixed(dp)) : v);
 
-const XBAR_R_CONSTANTS = {
+export const XBAR_R_CONSTANTS = {
   2: { A2: 1.88, D3: 0, D4: 3.267, d2: 1.128 },
   3: { A2: 1.023, D3: 0, D4: 2.574, d2: 1.693 },
   4: { A2: 0.729, D3: 0, D4: 2.282, d2: 2.059 },

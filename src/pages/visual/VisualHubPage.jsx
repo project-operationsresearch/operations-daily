@@ -17,6 +17,9 @@ import {
   RelChartIcon,
   LayoutVizIcon,
   VsmIcon,
+  SpcChartIcon,
+  ParetoChartIcon,
+  QcStatsPlotIcon,
 } from '../../components/common/RetroIcons';
 
 const VISUAL_MODULES = [
@@ -32,13 +35,16 @@ const VISUAL_MODULES = [
   { slug: 'rel-chart', title: 'ACTIVITY REL CHART', Icon: RelChartIcon },
   { slug: 'facility-layout', title: 'FACILITY BLOCK DIAGRAM', Icon: LayoutVizIcon },
   { slug: 'vsm', title: 'VALUE STREAM MAPPING', Icon: VsmIcon },
+  { slug: 'spc-chart', title: 'SPC CONTROL CHARTS', Icon: SpcChartIcon },
+  { slug: 'pareto-chart', title: 'PARETO & CHECK SHEET', Icon: ParetoChartIcon },
+  { slug: 'qc-stats-plot', title: 'HISTOGRAM & SCATTER PLOT', Icon: QcStatsPlotIcon },
 ];
 
 const COURSE_FILTERS = [
-  { id: 'ALL', label: 'ALL (12)' },
+  { id: 'ALL', label: 'ALL (15)' },
   { id: 'OR1', label: 'OR I (4)' },
   { id: 'OR2', label: 'OR II (5)' },
-  { id: 'OM', label: 'OM (5)' },
+  { id: 'OM', label: 'OM (8)' },
 ];
 
 /**

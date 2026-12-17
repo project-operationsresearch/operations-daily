@@ -8,7 +8,7 @@
 export const REFERENCE_CATEGORIES = [
   { id: 'ALL', label: 'ALL' },
   { id: 'BOOKS', label: 'REFERENCE BOOKS' },
-  { id: 'SOLVERS', label: 'ONLINE SOLVERS' },
+  { id: 'SOLVERS', label: 'SOFTWARES & WEBAPPS' },
   { id: 'COURSES', label: 'OPEN COURSES & DOCS' },
 ];
 
@@ -17,7 +17,7 @@ export const REFERENCE_COURSES = [
   { id: 'OR I', label: 'OR I' },
   { id: 'OR II', label: 'OR II' },
   { id: 'OM', label: 'OM' },
-  { id: 'VISUALS', label: 'VISUALS & IE' },
+  { id: 'VISUALS', label: 'VISUALS' },
 ];
 
 export const REFERENCES_CATALOG = [

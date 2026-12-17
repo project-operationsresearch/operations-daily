@@ -14,6 +14,9 @@ const WhyWhyVisual = lazy(() => import('../../components/visual/modules/WhyWhyVi
 const RelChartVisual = lazy(() => import('../../components/visual/modules/RelChartVisual'));
 const FacilityLayoutVisual = lazy(() => import('../../components/visual/modules/FacilityLayoutVisual'));
 const ValueStreamMapVisual = lazy(() => import('../../components/visual/modules/ValueStreamMapVisual'));
+const SpcChartVisual = lazy(() => import('../../components/visual/modules/SpcChartVisual'));
+const ParetoChartVisual = lazy(() => import('../../components/visual/modules/ParetoChartVisual'));
+const QcStatsPlotVisual = lazy(() => import('../../components/visual/modules/QcStatsPlotVisual'));
 
 const MODULE_MAP = {
   'optimization-2d': Optimization2DVisual,
@@ -28,6 +31,9 @@ const MODULE_MAP = {
   'rel-chart': RelChartVisual,
   'facility-layout': FacilityLayoutVisual,
   'vsm': ValueStreamMapVisual,
+  'spc-chart': SpcChartVisual,
+  'pareto-chart': ParetoChartVisual,
+  'qc-stats-plot': QcStatsPlotVisual,
 };
 
 const VisualWorkspacePage = () => {

@@ -760,3 +760,77 @@ export const VsmIcon = ({ className = 'w-full h-full' }) => (
     <rect x="151" y="160" width="36" height="28" rx="2.5" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
   </svg>
 );
+
+export const SpcChartIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Frame axes */}
+    <path d="M26 30 V168 H176" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    {/* UCL & LCL dashed lines */}
+    <line x1="28" y1="52" x2="174" y2="52" stroke="currentColor" strokeWidth="4" strokeDasharray="8 7" strokeOpacity="0.85" />
+    <line x1="28" y1="142" x2="174" y2="142" stroke="currentColor" strokeWidth="4" strokeDasharray="8 7" strokeOpacity="0.85" />
+    {/* Center Line (CL) */}
+    <line x1="28" y1="97" x2="174" y2="97" stroke="currentColor" strokeWidth="3.5" strokeOpacity="0.5" />
+    {/* Subgroup polyline */}
+    <polyline
+      points="42,108 68,84 94,116 120,76 146,36 168,88"
+      stroke="currentColor"
+      strokeWidth="5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+    <circle cx="42" cy="108" r="5" fill="currentColor" />
+    <circle cx="68" cy="84" r="5" fill="currentColor" />
+    <circle cx="94" cy="116" r="5" fill="currentColor" />
+    <circle cx="120" cy="76" r="5" fill="currentColor" />
+    {/* Ringed out-of-control point */}
+    <circle cx="146" cy="36" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+    <circle cx="146" cy="36" r="4.5" fill="currentColor" />
+    <circle cx="168" cy="88" r="5" fill="currentColor" />
+  </svg>
+);
+
+export const ParetoChartIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Axes */}
+    <path d="M26 30 V168 H174 V30" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    {/* 4 Descending frequency bars */}
+    <rect x="38" y="68" width="24" height="100" rx="2" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="4" />
+    <rect x="70" y="102" width="24" height="66" rx="2" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="4" />
+    <rect x="102" y="130" width="24" height="38" rx="2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    <rect x="134" y="148" width="24" height="20" rx="2" fill="currentColor" fillOpacity="0.10" stroke="currentColor" strokeWidth="4" />
+    {/* 80% Dashed cutoff line */}
+    <line x1="28" y1="60" x2="172" y2="60" stroke="currentColor" strokeWidth="3.5" strokeDasharray="7 6" strokeOpacity="0.7" />
+    {/* Cumulative percentage polyline */}
+    <polyline
+      points="50,104 82,66 114,48 146,40"
+      stroke="currentColor"
+      strokeWidth="5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+    <circle cx="50" cy="104" r="5" fill="currentColor" />
+    <circle cx="82" cy="66" r="5" fill="currentColor" />
+    <circle cx="114" cy="48" r="5" fill="currentColor" />
+    <circle cx="146" cy="40" r="5" fill="currentColor" />
+  </svg>
+);
+
+export const QcStatsPlotIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Axes */}
+    <path d="M26 30 V168 H176" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    {/* 4 Histogram bars */}
+    <rect x="38" y="114" width="26" height="54" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="64" y="72" width="26" height="96" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="90" y="56" width="26" height="112" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="116" y="100" width="26" height="68" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="3.5" />
+    {/* Scatter trendline + points */}
+    <line x1="42" y1="142" x2="164" y2="50" stroke="currentColor" strokeWidth="4.5" strokeDasharray="7 5" strokeLinecap="round" />
+    <circle cx="50" cy="134" r="5.5" fill="currentColor" />
+    <circle cx="82" cy="108" r="5.5" fill="currentColor" />
+    <circle cx="116" cy="86" r="5.5" fill="currentColor" />
+    <circle cx="152" cy="56" r="5.5" fill="currentColor" />
+  </svg>
+);

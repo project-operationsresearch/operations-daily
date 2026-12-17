@@ -17,6 +17,9 @@ export const VALID_VISUAL_MODULES = new Set([
   'rel-chart',
   'facility-layout',
   'vsm',
+  'spc-chart',
+  'pareto-chart',
+  'qc-stats-plot',
 ]);
 
 export const VALID_VISUAL_COURSES = new Set(['OR1', 'OR2', 'OM']);
@@ -101,12 +104,30 @@ export const VISUAL_MODULE_META = {
     shortLabel: 'VSM',
     hubCategory: 'OM & IE',
   },
+  'spc-chart': {
+    slug: 'spc-chart',
+    title: 'SPC CONTROL CHARTS',
+    shortLabel: 'SPC CHARTS',
+    hubCategory: 'OM & IE',
+  },
+  'pareto-chart': {
+    slug: 'pareto-chart',
+    title: 'PARETO & CHECK SHEET',
+    shortLabel: 'PARETO',
+    hubCategory: 'OM & IE',
+  },
+  'qc-stats-plot': {
+    slug: 'qc-stats-plot',
+    title: 'HISTOGRAM & SCATTER PLOT',
+    shortLabel: 'HIST & SCATTER',
+    hubCategory: 'OM & IE',
+  },
 };
 
 const COURSE_MODULE_MAP = {
   OR1: ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow'],
   OR2: ['optimization-2d', 'optimization-3d', 'decision-tree', 'markov-chain', 'queueing-sim'],
-  OM: ['fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm'],
+  OM: ['fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot'],
 };
 
 /**
@@ -134,7 +155,10 @@ export function resolveVisualCourse(moduleId, config = {}) {
     slug === 'why-why' ||
     slug === 'rel-chart' ||
     slug === 'facility-layout' ||
-    slug === 'vsm'
+    slug === 'vsm' ||
+    slug === 'spc-chart' ||
+    slug === 'pareto-chart' ||
+    slug === 'qc-stats-plot'
   ) {
     return 'OM';
   }
