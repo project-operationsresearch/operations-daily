@@ -589,6 +589,7 @@ export function solveCapabilitySPC({
   lsl = 48,
   processMean = 50.2,
   processStdDev = 0.45,
+  overallStdDev = '',
   chartType = 'XBAR_R',
   subgroupSize = 5,
   subgroups = [],
@@ -883,6 +884,210 @@ export function solveCapabilitySPC({
       };
     }
 
+    if (ct === 'I_MR') {
+      if (!Array.isArray(subgroups) || subgroups.length < 3) {
+        return { error: 'I–MR chart requires at least 3 individual observations.' };
+      }
+      const parsed = [];
+      for (let i = 0; i < subgroups.length; i++) {
+        const sg = subgroups[i] || {};
+        const label = String(sg.label || `X${i + 1}`).trim();
+        const val = Number(sg.value ?? sg.mean ?? sg.count);
+        if (!Number.isFinite(val)) {
+          return { error: `Observation ${label} must be a valid number.` };
+        }
+        const mr = i === 0 ? null : Math.abs(val - parsed[i - 1].value);
+        parsed.push({ label, value: val, mr });
+      }
+      const xBar = parsed.reduce((a, r) => a + r.value, 0) / parsed.length;
+      const mrs = parsed.slice(1).map((r) => r.mr);
+      const mrBar = mrs.reduce((a, b) => a + b, 0) / mrs.length;
+      // Constants for moving range span n=2: E2 = 3 / d2 = 2.660, D3 = 0, D4 = 3.267, d2 = 1.128
+      const d2 = 1.128;
+      const e2 = 2.66;
+      const d4 = 3.267;
+      const iUCL = xBar + e2 * mrBar;
+      const iLCL = xBar - e2 * mrBar;
+      const mrUCL = d4 * mrBar;
+      const mrLCL = 0;
+      const estimatedSigma = mrBar / d2;
+
+      const flagged = parsed.map((row) => {
+        const iOut = row.value > iUCL + 1e-9 || row.value < iLCL - 1e-9;
+        const mrOut = row.mr !== null && (row.mr > mrUCL + 1e-9 || row.mr < mrLCL - 1e-9);
+        return {
+          label: row.label,
+          value: round(row.value, 4),
+          mr: row.mr !== null ? round(row.mr, 4) : null,
+          iStatus: iOut ? 'OUT OF CONTROL' : 'IN CONTROL',
+          mrStatus: row.mr === null ? '—' : mrOut ? 'OUT OF CONTROL' : 'IN CONTROL',
+          inControl: !iOut && !mrOut,
+        };
+      });
+      const oocList = flagged.filter((f) => !f.inControl).map((f) => f.label);
+
+      return {
+        mode: 'CAPABILITY_SPC',
+        method: 'CAPABILITY_SPC',
+        subMode: 'SPC',
+        chartType: 'I_MR',
+        centerLine: round(xBar, 4),
+        iUCL: round(iUCL, 4),
+        iLCL: round(iLCL, 4),
+        mrBar: round(mrBar, 4),
+        mrUCL: round(mrUCL, 4),
+        mrLCL: 0,
+        ucl: round(iUCL, 4),
+        lcl: round(iLCL, 4),
+        estimatedSigma: round(estimatedSigma, 4),
+        rows: flagged,
+        outOfControlCount: oocList.length,
+        outOfControlSubgroups: oocList,
+        processInControl: oocList.length === 0,
+        steps: [
+          {
+            type: 'GIVEN',
+            title: 'STEP 1: INDIVIDUALS (I) & MOVING RANGES (MR)',
+            description: `I–MR Chart · ${parsed.length} observations · d₂ = 1.128, E₂ = 2.660, D₄ = 3.267`,
+            subMode: 'SPC',
+            chartType: 'I_MR',
+            rows: flagged,
+          },
+          {
+            type: 'SPC_CHART_TABLE',
+            title: 'STEP 2: I–MR CONTROL LIMITS & EVALUATION',
+            description: `I Limits [${round(iLCL, 4)}, ${round(iUCL, 4)}] · MR Limits [0, ${round(mrUCL, 4)}]`,
+            chartType: 'I_MR',
+            limits: {
+              centerLine: round(xBar, 4),
+              iUCL: round(iUCL, 4),
+              iLCL: round(iLCL, 4),
+              mrBar: round(mrBar, 4),
+              mrUCL: round(mrUCL, 4),
+              mrLCL: 0,
+            },
+            rows: flagged,
+          },
+          {
+            type: 'FINAL_ANSWER',
+            title: 'STEP 3: I–MR STATISTICAL CONTROL VERDICT',
+            description:
+              oocList.length === 0
+                ? 'All individuals and moving ranges lie within 3σ control limits (IN CONTROL).'
+                : `${oocList.length} observation(s) out of control: ${oocList.join(', ')}`,
+            subMode: 'SPC',
+            chartType: 'I_MR',
+            centerLine: round(xBar, 4),
+            ucl: round(iUCL, 4),
+            lcl: round(iLCL, 4),
+            mrBar: round(mrBar, 4),
+            mrUCL: round(mrUCL, 4),
+            mrLCL: 0,
+            estimatedSigma: round(estimatedSigma, 4),
+            outOfControlCount: oocList.length,
+            outOfControlSubgroups: oocList,
+            processInControl: oocList.length === 0,
+          },
+        ],
+      };
+    }
+
+    if (ct === 'U_CHART') {
+      if (!Array.isArray(subgroups) || subgroups.length < 2) {
+        return { error: 'u-Chart requires at least 2 inspection lots.' };
+      }
+      const parsed = [];
+      let totalDefects = 0;
+      let totalUnits = 0;
+      for (let i = 0; i < subgroups.length; i++) {
+        const sg = subgroups[i] || {};
+        const label = String(sg.label || `L${i + 1}`).trim();
+        const cnt = Number(sg.defectives ?? sg.count ?? 0);
+        const lotN = Number(sg.n ?? sg.sampleSize ?? (Number.isFinite(n) && n > 0 ? n : 1));
+        if (!Number.isFinite(cnt) || cnt < 0) {
+          return { error: `Lot ${label} defect count must be non-negative.` };
+        }
+        if (!Number.isFinite(lotN) || lotN <= 0) {
+          return { error: `Lot ${label} sample size n must be greater than zero.` };
+        }
+        totalDefects += cnt;
+        totalUnits += lotN;
+        parsed.push({ label, count: cnt, n: lotN, u: cnt / lotN });
+      }
+      const uBar = totalDefects / totalUnits;
+      const flagged = parsed.map((row) => {
+        const se = Math.sqrt(uBar / row.n);
+        const ucl = uBar + 3 * se;
+        const lcl = Math.max(0, uBar - 3 * se);
+        const out = row.u > ucl + 1e-9 || row.u < lcl - 1e-9;
+        return {
+          label: row.label,
+          count: row.count,
+          n: row.n,
+          u: round(row.u, 4),
+          ucl: round(ucl, 4),
+          lcl: round(lcl, 4),
+          inControl: !out,
+          status: out ? 'OUT OF CONTROL' : 'IN CONTROL',
+        };
+      });
+      const oocList = flagged.filter((f) => !f.inControl).map((f) => f.label);
+      const avgN = totalUnits / parsed.length;
+      const avgSe = Math.sqrt(uBar / avgN);
+      const avgUcl = uBar + 3 * avgSe;
+      const avgLcl = Math.max(0, uBar - 3 * avgSe);
+
+      return {
+        mode: 'CAPABILITY_SPC',
+        method: 'CAPABILITY_SPC',
+        subMode: 'SPC',
+        chartType: 'U_CHART',
+        centerLine: round(uBar, 4),
+        ucl: round(avgUcl, 4),
+        lcl: round(avgLcl, 4),
+        totalDefects,
+        totalUnits,
+        rows: flagged,
+        outOfControlCount: oocList.length,
+        outOfControlSubgroups: oocList,
+        processInControl: oocList.length === 0,
+        steps: [
+          {
+            type: 'GIVEN',
+            title: 'STEP 1: DEFECTS PER UNIT WITH VARIABLE LOT SIZE (u-CHART)',
+            description: `${parsed.length} lots · Total Defects = ${totalDefects} · Total Units = ${totalUnits} · ū = ${round(uBar, 4)}`,
+            subMode: 'SPC',
+            chartType: 'U_CHART',
+            rows: flagged,
+          },
+          {
+            type: 'SPC_CHART_TABLE',
+            title: 'STEP 2: VARIABLE-n CONTROL LIMITS (UCLᵢ / LCLᵢ)',
+            description: `ū = ${round(uBar, 4)} · UCLᵢ = ū + 3√(ū/nᵢ) · LCLᵢ = max(0, ū − 3√(ū/nᵢ))`,
+            chartType: 'U_CHART',
+            limits: { centerLine: round(uBar, 4), ucl: round(avgUcl, 4), lcl: round(avgLcl, 4) },
+            rows: flagged,
+          },
+          {
+            type: 'FINAL_ANSWER',
+            title: 'STEP 3: u-CHART STATISTICAL CONTROL VERDICT',
+            description:
+              oocList.length === 0
+                ? 'All inspection lots lie within variable-n 3σ control limits (IN CONTROL).'
+                : `${oocList.length} lot(s) out of control: ${oocList.join(', ')}`,
+            subMode: 'SPC',
+            chartType: 'U_CHART',
+            centerLine: round(uBar, 4),
+            ucl: round(avgUcl, 4),
+            lcl: round(avgLcl, 4),
+            outOfControlCount: oocList.length,
+            outOfControlSubgroups: oocList,
+            processInControl: oocList.length === 0,
+          },
+        ],
+      };
+    }
+
     return { error: `Unsupported control chart type "${chartType}".` };
   }
 
@@ -919,6 +1124,13 @@ export function solveCapabilitySPC({
   const sigmaLevel = 3 * cpk;
   const verdict = cpk >= 1.33 ? 'CAPABLE (Cpk ≥ 1.33)' : cpk >= 1.0 ? 'MARGINALLY CAPABLE (1.00 ≤ Cpk < 1.33)' : 'INCAPABLE (Cpk < 1.00)';
 
+  const rawOverall = overallStdDev !== '' && overallStdDev !== null && overallStdDev !== undefined ? Number(overallStdDev) : null;
+  const hasOverall = rawOverall !== null && Number.isFinite(rawOverall) && rawOverall > 0;
+  const pp = hasOverall ? (U - L) / (6 * rawOverall) : null;
+  const ppu = hasOverall ? (U - mu) / (3 * rawOverall) : null;
+  const ppl = hasOverall ? (mu - L) / (3 * rawOverall) : null;
+  const ppk = hasOverall ? Math.min(ppu, ppl) : null;
+
   return {
     mode: 'CAPABILITY_SPC',
     method: 'CAPABILITY_SPC',
@@ -927,10 +1139,15 @@ export function solveCapabilitySPC({
     lsl: round(L, 4),
     processMean: round(mu, 4),
     processStdDev: round(sigma, 4),
+    overallStdDev: hasOverall ? round(rawOverall, 4) : null,
     cp: round(cp, 4),
     cpu: round(cpu, 4),
     cpl: round(cpl, 4),
     cpk: round(cpk, 4),
+    pp: pp !== null ? round(pp, 4) : null,
+    ppu: ppu !== null ? round(ppu, 4) : null,
+    ppl: ppl !== null ? round(ppl, 4) : null,
+    ppk: ppk !== null ? round(ppk, 4) : null,
     zUpper: round(zUpper, 4),
     zLower: round(zLower, 4),
     zMin: round(zMin, 4),
@@ -942,21 +1159,26 @@ export function solveCapabilitySPC({
       {
         type: 'GIVEN',
         title: 'STEP 1: SPECIFICATION LIMITS & PROCESS DISTRIBUTION',
-        description: `LSL = ${L} · USL = ${U} · Process Mean μ = ${mu} · Standard Deviation σ = ${sigma}`,
+        description: `LSL = ${L} · USL = ${U} · μ = ${mu} · σ_within = ${sigma}${hasOverall ? ` · σ_overall = ${rawOverall}` : ''}`,
         subMode: 'CAPABILITY',
         usl: round(U, 4),
         lsl: round(L, 4),
         processMean: round(mu, 4),
         processStdDev: round(sigma, 4),
+        overallStdDev: hasOverall ? round(rawOverall, 4) : null,
       },
       {
         type: 'CAPABILITY_STEPS',
-        title: 'STEP 2: CAPABILITY RATIOS (C_p, C_pu, C_pl, C_pk) & TAIL DEFECTS',
-        description: `C_p = ${round(cp, 4)} · C_pu = ${round(cpu, 4)} · C_pl = ${round(cpl, 4)} · C_pk = ${round(cpk, 4)}`,
+        title: `STEP 2: CAPABILITY (${hasOverall ? 'C_p/C_pk & P_p/P_pk' : 'C_p/C_pk'}) & TAIL DEFECTS`,
+        description: `C_p = ${round(cp, 4)} · C_pk = ${round(cpk, 4)}${hasOverall ? ` · P_p = ${round(pp, 4)} · P_pk = ${round(ppk, 4)}` : ''}`,
         cp: round(cp, 4),
         cpu: round(cpu, 4),
         cpl: round(cpl, 4),
         cpk: round(cpk, 4),
+        pp: pp !== null ? round(pp, 4) : null,
+        ppu: ppu !== null ? round(ppu, 4) : null,
+        ppl: ppl !== null ? round(ppl, 4) : null,
+        ppk: ppk !== null ? round(ppk, 4) : null,
         zUpper: round(zUpper, 4),
         zLower: round(zLower, 4),
         sigmaLevel: round(sigmaLevel, 3),
@@ -966,16 +1188,247 @@ export function solveCapabilitySPC({
       {
         type: 'FINAL_ANSWER',
         title: 'STEP 3: PROCESS CAPABILITY & SIX SIGMA SUMMARY',
-        description: `C_pk = ${round(cpk, 4)} · DPMO = ${round(dpmo, 2)} (${verdict})`,
+        description: `C_pk = ${round(cpk, 4)}${hasOverall ? ` · P_pk = ${round(ppk, 4)}` : ''} · DPMO = ${round(dpmo, 2)} (${verdict})`,
         subMode: 'CAPABILITY',
         cp: round(cp, 4),
         cpu: round(cpu, 4),
         cpl: round(cpl, 4),
         cpk: round(cpk, 4),
+        pp: pp !== null ? round(pp, 4) : null,
+        ppk: ppk !== null ? round(ppk, 4) : null,
         sigmaLevel: round(sigmaLevel, 3),
         yieldPct: round(yieldPct, 4),
         dpmo: round(dpmo, 2),
         verdict,
+      },
+    ],
+  };
+}
+
+/* ── 6. TPM Preventive Maintenance (PM Cost & Weibull) & SMED Changeover ── */
+export function solveTpmPmSmed(payload = {}) {
+  const subMode = String(payload.subMode || 'PM_WEIBULL').toUpperCase();
+
+  if (subMode === 'SMED') {
+    const plannedShiftMin = Number(payload.plannedShiftMin ?? 480);
+    const changeoversPerShift = Number(payload.changeoversPerShift ?? 4);
+    const rawTasks = Array.isArray(payload.smedTasks) ? payload.smedTasks : [];
+
+    if (!Number.isFinite(plannedShiftMin) || plannedShiftMin <= 0) {
+      return { error: 'Planned Shift Time must be greater than zero.' };
+    }
+    if (!Number.isFinite(changeoversPerShift) || changeoversPerShift <= 0) {
+      return { error: 'Changeovers per Shift must be greater than zero.' };
+    }
+    if (rawTasks.length < 1) {
+      return { error: 'SMED analysis requires at least 1 changeover task.' };
+    }
+
+    let beforeInternalMin = 0;
+    let beforeExternalMin = 0;
+    let afterInternalMin = 0;
+    let afterExternalMin = 0;
+
+    const tasks = [];
+    for (let i = 0; i < rawTasks.length; i++) {
+      const t = rawTasks[i] || {};
+      const name = String(t.name || `Task ${i + 1}`).trim();
+      const bMin = Number(t.beforeMinutes);
+      const aMin = Number(t.afterMinutes);
+      const bType = t.beforeType === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL';
+      const aType = t.afterType === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL';
+      if (!Number.isFinite(bMin) || bMin < 0 || !Number.isFinite(aMin) || aMin < 0) {
+        return { error: `Task "${name}" minutes must be valid non-negative numbers.` };
+      }
+      if (bType === 'INTERNAL') beforeInternalMin += bMin;
+      else beforeExternalMin += bMin;
+
+      if (aType === 'INTERNAL') afterInternalMin += aMin;
+      else afterExternalMin += aMin;
+
+      const bInt = bType === 'INTERNAL' ? bMin : 0;
+      const aInt = aType === 'INTERNAL' ? aMin : 0;
+      tasks.push({
+        name,
+        beforeMinutes: round(bMin, 2),
+        beforeType: bType,
+        afterMinutes: round(aMin, 2),
+        afterType: aType,
+        internalSaved: round(bInt - aInt, 2),
+        convertedToExternal: bType === 'INTERNAL' && aType === 'EXTERNAL',
+      });
+    }
+
+    const internalReductionMin = beforeInternalMin - afterInternalMin;
+    const internalReductionPct = beforeInternalMin > 0 ? (internalReductionMin / beforeInternalMin) * 100 : 0;
+    const totalBeforeMin = beforeInternalMin + beforeExternalMin;
+    const totalAfterMin = afterInternalMin + afterExternalMin;
+    const totalSavedMin = totalBeforeMin - totalAfterMin;
+    const shiftMinutesRecovered = internalReductionMin * changeoversPerShift;
+    const availabilityGainPct = (shiftMinutesRecovered / plannedShiftMin) * 100;
+
+    return {
+      mode: 'TPM_PM_SMED',
+      method: 'TPM_PM_SMED',
+      subMode: 'SMED',
+      plannedShiftMin: round(plannedShiftMin, 2),
+      changeoversPerShift: round(changeoversPerShift, 2),
+      beforeInternalMin: round(beforeInternalMin, 2),
+      beforeExternalMin: round(beforeExternalMin, 2),
+      afterInternalMin: round(afterInternalMin, 2),
+      afterExternalMin: round(afterExternalMin, 2),
+      internalReductionMin: round(internalReductionMin, 2),
+      internalReductionPct: round(internalReductionPct, 2),
+      totalBeforeMin: round(totalBeforeMin, 2),
+      totalAfterMin: round(totalAfterMin, 2),
+      totalSavedMin: round(totalSavedMin, 2),
+      shiftMinutesRecovered: round(shiftMinutesRecovered, 2),
+      availabilityGainPct: round(availabilityGainPct, 2),
+      tasks,
+      steps: [
+        {
+          type: 'GIVEN',
+          title: 'STEP 1: SMED TASK CLASSIFICATION (INTERNAL VS. EXTERNAL)',
+          description: `${tasks.length} setup tasks · ${changeoversPerShift} changeovers / ${plannedShiftMin} min shift`,
+          subMode: 'SMED',
+          tasks,
+        },
+        {
+          type: 'SMED_BREAKDOWN',
+          title: 'STEP 2: INTERNAL / EXTERNAL CONVERSION & STREAMLINING',
+          description: `Internal setup: ${round(beforeInternalMin, 2)} min → ${round(afterInternalMin, 2)} min (${round(internalReductionPct, 2)}% reduction)`,
+          beforeInternalMin: round(beforeInternalMin, 2),
+          beforeExternalMin: round(beforeExternalMin, 2),
+          afterInternalMin: round(afterInternalMin, 2),
+          afterExternalMin: round(afterExternalMin, 2),
+          internalReductionMin: round(internalReductionMin, 2),
+          internalReductionPct: round(internalReductionPct, 2),
+          totalSavedMin: round(totalSavedMin, 2),
+          shiftMinutesRecovered: round(shiftMinutesRecovered, 2),
+          availabilityGainPct: round(availabilityGainPct, 2),
+        },
+        {
+          type: 'FINAL_ANSWER',
+          title: 'STEP 3: SMED TIME SAVED & PROJECTED AVAILABILITY GAIN',
+          description: `Saved ${round(internalReductionMin, 2)} min/changeover (${round(internalReductionPct, 2)}%) · Projected Availability/OEE gain: +${round(availabilityGainPct, 2)}%`,
+          subMode: 'SMED',
+          internalReductionMin: round(internalReductionMin, 2),
+          internalReductionPct: round(internalReductionPct, 2),
+          totalSavedMin: round(totalSavedMin, 2),
+          shiftMinutesRecovered: round(shiftMinutesRecovered, 2),
+          availabilityGainPct: round(availabilityGainPct, 2),
+        },
+      ],
+    };
+  }
+
+  // PM_WEIBULL mode
+  const pmCost = Number(payload.pmCost);
+  const bdCost = Number(payload.bdCost);
+  const scheduledPm = Number(payload.scheduledPm ?? 10);
+  const completedPm = Number(payload.completedPm ?? 9);
+  const rawIntervals = Array.isArray(payload.pmIntervals) ? payload.pmIntervals : [];
+
+  if (!Number.isFinite(pmCost) || pmCost < 0 || !Number.isFinite(bdCost) || bdCost < 0) {
+    return { error: 'Planned PM Cost and Unplanned Breakdown Cost must be non-negative numbers.' };
+  }
+  if (!Number.isFinite(scheduledPm) || scheduledPm <= 0 || !Number.isFinite(completedPm) || completedPm < 0) {
+    return { error: 'Scheduled PM count must be > 0 and Completed PM count must be ≥ 0.' };
+  }
+  if (rawIntervals.length < 1) {
+    return { error: 'Provide at least 1 candidate PM interval.' };
+  }
+
+  const intervals = [];
+  for (let i = 0; i < rawIntervals.length; i++) {
+    const it = rawIntervals[i] || {};
+    const interval = Number(it.interval);
+    const failureProb = Number(it.failureProb);
+    if (!Number.isFinite(interval) || interval <= 0) {
+      return { error: `Candidate PM interval row ${i + 1} must be > 0.` };
+    }
+    if (!Number.isFinite(failureProb) || failureProb < 0 || failureProb > 1) {
+      return { error: `Failure probability at interval ${interval} must be between 0 and 1.` };
+    }
+    const expectedCycleCost = pmCost + failureProb * bdCost;
+    const costPerPeriod = expectedCycleCost / interval;
+    intervals.push({
+      interval: round(interval, 2),
+      failureProb: round(failureProb, 4),
+      expectedCycleCost: round(expectedCycleCost, 2),
+      costPerPeriod: round(costPerPeriod, 2),
+    });
+  }
+
+  const optimalInterval = [...intervals].sort((a, b) => a.costPerPeriod - b.costPerPeriod)[0];
+  const pmCompliancePct = Math.min(100, (completedPm / scheduledPm) * 100);
+
+  // Optional Weibull reliability check
+  const rawBeta = payload.weibullBeta !== '' && payload.weibullBeta !== null && payload.weibullBeta !== undefined ? Number(payload.weibullBeta) : null;
+  const rawEta = payload.weibullEta !== '' && payload.weibullEta !== null && payload.weibullEta !== undefined ? Number(payload.weibullEta) : null;
+  const rawT = payload.weibullTime !== '' && payload.weibullTime !== null && payload.weibullTime !== undefined ? Number(payload.weibullTime) : null;
+  let weibull = null;
+  if (rawBeta !== null && rawEta !== null && rawT !== null && rawBeta > 0 && rawEta > 0 && rawT >= 0) {
+    const ratio = rawT / rawEta;
+    const r = Math.exp(-(ratio ** rawBeta));
+    const f = 1 - r;
+    const hazard = rawT === 0 && rawBeta < 1 ? Infinity : (rawBeta / rawEta) * (ratio ** (rawBeta - 1));
+    const phase =
+      rawBeta < 0.95
+        ? 'INFANT MORTALITY (β < 1 — Decreasing Failure Rate)'
+        : rawBeta <= 1.05
+          ? 'RANDOM / USEFUL LIFE (β ≈ 1 — Constant Failure Rate)'
+          : 'WEAR-OUT PHASE (β > 1 — Increasing Failure Rate)';
+    weibull = {
+      beta: round(rawBeta, 3),
+      eta: round(rawEta, 2),
+      time: round(rawT, 2),
+      reliability: round(r, 5),
+      reliabilityPct: round(r * 100, 2),
+      unreliabilityPct: round(f * 100, 2),
+      hazardRate: Number.isFinite(hazard) ? round(hazard, 6) : '∞',
+      phase,
+    };
+  }
+
+  return {
+    mode: 'TPM_PM_SMED',
+    method: 'TPM_PM_SMED',
+    subMode: 'PM_WEIBULL',
+    pmCost: round(pmCost, 2),
+    bdCost: round(bdCost, 2),
+    scheduledPm,
+    completedPm,
+    pmCompliancePct: round(pmCompliancePct, 2),
+    intervals,
+    optimalInterval,
+    weibull,
+    steps: [
+      {
+        type: 'GIVEN',
+        title: 'STEP 1: PM COST PARAMETERS & CANDIDATE INTERVALS',
+        description: `Planned PM Cost = ${round(pmCost, 2)} · Unplanned Breakdown Cost = ${round(bdCost, 2)} · PM Compliance = ${round(pmCompliancePct, 2)}%`,
+        subMode: 'PM_WEIBULL',
+        intervals,
+        weibull,
+      },
+      {
+        type: 'PM_COST_TABLE',
+        title: 'STEP 2: INTERVAL COST OPTIMIZATION & WEIBULL RELIABILITY',
+        description: `Expected Cost/Period = (C_pm + P_fail · C_bd) / T · Optimal T* = ${optimalInterval.interval} (${optimalInterval.costPerPeriod}/period)`,
+        intervals,
+        optimalInterval,
+        pmCompliancePct: round(pmCompliancePct, 2),
+        weibull,
+      },
+      {
+        type: 'FINAL_ANSWER',
+        title: 'STEP 3: TPM PREVENTIVE MAINTENANCE RECOMMENDATION',
+        description: `Optimal PM Interval: ${optimalInterval.interval} (${optimalInterval.costPerPeriod}/period) · PM Compliance: ${round(pmCompliancePct, 2)}%`,
+        subMode: 'PM_WEIBULL',
+        optimalInterval,
+        pmCompliancePct: round(pmCompliancePct, 2),
+        weibull,
       },
     ],
   };

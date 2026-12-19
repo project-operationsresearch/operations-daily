@@ -1,6 +1,6 @@
 /**
  * visualModulesRegistry.js
- * Single source of truth for all 18 Visuals modules, mode-aware course resolution
+ * Single source of truth for all 20 Visuals modules, mode-aware course resolution
  * (OR I, OR II, OM), and concise auto-description generation for Visuals History.
  */
 
@@ -23,6 +23,8 @@ export const VALID_VISUAL_MODULES = new Set([
   'affinity-relations',
   'tree-pdpc',
   'matrix-prioritization',
+  'sipoc-ctq',
+  'tpm-oee',
 ]);
 
 export const VALID_VISUAL_COURSES = new Set(['OR1', 'OR2', 'OM']);
@@ -143,12 +145,24 @@ export const VISUAL_MODULE_META = {
     shortLabel: 'MATRIX / PRIO',
     hubCategory: 'OM & IE',
   },
+  'sipoc-ctq': {
+    slug: 'sipoc-ctq',
+    title: 'SIPOC & CTQ TREE',
+    shortLabel: 'SIPOC / CTQ',
+    hubCategory: 'OM & IE',
+  },
+  'tpm-oee': {
+    slug: 'tpm-oee',
+    title: 'TPM OEE & 5S / SMED',
+    shortLabel: 'TPM / OEE',
+    hubCategory: 'OM & IE',
+  },
 };
 
 const COURSE_MODULE_MAP = {
   OR1: ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow'],
   OR2: ['optimization-2d', 'optimization-3d', 'decision-tree', 'markov-chain', 'queueing-sim', 'matrix-prioritization'],
-  OM: ['fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot', 'affinity-relations', 'tree-pdpc', 'matrix-prioritization'],
+  OM: ['fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot', 'affinity-relations', 'tree-pdpc', 'matrix-prioritization', 'sipoc-ctq', 'tpm-oee'],
 };
 
 /**
@@ -184,7 +198,9 @@ export function resolveVisualCourse(moduleId, config = {}) {
     slug === 'pareto-chart' ||
     slug === 'qc-stats-plot' ||
     slug === 'affinity-relations' ||
-    slug === 'tree-pdpc'
+    slug === 'tree-pdpc' ||
+    slug === 'sipoc-ctq' ||
+    slug === 'tpm-oee'
   ) {
     return 'OM';
   }

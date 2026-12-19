@@ -80,11 +80,49 @@ const PRESETS = [
       { id: 10, label: 'B10', count: 3 },
     ],
   },
+  {
+    id: 'imr_batch_viscosity',
+    label: 'I–MR: Batch Chemical Viscosity (cP)',
+    mode: 'I_MR',
+    showRunRules: true,
+    imrRows: [
+      { id: 1, label: 'B1', value: 42.1 },
+      { id: 2, label: 'B2', value: 41.6 },
+      { id: 3, label: 'B3', value: 42.8 },
+      { id: 4, label: 'B4', value: 41.9 },
+      { id: 5, label: 'B5', value: 42.3 },
+      { id: 6, label: 'B6', value: 41.7 },
+      { id: 7, label: 'B7', value: 47.5 },
+      { id: 8, label: 'B8', value: 42.2 },
+      { id: 9, label: 'B9', value: 42.0 },
+      { id: 10, label: 'B10', value: 41.8 },
+    ],
+  },
+  {
+    id: 'u_variable_lot',
+    label: 'u-Chart: Variable Lot Defects per Unit',
+    mode: 'U_CHART',
+    showRunRules: true,
+    uRows: [
+      { id: 1, label: 'L1', n: 50, count: 18 },
+      { id: 2, label: 'L2', n: 80, count: 29 },
+      { id: 3, label: 'L3', n: 40, count: 15 },
+      { id: 4, label: 'L4', n: 100, count: 36 },
+      { id: 5, label: 'L5', n: 60, count: 21 },
+      { id: 6, label: 'L6', n: 45, count: 34 },
+      { id: 7, label: 'L7', n: 90, count: 31 },
+      { id: 8, label: 'L8', n: 70, count: 24 },
+      { id: 9, label: 'L9', n: 55, count: 20 },
+      { id: 10, label: 'L10', n: 85, count: 30 },
+    ],
+  },
 ];
 
 const DEFAULT_XBAR = PRESETS[0].xbarRows;
 const DEFAULT_P = PRESETS[2].pRows;
 const DEFAULT_C = PRESETS[3].cRows;
+const DEFAULT_IMR = PRESETS[4].imrRows;
+const DEFAULT_U = PRESETS[5].uRows;
 
 function cloneRows(rows) {
   return rows.map((r) => ({ ...r, samples: r.samples ? [...r.samples] : undefined }));
@@ -137,6 +175,8 @@ const SpcChartVisual = () => {
   const [xbarRows, setXbarRows] = useState(() => cloneRows(DEFAULT_XBAR));
   const [pRows, setPRows] = useState(() => cloneRows(DEFAULT_P));
   const [cRows, setCRows] = useState(() => cloneRows(DEFAULT_C));
+  const [imrRows, setImrRows] = useState(() => cloneRows(DEFAULT_IMR));
+  const [uRows, setURows] = useState(() => cloneRows(DEFAULT_U));
   const [tooltip, setTooltip] = useState(null);
   const [importError, setImportError] = useState('');
 
@@ -151,6 +191,10 @@ const SpcChartVisual = () => {
       setXbarRows(cloneRows(p.xbarRows));
     } else if (p.mode === 'P_CHART') {
       setPRows(cloneRows(p.pRows));
+    } else if (p.mode === 'I_MR') {
+      setImrRows(cloneRows(p.imrRows));
+    } else if (p.mode === 'U_CHART') {
+      setURows(cloneRows(p.uRows));
     } else {
       setCRows(cloneRows(p.cRows));
     }
@@ -192,8 +236,9 @@ const SpcChartVisual = () => {
       setImportError('JSON file does not contain valid SPC Control Chart settings.');
       return;
     }
-    const nextMode = ['XBAR_R', 'P_CHART', 'C_CHART'].includes(cfg.mode) ? cfg.mode : 'XBAR_R';
+    const nextMode = ['XBAR_R', 'I_MR', 'P_CHART', 'C_CHART', 'U_CHART'].includes(cfg.mode) ? cfg.mode : 'XBAR_R';
     setMode(nextMode);
+    setSelectedPreset('');
     if (typeof cfg.showRunRules === 'boolean') setShowRunRules(cfg.showRunRules);
     if (Number.isFinite(Number(cfg.subgroupSize))) {
       setSubgroupSize(Math.max(2, Math.min(10, Math.round(Number(cfg.subgroupSize)))));
@@ -206,6 +251,12 @@ const SpcChartVisual = () => {
     }
     if (Array.isArray(cfg.cRows) && cfg.cRows.length >= 2) {
       setCRows(cloneRows(cfg.cRows));
+    }
+    if (Array.isArray(cfg.imrRows) && cfg.imrRows.length >= 3) {
+      setImrRows(cloneRows(cfg.imrRows));
+    }
+    if (Array.isArray(cfg.uRows) && cfg.uRows.length >= 2) {
+      setURows(cloneRows(cfg.uRows));
     }
   };
 
@@ -310,6 +361,72 @@ const SpcChartVisual = () => {
       };
     }
 
+    if (mode === 'I_MR') {
+      const subgroups = imrRows.map((r, idx) => ({
+        label: String(r.label || `B${idx + 1}`).trim() || `B${idx + 1}`,
+        value: Number(r.value) || 0,
+      }));
+      const engineRes = solveCapabilitySPC({ subMode: 'SPC', chartType: 'I_MR', subgroups });
+      if (engineRes.error) return { error: engineRes.error };
+
+      const iSigma = Math.max(1e-12, (engineRes.iUCL - engineRes.centerLine) / 3);
+      const iWe = evaluateWesternElectric(
+        engineRes.rows.map((r) => r.value),
+        engineRes.centerLine,
+        Array(engineRes.rows.length).fill(iSigma)
+      );
+      const rows = engineRes.rows.map((r, idx) => ({
+        ...r,
+        iOoc: r.iStatus === 'OUT OF CONTROL',
+        mrOoc: r.mrStatus === 'OUT OF CONTROL',
+        iWe: iWe[idx],
+        mrWe: [],
+      }));
+      return {
+        mode: 'I_MR',
+        centerLine: engineRes.centerLine,
+        iUCL: engineRes.iUCL,
+        iLCL: engineRes.iLCL,
+        mrBar: engineRes.mrBar,
+        mrUCL: engineRes.mrUCL,
+        mrLCL: engineRes.mrLCL,
+        estimatedSigma: engineRes.estimatedSigma,
+        iSigma,
+        rows,
+        oocCount: rows.filter((r) => r.iOoc || r.mrOoc).length,
+        weCount: rows.filter((r) => !r.iOoc && r.iWe.length > 0).length,
+      };
+    }
+
+    if (mode === 'U_CHART') {
+      const subgroups = uRows.map((r, idx) => ({
+        label: String(r.label || `L${idx + 1}`).trim() || `L${idx + 1}`,
+        count: Math.max(0, Number(r.count) || 0),
+        n: Math.max(1, Number(r.n) || 1),
+      }));
+      const engineRes = solveCapabilitySPC({ subMode: 'SPC', chartType: 'U_CHART', subgroups });
+      if (engineRes.error) return { error: engineRes.error };
+      const uBar = engineRes.centerLine;
+      const sigmas = engineRes.rows.map((r) => Math.sqrt(Math.max(0, uBar) / Math.max(1, r.n)));
+      const weFlags = evaluateWesternElectric(engineRes.rows.map((r) => r.u), uBar, sigmas);
+      const rows = engineRes.rows.map((r, idx) => ({
+        ...r,
+        ooc: !r.inControl,
+        we: weFlags[idx],
+      }));
+      return {
+        mode: 'U_CHART',
+        uBar,
+        isVariableN: rows.some((r) => r.n !== rows[0].n),
+        minLcl: Math.min(...rows.map((r) => r.lcl)),
+        maxUcl: Math.max(...rows.map((r) => r.ucl)),
+        avgN: engineRes.totalUnits / rows.length,
+        rows,
+        oocCount: rows.filter((r) => r.ooc).length,
+        weCount: rows.filter((r) => !r.ooc && r.we.length > 0).length,
+      };
+    }
+
     // C_CHART
     const subgroups = cRows.map((r, idx) => ({
       label: String(r.label || `U${idx + 1}`).trim() || `U${idx + 1}`,
@@ -341,7 +458,7 @@ const SpcChartVisual = () => {
       oocCount: rows.filter((r) => r.ooc).length,
       weCount: rows.filter((r) => !r.ooc && r.we.length > 0).length,
     };
-  }, [mode, subgroupSize, xbarRows, pRows, cRows]);
+  }, [mode, subgroupSize, xbarRows, pRows, cRows, imrRows, uRows]);
 
   const showPointTooltip = (e, fallbackX, fallbackY, payload) => {
     const vp = e.currentTarget.closest('.viz-svg-viewport')?.getBoundingClientRect();
@@ -395,7 +512,7 @@ const SpcChartVisual = () => {
 
     const polyPoints = rows.map((r, i) => `${cx(i).toFixed(1)},${sy(getVal(r)).toFixed(1)}`).join(' ');
 
-    const isStepped = chartKind === 'P_CHART' && analysis.isVariableN;
+    const isStepped = (chartKind === 'P_CHART' || chartKind === 'U_CHART') && analysis.isVariableN;
     const buildStepPath = (boundFn) =>
       rows
         .map((r, i) => {
@@ -619,6 +736,73 @@ const SpcChartVisual = () => {
       );
     }
 
+    if (analysis.mode === 'I_MR') {
+      const mrRows = analysis.rows.slice(1);
+      return (
+        <g>
+          {bgGrid}
+          {renderPanelChart({
+            panelTitle: 'INDIVIDUALS (I) CHART (E₂ = 2.660)',
+            topY: 42,
+            height: 222,
+            rows: analysis.rows,
+            getVal: (r) => r.value,
+            getUcl: () => analysis.iUCL,
+            getLcl: () => analysis.iLCL,
+            cl: analysis.centerLine,
+            getOoc: (r) => r.iOoc,
+            getWe: (r) => r.iWe,
+            sigmaZone: analysis.iSigma,
+            showXAxisLabels: false,
+            seriesColor: 'var(--viz-series-2)',
+            chartKind: 'I',
+          })}
+          {renderPanelChart({
+            panelTitle: 'MOVING RANGE (MR) CHART (SPAN n = 2, D₄ = 3.267)',
+            topY: 314,
+            height: 210,
+            rows: mrRows,
+            getVal: (r) => r.mr ?? 0,
+            getUcl: () => analysis.mrUCL,
+            getLcl: () => 0,
+            cl: analysis.mrBar,
+            getOoc: (r) => r.mrOoc,
+            getWe: () => [],
+            sigmaZone: null,
+            showXAxisLabels: true,
+            seriesColor: 'var(--viz-series-5)',
+            chartKind: 'MR',
+          })}
+        </g>
+      );
+    }
+
+    if (analysis.mode === 'U_CHART') {
+      return (
+        <g>
+          {bgGrid}
+          {renderPanelChart({
+            panelTitle: analysis.isVariableN
+              ? 'u-CHART (DEFECTS PER UNIT · VARIABLE SAMPLE SIZE nᵢ)'
+              : 'u-CHART (DEFECTS PER UNIT)',
+            topY: 54,
+            height: 454,
+            rows: analysis.rows,
+            getVal: (r) => r.u,
+            getUcl: (r) => r.ucl,
+            getLcl: (r) => r.lcl,
+            cl: analysis.uBar,
+            getOoc: (r) => r.ooc,
+            getWe: (r) => r.we,
+            sigmaZone: analysis.isVariableN ? null : Math.sqrt(Math.max(0, analysis.uBar) / Math.max(1, analysis.avgN)),
+            showXAxisLabels: true,
+            seriesColor: 'var(--viz-series-2)',
+            chartKind: 'U_CHART',
+          })}
+        </g>
+      );
+    }
+
     if (analysis.mode === 'P_CHART') {
       return (
         <g>
@@ -679,6 +863,22 @@ const SpcChartVisual = () => {
         ...(showRunRules ? [{ label: 'WE FLAGS', value: `${analysis.weCount}` }] : []),
       ];
     }
+    if (analysis.mode === 'I_MR') {
+      return [
+        { label: 'X̄', value: formatVizNumber(analysis.centerLine, formatConfig), highlight: true },
+        { label: 'MR̄', value: formatVizNumber(analysis.mrBar, formatConfig) },
+        { label: 'σ̂', value: formatVizNumber(analysis.estimatedSigma, formatConfig) },
+        { label: 'OOC', value: `${analysis.oocCount} PTS` },
+      ];
+    }
+    if (analysis.mode === 'U_CHART') {
+      return [
+        { label: 'ū', value: formatVizNumber(analysis.uBar, formatConfig), highlight: true },
+        { label: 'AVG n', value: formatVizNumber(analysis.avgN, formatConfig) },
+        { label: 'LCL..UCL', value: `${formatVizNumber(analysis.minLcl, formatConfig)}..${formatVizNumber(analysis.maxUcl, formatConfig)}` },
+        { label: 'OOC', value: `${analysis.oocCount} LOTS` },
+      ];
+    }
     if (analysis.mode === 'P_CHART') {
       return [
         { label: 'p̄', value: formatVizNumber(analysis.pBar, formatConfig), highlight: true },
@@ -726,6 +926,8 @@ const SpcChartVisual = () => {
     xbarRows,
     pRows,
     cRows,
+    imrRows,
+    uRows,
   };
 
   const addRow = () => {
@@ -739,6 +941,10 @@ const SpcChartVisual = () => {
           samples: [...(last?.samples || Array(subgroupSize).fill(0))],
         },
       ]);
+    } else if (mode === 'I_MR' && imrRows.length < 20) {
+      setImrRows((prev) => [...prev, { id: Date.now(), label: `B${prev.length + 1}`, value: 42.0 }]);
+    } else if (mode === 'U_CHART' && uRows.length < 20) {
+      setURows((prev) => [...prev, { id: Date.now(), label: `L${prev.length + 1}`, n: 60, count: 20 }]);
     } else if (mode === 'P_CHART' && pRows.length < 20) {
       setPRows((prev) => [...prev, { id: Date.now(), label: `Lot ${prev.length + 1}`, n: 100, defectives: 4 }]);
     } else if (mode === 'C_CHART' && cRows.length < 20) {
@@ -749,6 +955,10 @@ const SpcChartVisual = () => {
   const removeRow = (idx) => {
     if (mode === 'XBAR_R' && xbarRows.length > 3) {
       setXbarRows((prev) => prev.filter((_, i) => i !== idx));
+    } else if (mode === 'I_MR' && imrRows.length > 3) {
+      setImrRows((prev) => prev.filter((_, i) => i !== idx));
+    } else if (mode === 'U_CHART' && uRows.length > 3) {
+      setURows((prev) => prev.filter((_, i) => i !== idx));
     } else if (mode === 'P_CHART' && pRows.length > 3) {
       setPRows((prev) => prev.filter((_, i) => i !== idx));
     } else if (mode === 'C_CHART' && cRows.length > 3) {
@@ -756,7 +966,16 @@ const SpcChartVisual = () => {
     }
   };
 
-  const rowCount = mode === 'XBAR_R' ? xbarRows.length : mode === 'P_CHART' ? pRows.length : cRows.length;
+  const rowCount =
+    mode === 'XBAR_R'
+      ? xbarRows.length
+      : mode === 'I_MR'
+        ? imrRows.length
+        : mode === 'U_CHART'
+          ? uRows.length
+          : mode === 'P_CHART'
+            ? pRows.length
+            : cRows.length;
 
   return (
     <VisualEditorLayout
@@ -765,25 +984,27 @@ const SpcChartVisual = () => {
       selectedPreset={selectedPreset}
       onSelectPreset={applyPreset}
       onRandomize={handleRandomize}
-      onReset={() => applyPreset(selectedPreset)}
+      onReset={() => applyPreset(selectedPreset || PRESETS[0].id)}
       errorMsg={importError || analysis.error || ''}
       controlsContent={
         <>
           {/* Mode Selector */}
           <div className="visual-control-group">
             <div className="visual-control-label">CONTROL CHART TYPE</div>
-            <div className="visual-action-row">
+            <div className="visual-action-row" style={{ flexWrap: 'wrap', gap: '4px' }}>
               {[
                 { id: 'XBAR_R', label: 'X̄ & R' },
+                { id: 'I_MR', label: 'I–MR' },
                 { id: 'P_CHART', label: 'p-CHART' },
                 { id: 'C_CHART', label: 'c-CHART' },
+                { id: 'U_CHART', label: 'u-CHART' },
               ].map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => handleModeChange(opt.id)}
                   className={`pill-button ${mode === opt.id ? 'is-active' : ''}`}
-                  style={{ flex: 1, fontSize: '0.76rem', padding: '5px 8px' }}
+                  style={{ flex: '1 1 68px', fontSize: '0.72rem', padding: '5px 6px' }}
                 >
                   {opt.label}
                 </button>
@@ -955,6 +1176,81 @@ const SpcChartVisual = () => {
                   </div>
                 ))}
 
+              {mode === 'I_MR' &&
+                imrRows.map((row, idx) => (
+                  <div key={row.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) =>
+                        setImrRows((prev) => prev.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))
+                      }
+                      className="pill-input"
+                      style={{ flex: 1, fontSize: '0.76rem', padding: '4px 6px' }}
+                    />
+                    <input
+                      type="number"
+                      step="any"
+                      value={row.value}
+                      onChange={(e) => {
+                        const v = e.target.value === '' ? 0 : Number(e.target.value);
+                        setImrRows((prev) => prev.map((r, i) => (i === idx ? { ...r, value: v } : r)));
+                      }}
+                      className="pill-input"
+                      style={{ width: '80px', fontSize: '0.76rem', padding: '4px 6px' }}
+                    />
+                    {imrRows.length > 3 && (
+                      <button type="button" onClick={() => removeRow(idx)} className="row-del-btn" style={{ padding: '2px 6px', fontSize: '0.72rem' }}>
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+              {mode === 'U_CHART' &&
+                uRows.map((row, idx) => (
+                  <div key={row.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) =>
+                        setURows((prev) => prev.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))
+                      }
+                      className="pill-input"
+                      style={{ width: '66px', fontSize: '0.75rem', padding: '4px 6px' }}
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      value={row.n}
+                      onChange={(e) => {
+                        const nVal = Math.max(1, Number(e.target.value) || 1);
+                        setURows((prev) => prev.map((r, i) => (i === idx ? { ...r, n: nVal } : r)));
+                      }}
+                      className="pill-input"
+                      style={{ flex: 1, minWidth: '52px', fontSize: '0.75rem', padding: '4px 6px' }}
+                      title="Sample size (nᵢ)"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      value={row.count}
+                      onChange={(e) => {
+                        const cVal = Math.max(0, Number(e.target.value) || 0);
+                        setURows((prev) => prev.map((r, i) => (i === idx ? { ...r, count: cVal } : r)));
+                      }}
+                      className="pill-input"
+                      style={{ flex: 1, minWidth: '52px', fontSize: '0.75rem', padding: '4px 6px' }}
+                      title="Defect count (cᵢ)"
+                    />
+                    {uRows.length > 3 && (
+                      <button type="button" onClick={() => removeRow(idx)} className="row-del-btn" style={{ padding: '2px 6px', fontSize: '0.72rem' }}>
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+
               {mode === 'C_CHART' &&
                 cRows.map((row, idx) => (
                   <div key={row.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -995,9 +1291,9 @@ const SpcChartVisual = () => {
                   </div>
                 ))}
             </div>
-            {mode === 'P_CHART' && (
+            {(mode === 'P_CHART' || mode === 'U_CHART') && (
               <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                Columns: Label · Sample Size (nᵢ) · Defectives (dᵢ)
+                Columns: Label · Sample Size (nᵢ) · {mode === 'P_CHART' ? 'Defectives (dᵢ)' : 'Defects (cᵢ)'}
               </div>
             )}
           </div>

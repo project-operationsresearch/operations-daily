@@ -20,6 +20,8 @@ const QcStatsPlotVisual = lazy(() => import('../../components/visual/modules/QcS
 const AffinityRelationsVisual = lazy(() => import('../../components/visual/modules/AffinityRelationsVisual'));
 const TreePdpcVisual = lazy(() => import('../../components/visual/modules/TreePdpcVisual'));
 const MatrixPrioritizationVisual = lazy(() => import('../../components/visual/modules/MatrixPrioritizationVisual'));
+const SipocCtqVisual = lazy(() => import('../../components/visual/modules/SipocCtqVisual'));
+const TpmOeeVisual = lazy(() => import('../../components/visual/modules/TpmOeeVisual'));
 
 const MODULE_MAP = {
   'optimization-2d': Optimization2DVisual,
@@ -40,6 +42,8 @@ const MODULE_MAP = {
   'affinity-relations': AffinityRelationsVisual,
   'tree-pdpc': TreePdpcVisual,
   'matrix-prioritization': MatrixPrioritizationVisual,
+  'sipoc-ctq': SipocCtqVisual,
+  'tpm-oee': TpmOeeVisual,
 };
 
 const VisualWorkspacePage = () => {

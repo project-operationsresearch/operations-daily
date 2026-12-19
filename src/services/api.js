@@ -61,7 +61,7 @@ export function clearUserLocalCaches() {
 const VALID_SOLVE_TYPES = new Set([
   'LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS',
   'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP',
-  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ',
+  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ', 'SS',
 ]);
 const VALID_CHALLENGE_TYPES = new Set([
   'LP', 'IP', 'SA', 'SP',
@@ -852,7 +852,7 @@ export async function fetchVisualHistoryFromCloud() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v4.4.0';
+const APP_VERSION_LABEL = 'v4.5.0';
 
 export async function submitBugReport({
   type = 'Bug Report',

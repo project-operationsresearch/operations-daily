@@ -9,6 +9,7 @@ import {
   solveLeanFlow,
   solveFMEAPareto,
   solveCapabilitySPC,
+  solveTpmPmSmed,
 } from '../../services/om/leanQualityEngine';
 import { generateRandomLeanQualityProblem } from '../../services/omProblemGenerators';
 import { saveSolveRecord } from '../../services/api';
@@ -63,9 +64,34 @@ const LeanQualitySolverPage = () => {
   const [lsl, setLsl] = useState(DEFAULT_CAP.lsl);
   const [processMean, setProcessMean] = useState(DEFAULT_CAP.processMean);
   const [processStdDev, setProcessStdDev] = useState(DEFAULT_CAP.processStdDev);
+  const [overallStdDev, setOverallStdDev] = useState('');
   const [chartType, setChartType] = useState('XBAR_R');
   const [subgroupSize, setSubgroupSize] = useState(DEFAULT_CAP.subgroupSize);
   const [subgroups, setSubgroups] = useState(DEFAULT_CAP.subgroups);
+
+  // 6. TPM PM & SMED
+  const [tpmSubMode, setTpmSubMode] = useState('PM_WEIBULL');
+  const [pmCost, setPmCost] = useState('450');
+  const [bdCost, setBdCost] = useState('2800');
+  const [scheduledPm, setScheduledPm] = useState('20');
+  const [completedPm, setCompletedPm] = useState('18');
+  const [weibullBeta, setWeibullBeta] = useState('2.2');
+  const [weibullEta, setWeibullEta] = useState('1200');
+  const [weibullTime, setWeibullTime] = useState('500');
+  const [pmIntervals, setPmIntervals] = useState([
+    { interval: '100', failureProb: '0.02' },
+    { interval: '200', failureProb: '0.07' },
+    { interval: '300', failureProb: '0.16' },
+    { interval: '400', failureProb: '0.30' },
+  ]);
+  const [plannedShiftMin, setPlannedShiftMin] = useState('480');
+  const [changeoversPerShift, setChangeoversPerShift] = useState('4');
+  const [smedTasks, setSmedTasks] = useState([
+    { name: 'Retrieve Die & Tools', beforeMinutes: '12', beforeType: 'INTERNAL', afterMinutes: '10', afterType: 'EXTERNAL' },
+    { name: 'Remove Clamps & Old Die', beforeMinutes: '14', beforeType: 'INTERNAL', afterMinutes: '6', afterType: 'INTERNAL' },
+    { name: 'Load & Align New Die', beforeMinutes: '16', beforeType: 'INTERNAL', afterMinutes: '7', afterType: 'INTERNAL' },
+    { name: 'First-Article Check', beforeMinutes: '10', beforeType: 'INTERNAL', afterMinutes: '4', afterType: 'INTERNAL' },
+  ]);
 
   const [results, setResults] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -99,9 +125,22 @@ const LeanQualitySolverPage = () => {
     lsl,
     processMean,
     processStdDev,
+    overallStdDev,
     chartType,
     subgroupSize,
     subgroups,
+    tpmSubMode,
+    pmCost,
+    bdCost,
+    scheduledPm,
+    completedPm,
+    weibullBeta,
+    weibullEta,
+    weibullTime,
+    pmIntervals,
+    plannedShiftMin,
+    changeoversPerShift,
+    smedTasks,
   });
 
   const executeSolve = (payload, archiveDateKey = verifiedArchiveDateKeyRef.current) => {
@@ -145,9 +184,25 @@ const LeanQualitySolverPage = () => {
         lsl: payload.lsl,
         processMean: payload.processMean,
         processStdDev: payload.processStdDev,
+        overallStdDev: payload.overallStdDev,
         chartType: payload.chartType,
         subgroupSize: payload.subgroupSize,
         subgroups: payload.subgroups,
+      });
+    } else if (payload.mode === 'TPM_PM_SMED') {
+      res = solveTpmPmSmed({
+        subMode: payload.tpmSubMode,
+        pmCost: payload.pmCost,
+        bdCost: payload.bdCost,
+        scheduledPm: payload.scheduledPm,
+        completedPm: payload.completedPm,
+        weibullBeta: payload.weibullBeta,
+        weibullEta: payload.weibullEta,
+        weibullTime: payload.weibullTime,
+        pmIntervals: payload.pmIntervals,
+        plannedShiftMin: payload.plannedShiftMin,
+        changeoversPerShift: payload.changeoversPerShift,
+        smedTasks: payload.smedTasks,
       });
     } else {
       res = solveOEETEEP({
@@ -209,9 +264,22 @@ const LeanQualitySolverPage = () => {
       if (m.lsl !== undefined) setLsl(String(m.lsl));
       if (m.processMean !== undefined) setProcessMean(String(m.processMean));
       if (m.processStdDev !== undefined) setProcessStdDev(String(m.processStdDev));
+      if (m.overallStdDev !== undefined) setOverallStdDev(String(m.overallStdDev));
       if (m.chartType) setChartType(m.chartType);
       if (m.subgroupSize !== undefined) setSubgroupSize(String(m.subgroupSize));
       if (Array.isArray(m.subgroups)) setSubgroups(m.subgroups);
+      if (m.tpmSubMode) setTpmSubMode(m.tpmSubMode);
+      if (m.pmCost !== undefined) setPmCost(String(m.pmCost));
+      if (m.bdCost !== undefined) setBdCost(String(m.bdCost));
+      if (m.scheduledPm !== undefined) setScheduledPm(String(m.scheduledPm));
+      if (m.completedPm !== undefined) setCompletedPm(String(m.completedPm));
+      if (m.weibullBeta !== undefined) setWeibullBeta(String(m.weibullBeta));
+      if (m.weibullEta !== undefined) setWeibullEta(String(m.weibullEta));
+      if (m.weibullTime !== undefined) setWeibullTime(String(m.weibullTime));
+      if (Array.isArray(m.pmIntervals)) setPmIntervals(m.pmIntervals);
+      if (m.plannedShiftMin !== undefined) setPlannedShiftMin(String(m.plannedShiftMin));
+      if (m.changeoversPerShift !== undefined) setChangeoversPerShift(String(m.changeoversPerShift));
+      if (Array.isArray(m.smedTasks)) setSmedTasks(m.smedTasks);
 
       if (shouldAutoRun && validArchive) {
         executeSolve(m, validArchive);
@@ -239,6 +307,18 @@ const LeanQualitySolverPage = () => {
       setProcessMean(p.processMean);
       setProcessStdDev(p.processStdDev);
       setSubgroups(p.subgroups);
+    } else if (mode === 'TPM_PM_SMED') {
+      if (tpmSubMode === 'SMED') {
+        setSmedTasks([
+          { name: 'Pre-Stage Fixture', beforeMinutes: String(8 + Math.floor(Math.random() * 8)), beforeType: 'INTERNAL', afterMinutes: '6', afterType: 'EXTERNAL' },
+          { name: 'Swap Tooling', beforeMinutes: String(12 + Math.floor(Math.random() * 10)), beforeType: 'INTERNAL', afterMinutes: '5', afterType: 'INTERNAL' },
+          { name: 'Calibrate Sensor', beforeMinutes: String(7 + Math.floor(Math.random() * 6)), beforeType: 'INTERNAL', afterMinutes: '3', afterType: 'INTERNAL' },
+        ]);
+      } else {
+        setPmCost(String(350 + Math.floor(Math.random() * 200)));
+        setBdCost(String(2200 + Math.floor(Math.random() * 1200)));
+        setWeibullBeta((1.6 + Math.random() * 1.4).toFixed(1));
+      }
     } else {
       setUnplannedBreakdowns(p.unplannedBreakdowns);
       setSetupChangeover(p.setupChangeover);
@@ -276,7 +356,31 @@ const LeanQualitySolverPage = () => {
       setLsl('');
       setProcessMean('');
       setProcessStdDev('');
-      setSubgroups([{ label: 'S1', mean: '', range: '', defectives: '' }, { label: 'S2', mean: '', range: '', defectives: '' }]);
+      setOverallStdDev('');
+      setSubgroups([{ label: 'S1', mean: '', range: '', value: '', defectives: '', n: '100' }, { label: 'S2', mean: '', range: '', value: '', defectives: '', n: '100' }]);
+    } else if (mode === 'TPM_PM_SMED') {
+      if (tpmSubMode === 'SMED') {
+        setPlannedShiftMin('480');
+        setChangeoversPerShift('4');
+        setSmedTasks([
+          { name: 'Task 1', beforeMinutes: '10', beforeType: 'INTERNAL', afterMinutes: '8', afterType: 'EXTERNAL' },
+          { name: 'Task 2', beforeMinutes: '12', beforeType: 'INTERNAL', afterMinutes: '6', afterType: 'INTERNAL' },
+        ]);
+      } else {
+        setPmCost('450');
+        setBdCost('2800');
+        setScheduledPm('20');
+        setCompletedPm('18');
+        setWeibullBeta('2.2');
+        setWeibullEta('1200');
+        setWeibullTime('500');
+        setPmIntervals([
+          { interval: '100', failureProb: '0.02' },
+          { interval: '200', failureProb: '0.07' },
+          { interval: '300', failureProb: '0.16' },
+          { interval: '400', failureProb: '0.30' },
+        ]);
+      }
     } else {
       setCalendarTime('');
       setPlannedDowntime('0');
@@ -308,7 +412,14 @@ const LeanQualitySolverPage = () => {
             <option value="LEAN_FLOW">LEAN FLOW & KANBAN</option>
             <option value="FMEA_PARETO">FAILURE MODE & PARETO ANALYSIS</option>
             <option value="CAPABILITY_SPC">PROCESS CAPABILITY & CONTROL CHARTS</option>
+            <option value="TPM_PM_SMED">TPM PM &amp; SMED CHANGEOVER</option>
           </select>
+          {mode === 'TPM_PM_SMED' && (
+            <select value={tpmSubMode} onChange={(e) => setTpmSubMode(e.target.value)} className="pill-select">
+              <option value="PM_WEIBULL">PM COST &amp; WEIBULL RELIABILITY</option>
+              <option value="SMED">SMED CHANGEOVER ANALYSIS</option>
+            </select>
+          )}
           {mode === 'FMEA_PARETO' && (
             <select value={fmeaSubMode} onChange={(e) => setFmeaSubMode(e.target.value)} className="pill-select">
               <option value="FMEA">FAILURE MODE & EFFECTS ANALYSIS</option>
@@ -324,8 +435,10 @@ const LeanQualitySolverPage = () => {
               {capSubMode === 'SPC' && (
                 <select value={chartType} onChange={(e) => setChartType(e.target.value)} className="pill-select">
                   <option value="XBAR_R">VARIABLES X-BAR & RANGE CHART</option>
+                  <option value="I_MR">INDIVIDUALS &amp; MOVING RANGE (I–MR)</option>
                   <option value="P_CHART">ATTRIBUTE PROPORTION DEFECTIVE CHART</option>
                   <option value="C_CHART">ATTRIBUTE DEFECT COUNT CHART</option>
+                  <option value="U_CHART">ATTRIBUTE DEFECTS PER UNIT (u-CHART)</option>
                 </select>
               )}
             </>
@@ -457,30 +570,38 @@ const LeanQualitySolverPage = () => {
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>LOWER SPECIFICATION LIMIT (LSL)<input type="number" step="any" value={lsl} onChange={(e) => setLsl(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>UPPER SPECIFICATION LIMIT (USL)<input type="number" step="any" value={usl} onChange={(e) => setUsl(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS MEAN (μ)<input type="number" step="any" value={processMean} onChange={(e) => setProcessMean(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
-          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS STD DEVIATION (σ)<input type="number" min="0.0001" step="any" value={processStdDev} onChange={(e) => setProcessStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS STD DEVIATION (σ_within)<input type="number" min="0.0001" step="any" value={processStdDev} onChange={(e) => setProcessStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>OVERALL STD DEV (σ_overall, opt. for Pp/Ppk)<input type="number" min="0.0001" step="any" placeholder="Optional" value={overallStdDev} onChange={(e) => setOverallStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
         </div>
       )}
 
       {mode === 'CAPABILITY_SPC' && capSubMode === 'SPC' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            {chartType !== 'C_CHART' && (
+            {(chartType === 'XBAR_R' || chartType === 'P_CHART') && (
               <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                 {chartType === 'XBAR_R' ? 'SUBGROUP SIZE (n = 2..10):' : 'CONSTANT SAMPLE SIZE (n):'}
                 <input type="number" min={chartType === 'XBAR_R' ? 2 : 1} max={chartType === 'XBAR_R' ? 10 : 5000} value={subgroupSize} onChange={(e) => setSubgroupSize(e.target.value)} className="pill-input" style={{ width: '78px', marginLeft: '6px', textAlign: 'center' }} />
               </label>
             )}
-            <button type="button" className="pill-button" style={{ fontSize: '0.78rem', padding: '5px 12px', marginLeft: 'auto' }} onClick={() => subgroups.length < 20 && setSubgroups((p) => [...p, { label: `S${p.length + 1}`, mean: '50.0', range: '1.0', defectives: '2' }])}>+ ADD SUBGROUP</button>
+            <button type="button" className="pill-button" style={{ fontSize: '0.78rem', padding: '5px 12px', marginLeft: 'auto' }} onClick={() => subgroups.length < 20 && setSubgroups((p) => [...p, { label: `S${p.length + 1}`, mean: '50.0', range: '1.0', value: '50.0', defectives: '2', n: '100' }])}>+ ADD SUBGROUP</button>
           </div>
           <div className="solver-table-wrapper">
             <table className="solver-table-full">
               <thead>
                 <tr>
-                  <th>SUBGROUP</th>
+                  <th>{chartType === 'U_CHART' ? 'LOT' : chartType === 'I_MR' ? 'OBS' : 'SUBGROUP'}</th>
                   {chartType === 'XBAR_R' ? (
                     <>
                       <th>SUBGROUP MEAN (X̄)</th>
                       <th>SUBGROUP RANGE (R)</th>
+                    </>
+                  ) : chartType === 'I_MR' ? (
+                    <th>INDIVIDUAL VALUE (X)</th>
+                  ) : chartType === 'U_CHART' ? (
+                    <>
+                      <th>DEFECTS (cᵢ)</th>
+                      <th>SAMPLE SIZE (nᵢ)</th>
                     </>
                   ) : (
                     <th>{chartType === 'P_CHART' ? 'DEFECTIVE UNITS' : 'DEFECT COUNT (c)'}</th>
@@ -497,10 +618,89 @@ const LeanQualitySolverPage = () => {
                         <td><input type="number" step="any" value={sg.mean} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, mean: e.target.value } : x)))} className="pill-input" style={{ width: '105px', textAlign: 'center' }} /></td>
                         <td><input type="number" min="0" step="any" value={sg.range} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, range: e.target.value } : x)))} className="pill-input" style={{ width: '105px', textAlign: 'center' }} /></td>
                       </>
+                    ) : chartType === 'I_MR' ? (
+                      <td><input type="number" step="any" value={sg.value ?? sg.mean ?? ''} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, value: e.target.value, mean: e.target.value } : x)))} className="pill-input" style={{ width: '115px', textAlign: 'center' }} /></td>
+                    ) : chartType === 'U_CHART' ? (
+                      <>
+                        <td><input type="number" min="0" step="1" value={sg.defectives ?? sg.count ?? ''} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, defectives: e.target.value } : x)))} className="pill-input" style={{ width: '100px', textAlign: 'center' }} /></td>
+                        <td><input type="number" min="1" step="1" value={sg.n ?? subgroupSize ?? '100'} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, n: e.target.value } : x)))} className="pill-input" style={{ width: '100px', textAlign: 'center' }} /></td>
+                      </>
                     ) : (
                       <td><input type="number" min="0" step="1" value={sg.defectives ?? sg.count ?? ''} onChange={(e) => setSubgroups((p) => p.map((x, i) => (i === idx ? { ...x, defectives: e.target.value } : x)))} className="pill-input" style={{ width: '120px', textAlign: 'center' }} /></td>
                     )}
                     <td><button type="button" className="row-del-btn" onClick={() => subgroups.length > 2 && setSubgroups((p) => p.filter((_, i) => i !== idx))}><TrashIcon size={13} /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {mode === 'TPM_PM_SMED' && tpmSubMode === 'PM_WEIBULL' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PLANNED PM COST ($)<input type="number" min="0" step="any" value={pmCost} onChange={(e) => setPmCost(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>BREAKDOWN COST ($)<input type="number" min="0" step="any" value={bdCost} onChange={(e) => setBdCost(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>SCHEDULED PMs<input type="number" min="1" step="1" value={scheduledPm} onChange={(e) => setScheduledPm(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>COMPLETED PMs<input type="number" min="0" step="1" value={completedPm} onChange={(e) => setCompletedPm(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>WEIBULL β (SHAPE, opt.)<input type="number" min="0.1" step="0.1" value={weibullBeta} onChange={(e) => setWeibullBeta(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>WEIBULL η (SCALE, opt.)<input type="number" min="1" step="any" value={weibullEta} onChange={(e) => setWeibullEta(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>MISSION TIME t (opt.)<input type="number" min="0" step="any" value={weibullTime} onChange={(e) => setWeibullTime(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button type="button" className="pill-button" style={{ fontSize: '0.78rem', padding: '5px 12px' }} onClick={() => pmIntervals.length < 10 && setPmIntervals((p) => [...p, { interval: String((p.length + 1) * 100), failureProb: '0.2' }])}>+ ADD INTERVAL</button>
+          </div>
+          <div className="solver-table-wrapper">
+            <table className="solver-table-full">
+              <thead><tr><th>PM INTERVAL (T)</th><th>FAILURE PROB (0–1)</th><th>DEL</th></tr></thead>
+              <tbody>
+                {pmIntervals.map((it, idx) => (
+                  <tr key={idx}>
+                    <td><input type="number" min="1" step="any" value={it.interval} onChange={(e) => setPmIntervals((p) => p.map((x, i) => (i === idx ? { ...x, interval: e.target.value } : x)))} className="pill-input" style={{ width: '115px', textAlign: 'center' }} /></td>
+                    <td><input type="number" min="0" max="1" step="0.01" value={it.failureProb} onChange={(e) => setPmIntervals((p) => p.map((x, i) => (i === idx ? { ...x, failureProb: e.target.value } : x)))} className="pill-input" style={{ width: '115px', textAlign: 'center' }} /></td>
+                    <td><button type="button" className="row-del-btn" onClick={() => pmIntervals.length > 1 && setPmIntervals((p) => p.filter((_, i) => i !== idx))}><TrashIcon size={13} /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {mode === 'TPM_PM_SMED' && tpmSubMode === 'SMED' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '10px' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PLANNED SHIFT TIME (MIN)<input type="number" min="1" step="any" value={plannedShiftMin} onChange={(e) => setPlannedShiftMin(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>CHANGEOVERS / SHIFT<input type="number" min="1" step="1" value={changeoversPerShift} onChange={(e) => setChangeoversPerShift(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button type="button" className="pill-button" style={{ fontSize: '0.78rem', padding: '5px 12px' }} onClick={() => smedTasks.length < 12 && setSmedTasks((p) => [...p, { name: `Task ${p.length + 1}`, beforeMinutes: '8', beforeType: 'INTERNAL', afterMinutes: '5', afterType: 'EXTERNAL' }])}>+ ADD TASK</button>
+          </div>
+          <div className="solver-table-wrapper">
+            <table className="solver-table-full">
+              <thead><tr><th>TASK</th><th>BEFORE (MIN)</th><th>BEFORE TYPE</th><th>AFTER (MIN)</th><th>AFTER TYPE</th><th>DEL</th></tr></thead>
+              <tbody>
+                {smedTasks.map((t, idx) => (
+                  <tr key={idx}>
+                    <td><input type="text" value={t.name} onChange={(e) => setSmedTasks((p) => p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} className="pill-input" style={{ width: '155px' }} /></td>
+                    <td><input type="number" min="0" step="any" value={t.beforeMinutes} onChange={(e) => setSmedTasks((p) => p.map((x, i) => (i === idx ? { ...x, beforeMinutes: e.target.value } : x)))} className="pill-input" style={{ width: '75px', textAlign: 'center' }} /></td>
+                    <td>
+                      <select value={t.beforeType} onChange={(e) => setSmedTasks((p) => p.map((x, i) => (i === idx ? { ...x, beforeType: e.target.value } : x)))} className="pill-select">
+                        <option value="INTERNAL">INTERNAL</option>
+                        <option value="EXTERNAL">EXTERNAL</option>
+                      </select>
+                    </td>
+                    <td><input type="number" min="0" step="any" value={t.afterMinutes} onChange={(e) => setSmedTasks((p) => p.map((x, i) => (i === idx ? { ...x, afterMinutes: e.target.value } : x)))} className="pill-input" style={{ width: '75px', textAlign: 'center' }} /></td>
+                    <td>
+                      <select value={t.afterType} onChange={(e) => setSmedTasks((p) => p.map((x, i) => (i === idx ? { ...x, afterType: e.target.value } : x)))} className="pill-select">
+                        <option value="INTERNAL">INTERNAL</option>
+                        <option value="EXTERNAL">EXTERNAL</option>
+                      </select>
+                    </td>
+                    <td><button type="button" className="row-del-btn" onClick={() => smedTasks.length > 1 && setSmedTasks((p) => p.filter((_, i) => i !== idx))}><TrashIcon size={13} /></button></td>
                   </tr>
                 ))}
               </tbody>

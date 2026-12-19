@@ -920,3 +920,67 @@ export const AhpIcon = ({ className = 'w-full h-full' }) => (
     <path d="M59 164 L64 169 L74 158" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+// OM — Six Sigma Statistics & DOE Icon (Normal curve + σ + 2x2 factorial nodes)
+export const SixSigmaIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Baseline */}
+    <line x1="20" y1="146" x2="180" y2="146" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    {/* Bell curve */}
+    <path d="M24 146 C54 146, 68 122, 82 78 C91 48, 109 48, 118 78 C132 122, 146 146, 176 146" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" fill="currentColor" fillOpacity="0.14" />
+    {/* Mean dashed line */}
+    <line x1="100" y1="54" x2="100" y2="146" stroke="currentColor" strokeWidth="3.5" strokeDasharray="6 5" />
+    {/* LSL / USL ticks */}
+    <line x1="56" y1="120" x2="56" y2="152" stroke="currentColor" strokeWidth="4" />
+    <line x1="144" y1="120" x2="144" y2="152" stroke="currentColor" strokeWidth="4" />
+    {/* 6σ badge */}
+    <text x="100" y="178" textAnchor="middle" fill="currentColor" fontFamily="Orbitron, monospace" fontWeight="800" fontSize="26">
+      6σ
+    </text>
+  </svg>
+);
+
+// OM Visual — SIPOC & CTQ Tree Icon (5-stage flow board)
+export const SipocCtqIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {[20, 54, 88, 122, 156].map((x, idx) => (
+      <g key={x}>
+        <rect
+          x={x}
+          y="46"
+          width="26"
+          height="108"
+          rx="4"
+          stroke="currentColor"
+          strokeWidth="4"
+          fill="currentColor"
+          fillOpacity={idx === 2 ? '0.28' : '0.09'}
+        />
+        <line x1={x} y1="74" x2={x + 26} y2="74" stroke="currentColor" strokeWidth="3.5" />
+        <line x1={x + 6} y1="92" x2={x + 20} y2="92" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        <line x1={x + 6} y1="112" x2={x + 20} y2="112" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        <line x1={x + 6} y1="132" x2={x + 20} y2="132" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    ))}
+    <path d="M46 60 H54 M80 60 H88 M114 60 H122 M148 60 H156" stroke="currentColor" strokeWidth="4" />
+  </svg>
+);
+
+// OM Visual — TPM OEE Waterfall & 5S/SMED Icon (Stepped waterfall bars + radar emblem)
+export const TpmOeeIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    <line x1="20" y1="162" x2="182" y2="162" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+    {/* Calendar total */}
+    <rect x="26" y="38" width="26" height="124" rx="4" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="4" />
+    {/* Loss 1 floating */}
+    <rect x="64" y="38" width="22" height="30" rx="3" stroke="currentColor" strokeWidth="4" strokeDasharray="5 3" />
+    {/* Operating */}
+    <rect x="98" y="68" width="24" height="94" rx="4" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="4" />
+    {/* Loss 2 floating */}
+    <rect x="134" y="68" width="20" height="24" rx="3" stroke="currentColor" strokeWidth="4" strokeDasharray="5 3" />
+    {/* Final OEE */}
+    <rect x="156" y="92" width="22" height="70" rx="4" fill="currentColor" fillOpacity="0.6" stroke="currentColor" strokeWidth="4" />
+    {/* Connectors */}
+    <path d="M52 38 H64 M86 68 H98 M122 68 H134" stroke="currentColor" strokeWidth="2.8" opacity="0.7" />
+  </svg>
+);

@@ -490,10 +490,56 @@ export function exportLeanQualityToCSV(results, defaultPrefix = 'lean_quality') 
   } else if (results?.mode === 'CAPABILITY_SPC') {
     lines.push(['SUB-MODE', results.subMode]);
     if (results.subMode === 'CAPABILITY') {
-      lines.push(['Cp', results.cp], ['Cpk', results.cpk], ['SIGMA LEVEL', results.sigmaLevel], ['DPMO', results.dpmo], ['VERDICT', results.verdict]);
+      lines.push(['Cp', results.cp], ['Cpk', results.cpk], ['Pp', results.pp ?? 'N/A'], ['Ppk', results.ppk ?? 'N/A'], ['SIGMA LEVEL', results.sigmaLevel], ['DPMO', results.dpmo], ['VERDICT', results.verdict]);
     } else {
       lines.push(['CHART TYPE', results.chartType], ['IN STATISTICAL CONTROL', results.processInControl ? 'YES' : 'NO'], ['OUT OF CONTROL SUBGROUPS', (results.outOfControlSubgroups || []).join(', ') || 'NONE']);
     }
+  } else if (results?.mode === 'TPM_PM_SMED') {
+    lines.push(['SUB-MODE', results.subMode]);
+    if (results.subMode === 'PM_WEIBULL') {
+      lines.push(
+        ['OPTIMAL PM INTERVAL', results.optimalInterval?.interval ?? ''],
+        ['MIN EXPECTED COST / PERIOD', results.optimalInterval?.costPerPeriod ?? ''],
+        ['PM COMPLIANCE %', `${results.pmCompliancePct ?? ''}%`],
+        ['WEIBULL R(t) %', results.weibull ? `${results.weibull.reliabilityPct}%` : 'N/A'],
+        ['WEIBULL PHASE', results.weibull ? results.weibull.phase : 'N/A']
+      );
+      lines.push([], ['Interval', 'Failure Prob', 'Expected Cycle Cost', 'Cost per Period']);
+      (results.intervals || []).forEach((r) => lines.push([r.interval, r.failureProb, r.expectedCycleCost, r.costPerPeriod]));
+    } else {
+      lines.push(
+        ['BEFORE INTERNAL (MIN)', results.beforeInternalMin],
+        ['AFTER INTERNAL (MIN)', results.afterInternalMin],
+        ['INTERNAL REDUCTION (MIN)', results.internalReductionMin],
+        ['INTERNAL REDUCTION %', `${results.internalReductionPct}%`],
+        ['PROJECTED AVAILABILITY GAIN %', `+${results.availabilityGainPct}%`]
+      );
+      lines.push([], ['Task', 'Before (min)', 'Before Type', 'After (min)', 'After Type', 'Internal Saved']);
+      (results.tasks || []).forEach((t) => lines.push([t.name, t.beforeMinutes, t.beforeType, t.afterMinutes, t.afterType, t.internalSaved]));
+    }
+  }
+  downloadCSV(lines, defaultPrefix);
+}
+
+export function exportSixSigmaToCSV(results, defaultPrefix = 'six_sigma_doe') {
+  const lines = [['MODE', results?.mode || '']];
+  if (results?.mode === 'HYPOTHESIS_ANOVA') {
+    lines.push(['SUB-MODE', results.subMode], ['ALPHA', results.alpha], ['VERDICT', results.verdict], ['P-VALUE', results.pValue]);
+    if (results.subMode === 'ONE_WAY_ANOVA') {
+      lines.push(['F-STATISTIC', results.fStat], ['F-CRIT', results.fCrit], ['R-SQUARED %', `${results.rSquaredPct}%`]);
+      lines.push([], ['Group', 'n', 'Mean', 'Std Dev']);
+      (results.groups || []).forEach((g) => lines.push([g.label, g.n, g.mean, g.stdDev]));
+    } else {
+      lines.push(['t-STATISTIC', results.tStat], ['t-CRIT', results.tCritLabel], ['DF', results.df]);
+    }
+  } else if (results?.mode === 'GAGE_RR') {
+    lines.push(['%GRR', `${results.pctGRR}%`], ['%TOLERANCE GRR', results.pctTolGRR !== null ? `${results.pctTolGRR}%` : 'N/A'], ['NDC', results.ndc], ['AIAG VERDICT', results.aiagVerdict]);
+    lines.push([], ['Source', 'Std Dev', 'Study Var (6s)', '%Study Var', '%Tolerance']);
+    (results.components || []).forEach((c) => lines.push([c.source, c.stdDev, c.studyVar6s, `${c.pctStudyVar}%`, c.pctTolerance !== null ? `${c.pctTolerance}%` : 'N/A']));
+  } else if (results?.mode === 'DOE_FACTORIAL') {
+    lines.push(['DESIGN', `2^${results.numFactors}`], ['REPLICATES', results.replicates], ['EQUATION', results.regressionEquation], ['OPTIMAL RUN', results.optimalRun?.label || ''], ['OPTIMAL MEAN', results.optimalRun?.mean ?? '']);
+    lines.push([], ['Term', 'Label', 'Effect', 'Coded Coeff', 'Sum of Squares', '% Contribution']);
+    (results.effects || []).forEach((e) => lines.push([e.code, e.label, e.effect, e.coeff, e.ss, `${e.pctContribution}%`]));
   }
   downloadCSV(lines, defaultPrefix);
 }

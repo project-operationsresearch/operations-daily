@@ -36,6 +36,7 @@ const FacilityLayoutSolverPage = lazy(() => import('./pages/om/FacilityLayoutSol
 const ForecastingSolverPage = lazy(() => import('./pages/om/ForecastingSolverPage'));
 const CostBenefitSolverPage = lazy(() => import('./pages/om/CostBenefitSolverPage'));
 const LeanQualitySolverPage = lazy(() => import('./pages/om/LeanQualitySolverPage'));
+const SixSigmaSolverPage = lazy(() => import('./pages/om/SixSigmaSolverPage'));
 const DailyChallengePage = lazy(() => import('./pages/DailyChallengePage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -144,6 +145,7 @@ function App() {
                     <Route path="/solver/om/forecasting" element={<ForecastingSolverPage />} />
                     <Route path="/solver/om/cost-benefit" element={<CostBenefitSolverPage />} />
                     <Route path="/solver/om/lean-quality" element={<LeanQualitySolverPage />} />
+                    <Route path="/solver/om/six-sigma" element={<SixSigmaSolverPage />} />
                     <Route path="/challenge" element={<DailyChallengePage />} />
                     <Route path="/daily" element={<Navigate to="/challenge" replace />} />
                     <Route path="/history" element={<HistoryPage />} />

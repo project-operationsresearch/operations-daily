@@ -68,7 +68,7 @@ service cloud.firestore {
         && data.type is string
         && data.type.size() >= 1
         && data.type.size() <= 20
-        && data.type in ['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS', 'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
+        && data.type in ['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS', 'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ', 'SS']
         && data.timestamp is string
         && data.timestamp.size() >= 1
         && data.timestamp.size() <= 40
@@ -89,7 +89,7 @@ service cloud.firestore {
         && data.userId == userId
         && data.userId == request.auth.uid
         && data.moduleId is string
-        && data.moduleId in ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow', 'decision-tree', 'markov-chain', 'queueing-sim', 'fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot', 'affinity-relations', 'tree-pdpc', 'matrix-prioritization']
+        && data.moduleId in ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow', 'decision-tree', 'markov-chain', 'queueing-sim', 'fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot', 'affinity-relations', 'tree-pdpc', 'matrix-prioritization', 'sipoc-ctq', 'tpm-oee']
         && data.course is string
         && data.course in ['OR1', 'OR2', 'OM']
         && data.source is string

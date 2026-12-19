@@ -150,9 +150,9 @@ export const REFERENCES_CATALOG = [
     category: 'BOOKS',
     courses: ['OM', 'VISUALS'],
     summary:
-      'Foundational reference for SPC control charts, process capability (Cp/Cpk), Ishikawa/Fishbone diagrams, and Six Sigma QC tools.',
+      'Authoritative textbook covering Six Sigma DMAIC, SPC control charts (X̄–R, I–MR, p, c, u), process capability (Cp/Cpk, Pp/Ppk), Gage R&R measurement system analysis, ANOVA, and factorial DOE.',
     url: 'https://www.wiley.com/en-us/Introduction+to+Statistical+Quality+Control%2C+8th+Edition-p-9781119399308',
-    tags: ['SPC', 'Capability', 'Fishbone', 'Six Sigma', 'QC Tools'],
+    tags: ['Six Sigma', 'SPC', 'I-MR', 'u-Chart', 'Gage R&R', 'ANOVA', 'DOE'],
   },
   {
     id: 'tague-quality-toolbox',
@@ -241,6 +241,17 @@ export const REFERENCES_CATALOG = [
       'Definitive guide to the Analytic Hierarchy Process (AHP), Saaty 1–9 fundamental pairwise comparison scale, eigenvector priority derivation, consistency ratios (CR < 0.10), and hierarchy synthesis.',
     url: 'https://www.rwspublications.com/books/ahp/decision-making-for-leaders/',
     tags: ['AHP', 'Pairwise Comparison', 'Saaty Scale', 'Consistency Ratio', 'Prioritization'],
+  },
+  {
+    id: 'nakajima-tpm',
+    title: 'Introduction to TPM: Total Productive Maintenance',
+    authorOrOrg: 'Seiichi Nakajima · Productivity Press / Routledge',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUALS'],
+    summary:
+      'Foundational TPM reference introducing Overall Equipment Effectiveness (OEE), Six Big Losses, autonomous & preventive maintenance, SMED quick changeovers, and 5S workplace standardization.',
+    url: 'https://www.routledge.com/search?kw=Nakajima+TPM',
+    tags: ['TPM', 'OEE', 'Six Big Losses', 'SMED', '5S', 'Preventive Maintenance'],
   },
 
   // ─── ONLINE SOLVERS & VISUALIZERS ───

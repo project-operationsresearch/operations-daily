@@ -21,12 +21,12 @@ const HISTORY_COURSE_OPTIONS = [
 const ORDERED_SOLVER_TYPES = [
   'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS',
   'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP', 'AHP',
-  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ',
+  'ST', 'FL', 'LY', 'FC', 'CB', 'LQ', 'SS',
 ];
 
 const OR1_TYPES = new Set(['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']);
 const OR2_TYPES = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP']);
-const OM_TYPES = new Set(['ST', 'FL', 'LY', 'FC', 'CB', 'LQ']);
+const OM_TYPES = new Set(['ST', 'FL', 'LY', 'FC', 'CB', 'LQ', 'SS']);
 
 const TYPE_DISPLAY_LABELS = {
   ALL: 'ALL',
@@ -55,6 +55,7 @@ const TYPE_DISPLAY_LABELS = {
   FC: 'FORECASTING & PLANNING',
   CB: 'COST–BENEFIT ANALYSIS',
   LQ: 'LEAN, MAINTENANCE & QUALITY',
+  SS: 'SIX SIGMA & DOE',
 };
 
 const SolverHistoryList = () => {
@@ -144,6 +145,8 @@ const SolverHistoryList = () => {
       navigate('/solver/om/cost-benefit', { state: { model: modelToLoad } });
     } else if (normType === 'LQ') {
       navigate('/solver/om/lean-quality', { state: { model: modelToLoad } });
+    } else if (normType === 'SS') {
+      navigate('/solver/om/six-sigma', { state: { model: modelToLoad } });
     } else {
       navigate('/solver/lp', { state: { model: modelToLoad } });
     }
@@ -166,7 +169,7 @@ const SolverHistoryList = () => {
   };
 
   const filterTabs = useMemo(() => {
-    if (isOM) return ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ'];
+    if (isOM) return ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ', 'SS'];
     if (isOR2) return ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP', 'AHP'];
     if (course === 'OR1') return ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
 

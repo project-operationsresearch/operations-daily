@@ -252,6 +252,30 @@ export const FORMULA_BANK = [
     note: 'Measures both process centering and spread relative to the nearest engineering specification limit.',
     solverRoute: '/solver/om/lean-quality',
   },
+  {
+    id: 'ss-anova-f',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: 'One-Way ANOVA F-Statistic',
+    formula: 'F = MS_between / MS_within = [SS_B/(k−1)] / [SS_W/(N−k)]',
+    note: 'Tests equality of 3+ group means; large F with p < α rejects H₀ and confirms a significant factor effect.',
+    solverRoute: '/solver/om/six-sigma',
+  },
+  {
+    id: 'ss-gage-rr',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: 'Gage R&R Measurement Variation (%GRR)',
+    formula: 'GRR = √(EV² + AV²)  ;  %GRR = 100·(GRR / TV) < 10%',
+    note: 'Combines repeatability (EV) and reproducibility (AV); AIAG requires %GRR < 10% for an acceptable measurement system.',
+    solverRoute: '/solver/om/six-sigma',
+  },
+  {
+    id: 'tpm-weibull',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: 'Weibull Reliability Function',
+    formula: 'R(t) = exp( −(t / η)^β )',
+    note: 'Shape β < 1 models infant mortality, β ≈ 1 random failure, and β > 1 wear-out guiding preventive maintenance intervals.',
+    solverRoute: '/solver/om/lean-quality',
+  },
 ];
 
 function persistLastFormulaId(id) {

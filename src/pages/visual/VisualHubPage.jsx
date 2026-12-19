@@ -23,6 +23,8 @@ import {
   AffinityRelationsIcon,
   TreePdpcIcon,
   MatrixPrioritizationIcon,
+  SipocCtqIcon,
+  TpmOeeIcon,
 } from '../../components/common/RetroIcons';
 
 const VISUAL_MODULES = [
@@ -44,18 +46,20 @@ const VISUAL_MODULES = [
   { slug: 'affinity-relations', title: 'AFFINITY & RELATIONS', Icon: AffinityRelationsIcon },
   { slug: 'tree-pdpc', title: 'TREE & PDPC DIAGRAM', Icon: TreePdpcIcon },
   { slug: 'matrix-prioritization', title: 'MATRIX & PRIORITIZATION', Icon: MatrixPrioritizationIcon },
+  { slug: 'sipoc-ctq', title: 'SIPOC & CTQ TREE', Icon: SipocCtqIcon },
+  { slug: 'tpm-oee', title: 'TPM OEE & 5S / SMED', Icon: TpmOeeIcon },
 ];
 
 const COURSE_FILTERS = [
-  { id: 'ALL', label: 'ALL (18)' },
+  { id: 'ALL', label: 'ALL (20)' },
   { id: 'OR1', label: 'OR I (4)' },
   { id: 'OR2', label: 'OR II (6)' },
-  { id: 'OM', label: 'OM (11)' },
+  { id: 'OM', label: 'OM (13)' },
 ];
 
 /**
  * VisualHubPage (/visuals)
- * Unified 18-card Visuals hub with course filter chips (ALL | OR I | OR II | OM).
+ * Unified 20-card Visuals hub with course filter chips (ALL | OR I | OR II | OM).
  */
 const VisualHubPage = () => {
   const navigate = useNavigate();

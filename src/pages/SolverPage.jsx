@@ -24,6 +24,7 @@ import {
   ForecastingIcon,
   CostBenefitIcon,
   LeanQualityIcon,
+  SixSigmaIcon,
 } from '../components/common/RetroIcons';
 
 const SOLVER_MODULES = [
@@ -133,7 +134,7 @@ const SOLVER_MODULES = [
     route: '/solver/ahp',
     altText: 'Analytic Hierarchy Process & Pairwise Comparison Solver',
   },
-  // OM (6)
+  // OM (7)
   {
     id: 'st',
     course: 'OM',
@@ -182,18 +183,26 @@ const SOLVER_MODULES = [
     route: '/solver/om/lean-quality',
     altText: 'Lean, Total Productive Maintenance & Quality Solver',
   },
+  {
+    id: 'ss',
+    course: 'OM',
+    title: 'SIX SIGMA & DOE',
+    Icon: SixSigmaIcon,
+    route: '/solver/om/six-sigma',
+    altText: 'Six Sigma Statistics, ANOVA, Gage R&R & Factorial DOE Solver',
+  },
 ];
 
 const SOLVER_FILTER_OPTIONS = [
-  { id: 'ALL', label: 'ALL (19)' },
+  { id: 'ALL', label: 'ALL (20)' },
   { id: 'OR1', label: 'OR I (4)' },
   { id: 'OR2', label: 'OR II (9)' },
-  { id: 'OM', label: 'OM (6)' },
+  { id: 'OM', label: 'OM (7)' },
 ];
 
 /**
  * SolverPage (/solver)
- * Unified 19-card Solver hub with course filter chips (ALL | OR I | OR II | OM).
+ * Unified 20-card Solver hub with course filter chips (ALL | OR I | OR II | OM).
  */
 const SolverPage = () => {
   const navigate = useNavigate();

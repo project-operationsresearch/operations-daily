@@ -124,7 +124,49 @@ const LeanQualityResults = ({ results, onReset }) => {
           if (step.subMode === 'CAPABILITY') {
             return (
               <div className="solver-info-box">
-                <strong>ENGINEERING SPECIFICATIONS:</strong> LSL = {step.lsl} · USL = {step.usl} · Process Mean μ = {step.processMean} · Standard Deviation σ = {step.processStdDev}
+                <strong>ENGINEERING SPECIFICATIONS:</strong> LSL = {step.lsl} · USL = {step.usl} · Process Mean μ = {step.processMean} · σ<sub>within</sub> = {step.processStdDev}
+                {step.overallStdDev !== null && step.overallStdDev !== undefined ? ` · σ_overall = ${step.overallStdDev}` : ''}
+              </div>
+            );
+          }
+          if (step.subMode === 'PM_WEIBULL') {
+            return (
+              <div className="solver-table-wrapper">
+                <table className="solver-table-full">
+                  <thead>
+                    <tr><th>CANDIDATE PM INTERVAL (T)</th><th>FAILURE PROBABILITY</th></tr>
+                  </thead>
+                  <tbody>
+                    {(step.intervals || []).map((it) => (
+                      <tr key={it.interval}>
+                        <td style={{ fontWeight: 700 }}>{it.interval}</td>
+                        <td><FractionValue value={it.failureProb} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          }
+          if (step.subMode === 'SMED') {
+            return (
+              <div className="solver-table-wrapper">
+                <table className="solver-table-full">
+                  <thead>
+                    <tr><th>SETUP TASK</th><th>BEFORE (MIN)</th><th>BEFORE TYPE</th><th>AFTER (MIN)</th><th>AFTER TYPE</th></tr>
+                  </thead>
+                  <tbody>
+                    {(step.tasks || []).map((t, idx) => (
+                      <tr key={`${t.name}-${idx}`}>
+                        <td style={{ fontWeight: 700 }}>{t.name}</td>
+                        <td>{t.beforeMinutes}</td>
+                        <td>{t.beforeType}</td>
+                        <td>{t.afterMinutes}</td>
+                        <td>{t.afterType}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             );
           }
@@ -139,6 +181,17 @@ const LeanQualityResults = ({ results, onReset }) => {
                         <th>SUBGROUP MEAN (X̄)</th>
                         <th>RANGE (R)</th>
                       </>
+                    ) : step.chartType === 'I_MR' ? (
+                      <>
+                        <th>INDIVIDUAL (I)</th>
+                        <th>MOVING RANGE (MR)</th>
+                      </>
+                    ) : step.chartType === 'U_CHART' ? (
+                      <>
+                        <th>DEFECTS (cᵢ)</th>
+                        <th>LOT SIZE (nᵢ)</th>
+                        <th>DEFECTS / UNIT (uᵢ)</th>
+                      </>
                     ) : step.chartType === 'P_CHART' ? (
                       <>
                         <th>DEFECTIVES</th>
@@ -150,13 +203,24 @@ const LeanQualityResults = ({ results, onReset }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {step.rows.map((r) => (
+                  {(step.rows || []).map((r) => (
                     <tr key={r.label}>
                       <td style={{ fontWeight: 700 }}>{r.label}</td>
                       {step.chartType === 'XBAR_R' ? (
                         <>
                           <td><FractionValue value={r.mean} /></td>
                           <td><FractionValue value={r.range} /></td>
+                        </>
+                      ) : step.chartType === 'I_MR' ? (
+                        <>
+                          <td><FractionValue value={r.value} /></td>
+                          <td>{r.mr !== null ? <FractionValue value={r.mr} /> : '—'}</td>
+                        </>
+                      ) : step.chartType === 'U_CHART' ? (
+                        <>
+                          <td>{r.count}</td>
+                          <td>{r.n}</td>
+                          <td><FractionValue value={r.u} /></td>
                         </>
                       ) : step.chartType === 'P_CHART' ? (
                         <>
@@ -307,10 +371,62 @@ const LeanQualityResults = ({ results, onReset }) => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
               <div className="solver-kpi-card"><span className="solver-kpi-label">POTENTIAL CAPABILITY (C<sub>p</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cp} /></span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">ACTUAL CAPABILITY (C<sub>pk</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cpk} /></span></div>
+              {step.pp !== null && step.pp !== undefined && (
+                <>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>p</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.pp} /></span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>pk</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.ppk} /></span></div>
+                </>
+              )}
               <div className="solver-kpi-card"><span className="solver-kpi-label">UPPER / LOWER (C<sub>pu</sub> / C<sub>pl</sub>)</span><span className="solver-kpi-value">{step.cpu} / {step.cpl}</span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL (3·C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">EXPECTED DPMO</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">IN-SPEC YIELD</span><span className="solver-kpi-value">{step.yieldPct}%</span></div>
+            </div>
+          );
+        }
+
+        if (step.type === 'PM_COST_TABLE') {
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="solver-table-wrapper">
+                <table className="solver-table-full">
+                  <thead><tr><th>INTERVAL (T)</th><th>FAILURE PROB</th><th>EXPECTED CYCLE COST</th><th>COST / PERIOD</th><th>STATUS</th></tr></thead>
+                  <tbody>
+                    {step.intervals.map((r) => {
+                      const isOpt = r.interval === step.optimalInterval?.interval;
+                      return (
+                        <tr key={r.interval} style={isOpt ? { background: 'var(--surface-highlight)', fontWeight: 800 } : undefined}>
+                          <td>{r.interval}</td>
+                          <td>{r.failureProb}</td>
+                          <td>{r.expectedCycleCost}</td>
+                          <td>{r.costPerPeriod}</td>
+                          <td>{isOpt ? '✔ OPTIMAL' : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {step.weibull && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">WEIBULL R({step.weibull.time})</span><span className="solver-kpi-value">{step.weibull.reliabilityPct}%</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">FAILURE F({step.weibull.time})</span><span className="solver-kpi-value">{step.weibull.unreliabilityPct}%</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">HAZARD RATE h(t)</span><span className="solver-kpi-value">{step.weibull.hazardRate}</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">LIFE PHASE</span><span className="solver-kpi-value" style={{ fontSize: '0.78rem' }}>{step.weibull.phase}</span></div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (step.type === 'SMED_BREAKDOWN') {
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">INTERNAL (BEFORE → AFTER)</span><span className="solver-kpi-value">{step.beforeInternalMin} → {step.afterInternalMin} min</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">EXTERNAL (BEFORE → AFTER)</span><span className="solver-kpi-value">{step.beforeExternalMin} → {step.afterExternalMin} min</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">INTERNAL REDUCTION</span><span className="solver-kpi-value">{step.internalReductionMin} min ({step.internalReductionPct}%)</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">SHIFT TIME RECOVERED</span><span className="solver-kpi-value">{step.shiftMinutesRecovered} min</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">AVAILABILITY / OEE GAIN</span><span className="solver-kpi-value">+{step.availabilityGainPct}%</span></div>
             </div>
           );
         }
@@ -329,6 +445,21 @@ const LeanQualityResults = ({ results, onReset }) => {
                           <th>X̄ STATUS</th>
                           <th>RANGE (R)</th>
                           <th>R STATUS</th>
+                        </>
+                      ) : step.chartType === 'I_MR' ? (
+                        <>
+                          <th>VALUE (I)</th>
+                          <th>I STATUS</th>
+                          <th>MR</th>
+                          <th>MR STATUS</th>
+                        </>
+                      ) : step.chartType === 'U_CHART' ? (
+                        <>
+                          <th>DEFECTS (cᵢ)</th>
+                          <th>nᵢ</th>
+                          <th>uᵢ</th>
+                          <th>LCLᵢ / UCLᵢ</th>
+                          <th>STATUS</th>
                         </>
                       ) : step.chartType === 'P_CHART' ? (
                         <>
@@ -354,6 +485,21 @@ const LeanQualityResults = ({ results, onReset }) => {
                             <td style={{ fontWeight: 700 }}>{r.xBarStatus}</td>
                             <td><FractionValue value={r.range} /></td>
                             <td style={{ fontWeight: 700 }}>{r.rStatus}</td>
+                          </>
+                        ) : step.chartType === 'I_MR' ? (
+                          <>
+                            <td><FractionValue value={r.value} /></td>
+                            <td style={{ fontWeight: 700 }}>{r.iStatus}</td>
+                            <td>{r.mr !== null ? <FractionValue value={r.mr} /> : '—'}</td>
+                            <td style={{ fontWeight: 700 }}>{r.mrStatus}</td>
+                          </>
+                        ) : step.chartType === 'U_CHART' ? (
+                          <>
+                            <td>{r.count}</td>
+                            <td>{r.n}</td>
+                            <td><FractionValue value={r.u} /></td>
+                            <td>{r.lcl} / {r.ucl}</td>
+                            <td style={{ fontWeight: 700 }}>{r.status}</td>
                           </>
                         ) : step.chartType === 'P_CHART' ? (
                           <>
@@ -425,6 +571,23 @@ const LeanQualityResults = ({ results, onReset }) => {
           );
         }
 
+        if (results.mode === 'TPM_PM_SMED') {
+          return step.subMode === 'SMED' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">INTERNAL SETUP SAVED</span><span className="solver-kpi-value">{step.internalReductionMin} min ({step.internalReductionPct}%)</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">SHIFT TIME RECOVERED</span><span className="solver-kpi-value">{step.shiftMinutesRecovered} min</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">PROJECTED AVAILABILITY GAIN</span><span className="solver-kpi-value">+{step.availabilityGainPct}%</span></div>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">OPTIMAL PM INTERVAL</span><span className="solver-kpi-value">T* = {step.optimalInterval?.interval}</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">MIN COST / PERIOD</span><span className="solver-kpi-value">{step.optimalInterval?.costPerPeriod}</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">PM SCHEDULE COMPLIANCE</span><span className="solver-kpi-value">{step.pmCompliancePct}%</span></div>
+              {step.weibull && <div className="solver-kpi-card"><span className="solver-kpi-label">WEIBULL R({step.weibull.time})</span><span className="solver-kpi-value">{step.weibull.reliabilityPct}%</span></div>}
+            </div>
+          );
+        }
+
         return step.subMode === 'SPC' ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
             <div className="solver-kpi-card">
@@ -436,13 +599,21 @@ const LeanQualityResults = ({ results, onReset }) => {
                 <div className="solver-kpi-card"><span className="solver-kpi-label">X̄ LIMITS [LCL, CL, UCL]</span><span className="solver-kpi-value">{step.xBarLCL} / {step.grandMean} / {step.xBarUCL}</span></div>
                 <div className="solver-kpi-card"><span className="solver-kpi-label">R LIMITS [LCL, CL, UCL]</span><span className="solver-kpi-value">{step.rLCL} / {step.rBar} / {step.rUCL}</span></div>
               </>
+            ) : step.chartType === 'I_MR' ? (
+              <>
+                <div className="solver-kpi-card"><span className="solver-kpi-label">I LIMITS [LCL, CL, UCL]</span><span className="solver-kpi-value">{step.lcl} / {step.centerLine} / {step.ucl}</span></div>
+                <div className="solver-kpi-card"><span className="solver-kpi-label">MR LIMITS [LCL, CL, UCL]</span><span className="solver-kpi-value">{step.mrLCL} / {step.mrBar} / {step.mrUCL}</span></div>
+              </>
             ) : (
               <div className="solver-kpi-card"><span className="solver-kpi-label">CONTROL LIMITS [LCL, CL, UCL]</span><span className="solver-kpi-value">{step.lcl} / {step.centerLine} / {step.ucl}</span></div>
             )}
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '10px' }}>
             <div className="solver-kpi-card"><span className="solver-kpi-label">CAPABILITY INDICES (C<sub>p</sub> / C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.cp} / {step.cpk}</span></div>
+            {step.pp !== null && step.pp !== undefined && (
+              <div className="solver-kpi-card"><span className="solver-kpi-label">PERFORMANCE (P<sub>p</sub> / P<sub>pk</sub>)</span><span className="solver-kpi-value">{step.pp} / {step.ppk}</span></div>
+            )}
             <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">DEFECTS PER MILLION (DPMO)</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">PROCESS VERDICT</span><span className="solver-kpi-value">{step.verdict}</span></div>
