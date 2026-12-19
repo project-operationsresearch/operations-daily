@@ -834,3 +834,66 @@ export const QcStatsPlotIcon = ({ className = 'w-full h-full' }) => (
     <circle cx="152" cy="56" r="5.5" fill="currentColor" />
   </svg>
 );
+
+export const AffinityRelationsIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* 3 Affinity Cluster Columns */}
+    <rect x="22" y="34" width="44" height="132" rx="6" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.08" />
+    <rect x="78" y="34" width="44" height="132" rx="6" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.08" />
+    <rect x="134" y="34" width="44" height="132" rx="6" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.08" />
+    {/* Header bars */}
+    <line x1="22" y1="58" x2="66" y2="58" stroke="currentColor" strokeWidth="4" />
+    <line x1="78" y1="58" x2="122" y2="58" stroke="currentColor" strokeWidth="4" />
+    <line x1="134" y1="58" x2="178" y2="58" stroke="currentColor" strokeWidth="4" />
+    {/* Idea cards */}
+    <rect x="30" y="70" width="28" height="22" rx="3" stroke="currentColor" strokeWidth="3.5" fill="currentColor" fillOpacity="0.18" />
+    <rect x="30" y="102" width="28" height="22" rx="3" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="86" y="70" width="28" height="22" rx="3" stroke="currentColor" strokeWidth="3.5" />
+    <rect x="86" y="102" width="28" height="22" rx="3" stroke="currentColor" strokeWidth="3.5" fill="currentColor" fillOpacity="0.18" />
+    <rect x="142" y="70" width="28" height="22" rx="3" stroke="currentColor" strokeWidth="3.5" fill="currentColor" fillOpacity="0.18" />
+    {/* Directed relation arrow across columns */}
+    <path d="M58 81 H80 M73 74 L80 81 L73 88" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M114 113 H142 M135 106 L142 113 L135 120" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const TreePdpcIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Root node */}
+    <rect x="20" y="80" width="38" height="40" rx="5" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="5" />
+    {/* Level 2 nodes */}
+    <rect x="82" y="42" width="36" height="32" rx="5" stroke="currentColor" strokeWidth="4.5" />
+    <rect x="82" y="126" width="36" height="32" rx="5" stroke="currentColor" strokeWidth="4.5" strokeDasharray="6 4" />
+    {/* Level 3 leaves: O (circle) and X (cross) */}
+    <circle cx="160" cy="44" r="14" stroke="currentColor" strokeWidth="4.5" />
+    <path d="M150 76 L170 96 M170 76 L150 96" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    <circle cx="160" cy="142" r="14" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.18" />
+    {/* Connectors */}
+    <path d="M58 100 C70 100, 70 58, 82 58" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M58 100 C70 100, 70 142, 82 142" stroke="currentColor" strokeWidth="4" strokeDasharray="5 4" fill="none" />
+    <path d="M118 58 C132 58, 132 44, 145 44" stroke="currentColor" strokeWidth="4" fill="none" />
+    <path d="M118 58 C132 58, 132 86, 145 86" stroke="currentColor" strokeWidth="4" fill="none" />
+    <line x1="118" y1="142" x2="145" y2="142" stroke="currentColor" strokeWidth="4" />
+  </svg>
+);
+
+export const MatrixPrioritizationIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* 3x3 Matrix grid */}
+    <rect x="28" y="34" width="144" height="108" rx="6" stroke="currentColor" strokeWidth="5" />
+    <line x1="76" y1="34" x2="76" y2="142" stroke="currentColor" strokeWidth="4" />
+    <line x1="124" y1="34" x2="124" y2="142" stroke="currentColor" strokeWidth="4" />
+    <line x1="28" y1="70" x2="172" y2="70" stroke="currentColor" strokeWidth="4" />
+    <line x1="28" y1="106" x2="172" y2="106" stroke="currentColor" strokeWidth="4" />
+    {/* Relationship symbols: ● ○ △ */}
+    <circle cx="52" cy="52" r="9" fill="currentColor" />
+    <circle cx="100" cy="52" r="8" stroke="currentColor" strokeWidth="4" />
+    <polygon points="148,43 157,60 139,60" stroke="currentColor" strokeWidth="3.5" fill="none" strokeLinejoin="round" />
+    <circle cx="100" cy="88" r="9" fill="currentColor" />
+    <circle cx="52" cy="124" r="8" stroke="currentColor" strokeWidth="4" />
+    <circle cx="148" cy="124" r="9" fill="currentColor" />
+    {/* Ranked bar below */}
+    <rect x="28" y="156" width="118" height="12" rx="4" fill="currentColor" fillOpacity="0.8" />
+    <rect x="28" y="174" width="76" height="10" rx="4" fill="currentColor" fillOpacity="0.35" />
+  </svg>
+);

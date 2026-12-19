@@ -17,6 +17,9 @@ const ValueStreamMapVisual = lazy(() => import('../../components/visual/modules/
 const SpcChartVisual = lazy(() => import('../../components/visual/modules/SpcChartVisual'));
 const ParetoChartVisual = lazy(() => import('../../components/visual/modules/ParetoChartVisual'));
 const QcStatsPlotVisual = lazy(() => import('../../components/visual/modules/QcStatsPlotVisual'));
+const AffinityRelationsVisual = lazy(() => import('../../components/visual/modules/AffinityRelationsVisual'));
+const TreePdpcVisual = lazy(() => import('../../components/visual/modules/TreePdpcVisual'));
+const MatrixPrioritizationVisual = lazy(() => import('../../components/visual/modules/MatrixPrioritizationVisual'));
 
 const MODULE_MAP = {
   'optimization-2d': Optimization2DVisual,
@@ -34,6 +37,9 @@ const MODULE_MAP = {
   'spc-chart': SpcChartVisual,
   'pareto-chart': ParetoChartVisual,
   'qc-stats-plot': QcStatsPlotVisual,
+  'affinity-relations': AffinityRelationsVisual,
+  'tree-pdpc': TreePdpcVisual,
+  'matrix-prioritization': MatrixPrioritizationVisual,
 };
 
 const VisualWorkspacePage = () => {

@@ -20,6 +20,9 @@ import {
   SpcChartIcon,
   ParetoChartIcon,
   QcStatsPlotIcon,
+  AffinityRelationsIcon,
+  TreePdpcIcon,
+  MatrixPrioritizationIcon,
 } from '../../components/common/RetroIcons';
 
 const VISUAL_MODULES = [
@@ -38,18 +41,21 @@ const VISUAL_MODULES = [
   { slug: 'spc-chart', title: 'SPC CONTROL CHARTS', Icon: SpcChartIcon },
   { slug: 'pareto-chart', title: 'PARETO & CHECK SHEET', Icon: ParetoChartIcon },
   { slug: 'qc-stats-plot', title: 'HISTOGRAM & SCATTER PLOT', Icon: QcStatsPlotIcon },
+  { slug: 'affinity-relations', title: 'AFFINITY & RELATIONS', Icon: AffinityRelationsIcon },
+  { slug: 'tree-pdpc', title: 'TREE & PDPC DIAGRAM', Icon: TreePdpcIcon },
+  { slug: 'matrix-prioritization', title: 'MATRIX & PRIORITIZATION', Icon: MatrixPrioritizationIcon },
 ];
 
 const COURSE_FILTERS = [
-  { id: 'ALL', label: 'ALL (15)' },
+  { id: 'ALL', label: 'ALL (18)' },
   { id: 'OR1', label: 'OR I (4)' },
   { id: 'OR2', label: 'OR II (5)' },
-  { id: 'OM', label: 'OM (8)' },
+  { id: 'OM', label: 'OM (11)' },
 ];
 
 /**
  * VisualHubPage (/visuals)
- * Unified 12-card Visuals hub with course filter chips (ALL | OR I | OR II | OM).
+ * Unified 18-card Visuals hub with course filter chips (ALL | OR I | OR II | OM).
  */
 const VisualHubPage = () => {
   const navigate = useNavigate();
