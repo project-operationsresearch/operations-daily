@@ -20,12 +20,12 @@ const HISTORY_COURSE_OPTIONS = [
 
 const ORDERED_SOLVER_TYPES = [
   'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS',
-  'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP',
+  'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP', 'AHP',
   'ST', 'FL', 'LY', 'FC', 'CB', 'LQ',
 ];
 
 const OR1_TYPES = new Set(['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS']);
-const OR2_TYPES = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP']);
+const OR2_TYPES = new Set(['DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP']);
 const OM_TYPES = new Set(['ST', 'FL', 'LY', 'FC', 'CB', 'LQ']);
 
 const TYPE_DISPLAY_LABELS = {
@@ -48,6 +48,7 @@ const TYPE_DISPLAY_LABELS = {
   GT: 'GAME THEORY',
   GP: 'GOAL PROGRAMMING',
   NLP: 'NONLINEAR PROGRAMMING',
+  AHP: 'AHP & PAIRWISE',
   ST: 'SCHEDULING THEORY',
   FL: 'FACILITY LOCATION',
   LY: 'FACILITY LAYOUT',
@@ -129,6 +130,8 @@ const SolverHistoryList = () => {
       navigate('/solver/or-2/goal-programming', { state: { model: modelToLoad } });
     } else if (normType === 'NLP') {
       navigate('/solver/or-2/nonlinear-programming', { state: { model: modelToLoad } });
+    } else if (normType === 'AHP') {
+      navigate('/solver/ahp', { state: { model: modelToLoad } });
     } else if (normType === 'ST') {
       navigate('/solver/om/scheduling-theory', { state: { model: modelToLoad } });
     } else if (normType === 'FL') {
@@ -164,7 +167,7 @@ const SolverHistoryList = () => {
 
   const filterTabs = useMemo(() => {
     if (isOM) return ['ALL', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ'];
-    if (isOR2) return ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP'];
+    if (isOR2) return ['ALL', 'DP', 'QT', 'MC', 'IC', 'DT', 'GT', 'GP', 'NLP', 'AHP'];
     if (course === 'OR1') return ['ALL', 'LP', 'IP', 'SA', 'TP', 'AS', 'SR', 'NF', 'PS'];
 
     const present = new Set();

@@ -17,6 +17,7 @@ import {
   GTIcon,
   GPIcon,
   NLPIcon,
+  AhpIcon,
   STIcon,
   FLIcon,
   LYIcon,
@@ -59,7 +60,7 @@ const SOLVER_MODULES = [
     route: '/solver/special',
     altText: 'Special Models Solver',
   },
-  // OR II (8)
+  // OR II (9)
   {
     id: 'dp',
     course: 'OR2',
@@ -124,6 +125,14 @@ const SOLVER_MODULES = [
     route: '/solver/or-2/nonlinear-programming',
     altText: 'Nonlinear & Parabolic Programming Solver',
   },
+  {
+    id: 'ahp',
+    course: 'OR2',
+    title: 'AHP & PAIRWISE',
+    Icon: AhpIcon,
+    route: '/solver/ahp',
+    altText: 'Analytic Hierarchy Process & Pairwise Comparison Solver',
+  },
   // OM (6)
   {
     id: 'st',
@@ -176,15 +185,15 @@ const SOLVER_MODULES = [
 ];
 
 const SOLVER_FILTER_OPTIONS = [
-  { id: 'ALL', label: 'ALL (18)' },
+  { id: 'ALL', label: 'ALL (19)' },
   { id: 'OR1', label: 'OR I (4)' },
-  { id: 'OR2', label: 'OR II (8)' },
+  { id: 'OR2', label: 'OR II (9)' },
   { id: 'OM', label: 'OM (6)' },
 ];
 
 /**
  * SolverPage (/solver)
- * Unified 18-card Solver hub with course filter chips (ALL | OR I | OR II | OM).
+ * Unified 19-card Solver hub with course filter chips (ALL | OR I | OR II | OM).
  */
 const SolverPage = () => {
   const navigate = useNavigate();

@@ -147,7 +147,7 @@ export const VISUAL_MODULE_META = {
 
 const COURSE_MODULE_MAP = {
   OR1: ['optimization-2d', 'optimization-3d', 'pert-cpm', 'network-flow'],
-  OR2: ['optimization-2d', 'optimization-3d', 'decision-tree', 'markov-chain', 'queueing-sim'],
+  OR2: ['optimization-2d', 'optimization-3d', 'decision-tree', 'markov-chain', 'queueing-sim', 'matrix-prioritization'],
   OM: ['fishbone', 'why-why', 'rel-chart', 'facility-layout', 'vsm', 'spc-chart', 'pareto-chart', 'qc-stats-plot', 'affinity-relations', 'tree-pdpc', 'matrix-prioritization'],
 };
 
@@ -171,6 +171,9 @@ export function resolveVisualCourse(moduleId, config = {}) {
   if (slug === 'decision-tree' || slug === 'markov-chain' || slug === 'queueing-sim') {
     return 'OR2';
   }
+  if (slug === 'matrix-prioritization') {
+    return mode === 'AHP_PAIRWISE' ? 'OR2' : 'OM';
+  }
   if (
     slug === 'fishbone' ||
     slug === 'why-why' ||
@@ -181,8 +184,7 @@ export function resolveVisualCourse(moduleId, config = {}) {
     slug === 'pareto-chart' ||
     slug === 'qc-stats-plot' ||
     slug === 'affinity-relations' ||
-    slug === 'tree-pdpc' ||
-    slug === 'matrix-prioritization'
+    slug === 'tree-pdpc'
   ) {
     return 'OM';
   }

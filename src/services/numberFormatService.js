@@ -237,7 +237,7 @@ export function formatEmbeddedFractions(text, config = DEFAULT_NUMBER_FORMAT) {
 
   if (mode === NUMBER_DISPLAY_MODES.FRACTION) {
     // Replace decimal floats inside step descriptions (e.g. 1.833333) with clean fractions when appropriate
-    return str.replace(/(?<![A-Za-z0-9_])(-?\d+\.\d+)(?![A-Za-z0-9_])/g, (match) => {
+    return str.replace(/(?<![A-Za-z0-9_])(-?\d+\.\d+)(?![A-Za-z0-9_%])/g, (match) => {
       const n = Number(match);
       if (!Number.isFinite(n)) return match;
       return formatFloatAsFraction(n);

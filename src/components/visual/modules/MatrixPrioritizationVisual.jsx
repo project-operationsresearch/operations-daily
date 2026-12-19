@@ -1,8 +1,14 @@
 import React, { useState, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import DiagramCanvas from '../DiagramCanvas';
 import VisualEditorLayout from '../VisualEditorLayout';
 import { useNumberFormat } from '../../../context/NumberFormatContext';
 import { formatVizNumber } from '../../../services/visual/chartScaleUtils';
+import {
+  SAATY_SCALE_VALUES,
+  analyzePairwiseMatrix,
+  formatReciprocalDisplay,
+} from '../../../services/or2/ahpEngine';
 
 const REL_CYCLE = [0, 9, 3, 1];
 const REL_META = {
@@ -153,7 +159,60 @@ const PRESETS = [
       { id: 'op4', label: 'Vendor D (Voice Pick)', scores: { cr1: 6, cr2: 9, cr3: 7, cr4: 7, cr5: 6 } },
     ],
   },
+  {
+    id: 'ahp_supplier_selection',
+    label: 'AHP Pairwise: Supplier Selection',
+    mode: 'AHP_PAIRWISE',
+    matrixType: 'L',
+    problem: 'Supplier Selection via AHP',
+    rows: [
+      { id: 'r1', label: 'Low Defect Rate', weight: 5 },
+      { id: 'r2', label: 'Fast Lead Time', weight: 4 },
+      { id: 'r3', label: 'Tight Tolerance', weight: 5 },
+    ],
+    cols: [
+      { id: 'c1', label: 'SPC Monitoring' },
+      { id: 'c2', label: 'SMED Setup' },
+      { id: 'c3', label: 'CNC Calibration' },
+    ],
+    rightCols: [
+      { id: 'rc1', label: 'Scrap Cost' },
+      { id: 'rc2', label: 'Late Delivery' },
+    ],
+    cells: { 'r1-c1': 9, 'r2-c2': 9, 'r3-c3': 9 },
+    rightCells: { 'r1-rc1': 9, 'r2-rc2': 9 },
+    scaleMax: 10,
+    criteria: [
+      { id: 'cr1', label: 'Quality', weight: 45 },
+      { id: 'cr2', label: 'Unit Cost', weight: 25 },
+      { id: 'cr3', label: 'Lead Time', weight: 15 },
+      { id: 'cr4', label: 'Tech Support', weight: 15 },
+    ],
+    ahpPairs: {
+      'cr1|cr2': '3',
+      'cr1|cr3': '5',
+      'cr1|cr4': '3',
+      'cr2|cr3': '3',
+      'cr2|cr4': '1',
+      'cr3|cr4': '1/3',
+    },
+    options: [
+      { id: 'op1', label: 'Supplier A (ISO)', scores: { cr1: 9, cr2: 7, cr3: 8, cr4: 9 } },
+      { id: 'op2', label: 'Supplier B (Local)', scores: { cr1: 7, cr2: 8, cr3: 9, cr4: 7 } },
+      { id: 'op3', label: 'Supplier C (Global)', scores: { cr1: 8, cr2: 9, cr3: 5, cr4: 6 } },
+      { id: 'op4', label: 'Supplier D (Budget)', scores: { cr1: 6, cr2: 9, cr3: 6, cr4: 5 } },
+    ],
+  },
 ];
+
+const DEFAULT_AHP_PAIRS = {
+  'cr1|cr2': '3',
+  'cr1|cr3': '5',
+  'cr1|cr4': '3',
+  'cr2|cr3': '3',
+  'cr2|cr4': '1',
+  'cr3|cr4': '1/3',
+};
 
 function cloneRows(list) {
   return (list || []).map((r, i) => ({
@@ -192,19 +251,29 @@ function truncateLabel(str, max = 14) {
 }
 
 const MatrixPrioritizationVisual = () => {
+  const location = useLocation();
+  const initialPreset = useMemo(() => {
+    if (location.state?.initialMode === 'AHP_PAIRWISE') {
+      return PRESETS.find((p) => p.id === 'ahp_supplier_selection') || PRESETS[0];
+    }
+    return PRESETS[0];
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { formatConfig } = useNumberFormat();
-  const [selectedPreset, setSelectedPreset] = useState(PRESETS[0].id);
-  const [mode, setMode] = useState(PRESETS[0].mode);
-  const [matrixType, setMatrixType] = useState(PRESETS[0].matrixType);
-  const [problem, setProblem] = useState(PRESETS[0].problem);
-  const [rows, setRows] = useState(() => cloneRows(PRESETS[0].rows));
-  const [cols, setCols] = useState(() => cloneCols(PRESETS[0].cols, 'c'));
-  const [rightCols, setRightCols] = useState(() => cloneCols(PRESETS[0].rightCols, 'rc'));
-  const [cells, setCells] = useState({ ...PRESETS[0].cells });
-  const [rightCells, setRightCells] = useState({ ...PRESETS[0].rightCells });
-  const [scaleMax, setScaleMax] = useState(PRESETS[0].scaleMax);
-  const [criteria, setCriteria] = useState(() => cloneCriteria(PRESETS[0].criteria));
-  const [options, setOptions] = useState(() => cloneOptions(PRESETS[0].options));
+  const [selectedPreset, setSelectedPreset] = useState(initialPreset.id);
+  const [mode, setMode] = useState(initialPreset.mode);
+  const [matrixType, setMatrixType] = useState(initialPreset.matrixType);
+  const [problem, setProblem] = useState(initialPreset.problem);
+  const [rows, setRows] = useState(() => cloneRows(initialPreset.rows));
+  const [cols, setCols] = useState(() => cloneCols(initialPreset.cols, 'c'));
+  const [rightCols, setRightCols] = useState(() => cloneCols(initialPreset.rightCols, 'rc'));
+  const [cells, setCells] = useState({ ...initialPreset.cells });
+  const [rightCells, setRightCells] = useState({ ...initialPreset.rightCells });
+  const [scaleMax, setScaleMax] = useState(initialPreset.scaleMax);
+  const [criteria, setCriteria] = useState(() => cloneCriteria(initialPreset.criteria));
+  const [options, setOptions] = useState(() => cloneOptions(initialPreset.options));
+  const [ahpPairs, setAhpPairs] = useState(() =>
+    initialPreset.ahpPairs ? { ...initialPreset.ahpPairs } : { ...DEFAULT_AHP_PAIRS }
+  );
   const [tooltip, setTooltip] = useState(null);
   const [importError, setImportError] = useState('');
 
@@ -223,6 +292,7 @@ const MatrixPrioritizationVisual = () => {
     setScaleMax(p.scaleMax);
     setCriteria(cloneCriteria(p.criteria));
     setOptions(cloneOptions(p.options));
+    setAhpPairs(p.ahpPairs ? { ...p.ahpPairs } : { ...DEFAULT_AHP_PAIRS });
     setTooltip(null);
     setImportError('');
   };
@@ -247,6 +317,36 @@ const MatrixPrioritizationVisual = () => {
         }
         setRightCells(nextR);
       }
+    } else if (mode === 'AHP_PAIRWISE') {
+      const nextPairs = {};
+      const latent = criteria.map(() => 0.5 + Math.random() * 2.5);
+      for (let i = 0; i < criteria.length; i++) {
+        for (let j = i + 1; j < criteria.length; j++) {
+          const ratio = latent[i] / latent[j];
+          const choices = [9, 7, 5, 3, 2, 1, 1 / 2, 1 / 3, 1 / 5, 1 / 7, 1 / 9];
+          const strs = ['9', '7', '5', '3', '2', '1', '1/2', '1/3', '1/5', '1/7', '1/9'];
+          let bestIdx = 5;
+          let bestErr = Infinity;
+          for (let k = 0; k < choices.length; k++) {
+            const err = Math.abs(Math.log(ratio / choices[k]));
+            if (err < bestErr) {
+              bestErr = err;
+              bestIdx = k;
+            }
+          }
+          nextPairs[`${criteria[i].id}|${criteria[j].id}`] = strs[bestIdx];
+        }
+      }
+      setAhpPairs(nextPairs);
+      setOptions((prev) =>
+        prev.map((op) => {
+          const sc = {};
+          for (let i = 0; i < criteria.length; i++) {
+            sc[criteria[i].id] = Math.floor(Math.random() * scaleMax) + 1;
+          }
+          return { ...op, scores: sc };
+        })
+      );
     } else {
       setOptions((prev) =>
         prev.map((op) => {
@@ -268,7 +368,7 @@ const MatrixPrioritizationVisual = () => {
       setImportError('JSON file does not contain valid Matrix / Prioritization data.');
       return;
     }
-    if (cfg.mode === 'MATRIX' || cfg.mode === 'PRIORITIZATION') setMode(cfg.mode);
+    if (cfg.mode === 'MATRIX' || cfg.mode === 'PRIORITIZATION' || cfg.mode === 'AHP_PAIRWISE') setMode(cfg.mode);
     if (cfg.matrixType === 'L' || cfg.matrixType === 'T') setMatrixType(cfg.matrixType);
     if (typeof cfg.problem === 'string' && cfg.problem.trim()) setProblem(cfg.problem);
     if (Array.isArray(cfg.rows) && cfg.rows.length >= 2) setRows(cloneRows(cfg.rows));
@@ -279,6 +379,8 @@ const MatrixPrioritizationVisual = () => {
     if (cfg.scaleMax === 5 || cfg.scaleMax === 10) setScaleMax(cfg.scaleMax);
     if (Array.isArray(cfg.criteria) && cfg.criteria.length >= 2) setCriteria(cloneCriteria(cfg.criteria));
     if (Array.isArray(cfg.options) && cfg.options.length >= 2) setOptions(cloneOptions(cfg.options));
+    if (cfg.ahpPairs && typeof cfg.ahpPairs === 'object') setAhpPairs({ ...cfg.ahpPairs });
+    setSelectedPreset('');
   };
 
   const cycleCell = (rowId, colId, isRight = false) => {
@@ -382,6 +484,52 @@ const MatrixPrioritizationVisual = () => {
       winner: ranked[0] || null,
     };
   }, [criteria, options, scaleMax]);
+
+  // AHP Pairwise computations
+  const ahpStats = useMemo(() => {
+    const n = criteria.length;
+    const labels = criteria.map((c) => c.label);
+    const upper = Array.from({ length: n }, (_, i) =>
+      Array.from({ length: n }, (_, j) => {
+        if (i === j) return '1';
+        if (i > j) return '';
+        return ahpPairs[`${criteria[i].id}|${criteria[j].id}`] || '1';
+      })
+    );
+    const analysis = analyzePairwiseMatrix(labels, upper, 'AHP Criteria Matrix');
+    if (analysis.error) {
+      return { error: analysis.error, analysis: null, normCriteria: [], scored: [], ranked: [], winner: null };
+    }
+
+    const normCriteria = criteria.map((c, idx) => ({
+      ...c,
+      normWeight: analysis.weights[idx],
+      pct: analysis.weights[idx] * 100,
+    }));
+
+    const scored = options.map((op) => {
+      let total = 0;
+      const clamped = {};
+      for (let i = 0; i < normCriteria.length; i++) {
+        const cr = normCriteria[i];
+        const raw = Number(op.scores?.[cr.id]);
+        const s = Number.isFinite(raw) ? Math.min(scaleMax, Math.max(1, raw)) : 1;
+        clamped[cr.id] = s;
+        total += cr.normWeight * s;
+      }
+      return { ...op, scores: clamped, total, pctScore: (total / scaleMax) * 100 };
+    });
+
+    const ranked = [...scored].sort((a, b) => b.total - a.total);
+    return {
+      error: null,
+      analysis,
+      normCriteria,
+      scored,
+      ranked,
+      winner: ranked[0] || null,
+    };
+  }, [criteria, options, ahpPairs, scaleMax]);
 
   const handleScaleChange = (newScale) => {
     if (newScale === scaleMax) return;
@@ -719,6 +867,215 @@ const MatrixPrioritizationVisual = () => {
     return { W, H, optLabelW, critW, totalW, rankW, rowH, headerH, topY, tableW, tableBottom, barTop };
   }, [criteria.length, options.length]);
 
+  // AHP Pairwise SVG
+  const ahpDims = useMemo(() => {
+    const W = 960;
+    const critCount = criteria.length;
+    const altCount = options.length;
+    const critY = 165;
+    const altStartY = 308;
+    const altH = 44;
+    const gaugeY = altStartY + altCount * altH + 40;
+    const H = Math.max(580, gaugeY + 112);
+    return { W, H, critCount, altCount, critY, altStartY, altH, gaugeY };
+  }, [criteria.length, options.length]);
+
+  const renderAhpSvg = (showGrid) => {
+    const { W, H, critY, altStartY, altH, gaugeY } = ahpDims;
+    const a = ahpStats.analysis;
+    if (!a) {
+      return (
+        <text x={W / 2} y={H / 2} fill="var(--viz-critical)" fontSize="14" fontWeight="800" textAnchor="middle">
+          {ahpStats.error || 'Invalid AHP pairwise matrix'}
+        </text>
+      );
+    }
+
+    const goalW = 280;
+    const goalH = 46;
+    const goalX = (W - goalW) / 2;
+    const goalY = 74;
+
+    const critGap = 16;
+    const maxCritRowW = W - 80;
+    const critBoxW = Math.min(176, (maxCritRowW - critGap * (ahpStats.normCriteria.length - 1)) / ahpStats.normCriteria.length);
+    const critRowW = ahpStats.normCriteria.length * critBoxW + (ahpStats.normCriteria.length - 1) * critGap;
+    const critStartX = (W - critRowW) / 2;
+    const critBoxH = 68;
+
+    const barLabelW = 190;
+    const barMaxW = 540;
+    const barStartX = (W - (barLabelW + barMaxW + 100)) / 2 + barLabelW;
+
+    const gaugeW = 660;
+    const gaugeX = (W - gaugeW) / 2;
+    const crScaleMax = Math.max(0.25, a.cr * 1.15);
+    const crFillW = Math.min(gaugeW, Math.max(4, (a.cr / crScaleMax) * gaugeW));
+    const thresholdX = gaugeX + (0.10 / crScaleMax) * gaugeW;
+    const crColor = a.isConsistent ? 'var(--viz-optimal)' : 'var(--viz-critical)';
+
+    return (
+      <g>
+        {showGrid && (
+          <g opacity="0.14">
+            {Array.from({ length: Math.ceil(W / 40) }).map((_, i) => (
+              <line key={`agx-${i}`} x1={i * 40} y1="0" x2={i * 40} y2={H} stroke="var(--viz-grid-major)" strokeWidth="1" />
+            ))}
+          </g>
+        )}
+
+        <text x={W / 2} y="32" fill="var(--text-main)" fontFamily="Orbitron, monospace" fontSize="15.5" fontWeight="800" textAnchor="middle">
+          {problem.toUpperCase()}
+        </text>
+        <text x={W / 2} y="50" fill="var(--text-muted)" fontSize="10.5" fontWeight="700" textAnchor="middle">
+          AHP PAIRWISE HIERARCHY · DERIVED CRITERIA WEIGHTS &amp; CONSISTENCY RATIO (CR)
+        </text>
+
+        {/* Connectors: Goal -> Criteria */}
+        {ahpStats.normCriteria.map((cr, idx) => {
+          const cx = critStartX + idx * (critBoxW + critGap) + critBoxW / 2;
+          const sw = 1.4 + cr.normWeight * 4.5;
+          return (
+            <path
+              key={`gl-${cr.id}`}
+              d={`M ${W / 2} ${goalY + goalH} C ${W / 2} ${goalY + goalH + 22}, ${cx} ${critY - 22}, ${cx} ${critY}`}
+              fill="none"
+              stroke="var(--viz-series-2)"
+              strokeOpacity="0.72"
+              strokeWidth={sw.toFixed(1)}
+            />
+          );
+        })}
+
+        {/* Tier 1: Goal Node */}
+        <rect x={goalX} y={goalY} width={goalW} height={goalH} rx="8" fill="var(--viz-surface)" stroke="var(--viz-optimal)" strokeWidth="2.2" />
+        <text x={W / 2} y={goalY + 18} fill="var(--viz-optimal)" fontSize="9.5" fontWeight="800" textAnchor="middle" letterSpacing="1">
+          GOAL
+        </text>
+        <text x={W / 2} y={goalY + 36} fill="var(--text-main)" fontSize="12.5" fontWeight="800" textAnchor="middle">
+          {truncateLabel(problem, 32)}
+        </text>
+
+        {/* Tier 2: Criteria Nodes with Derived Weights */}
+        {ahpStats.normCriteria.map((cr, idx) => {
+          const cx = critStartX + idx * (critBoxW + critGap);
+          const barW = Math.max(6, (critBoxW - 24) * cr.normWeight);
+          return (
+            <g
+              key={cr.id}
+              style={{ cursor: 'pointer' }}
+              onMouseMove={(e) =>
+                setTooltip({
+                  x: e.clientX,
+                  y: e.clientY,
+                  title: `Criterion: ${cr.label}`,
+                  lines: [
+                    `AHP Weight: ${cr.normWeight.toFixed(4)} (${cr.pct.toFixed(1)}%)`,
+                    `Geo Mean Check: ${(a.geoWeights[idx] * 100).toFixed(1)}%`,
+                  ],
+                })
+              }
+              onMouseLeave={() => setTooltip(null)}
+            >
+              <rect x={cx} y={critY} width={critBoxW} height={critBoxH} rx="7" fill="var(--viz-node-bg)" stroke="var(--viz-series-2)" strokeWidth="1.6" />
+              <text x={cx + critBoxW / 2} y={critY + 20} fill="var(--text-main)" fontSize="11" fontWeight="800" textAnchor="middle">
+                {truncateLabel(cr.label, 18)}
+              </text>
+              <text x={cx + critBoxW / 2} y={critY + 39} fill="var(--viz-series-2)" fontSize="13.5" fontWeight="800" textAnchor="middle">
+                {cr.pct.toFixed(1)}%
+              </text>
+              <rect x={cx + 12} y={critY + 49} width={critBoxW - 24} height="8" rx="4" fill="var(--viz-surface)" stroke="var(--border-subtle)" />
+              <rect x={cx + 12} y={critY + 49} width={barW} height="8" rx="4" fill="var(--viz-series-2)" />
+            </g>
+          );
+        })}
+
+        {/* Tier 3: Ranked Alternatives */}
+        <line x1="120" y1={critY + critBoxH + 28} x2={W - 120} y2={critY + critBoxH + 28} stroke="var(--border-subtle)" strokeDasharray="4 4" />
+        <text x={W / 2} y={altStartY - 14} fill="var(--text-dim)" fontFamily="Orbitron, monospace" fontSize="11.5" fontWeight="800" textAnchor="middle" letterSpacing="1">
+          RANKED ALTERNATIVES (WEIGHTED BY AHP CRITERIA, SCALE 1–{scaleMax})
+        </text>
+        {ahpStats.ranked.map((op, i) => {
+          const by = altStartY + i * altH;
+          const bw = Math.max(8, (op.total / scaleMax) * barMaxW);
+          const isWin = i === 0;
+          const color = isWin ? 'var(--viz-optimal)' : 'var(--viz-series-2)';
+          return (
+            <g
+              key={`ahp-bar-${op.id}`}
+              style={{ cursor: 'pointer' }}
+              onMouseMove={(e) =>
+                setTooltip({
+                  x: e.clientX,
+                  y: e.clientY,
+                  title: `#${i + 1} ${op.label}`,
+                  lines: [
+                    `AHP Weighted Score: ${op.total.toFixed(2)} / ${scaleMax}`,
+                    `Score Ratio: ${op.pctScore.toFixed(1)}%`,
+                    ...ahpStats.normCriteria.map(
+                      (cr) => `${cr.label}: ${op.scores[cr.id]} × ${cr.pct.toFixed(1)}% = ${(op.scores[cr.id] * cr.normWeight).toFixed(2)}`
+                    ),
+                  ],
+                })
+              }
+              onMouseLeave={() => setTooltip(null)}
+            >
+              <text x={barStartX - 12} y={by + 22} fill={isWin ? 'var(--viz-optimal)' : 'var(--text-main)'} fontSize="11.5" fontWeight="800" textAnchor="end">
+                #{i + 1}  {truncateLabel(op.label, 22)}
+              </text>
+              <rect x={barStartX} y={by + 5} width={barMaxW} height="24" rx="5" fill="var(--viz-surface)" stroke={isWin ? 'var(--viz-optimal)' : 'var(--border-subtle)'} strokeWidth={isWin ? '1.6' : '1'} />
+              <rect x={barStartX} y={by + 5} width={bw} height="24" rx="5" fill={color} fillOpacity={isWin ? '0.9' : '0.68'} />
+              <text x={barStartX + barMaxW + 12} y={by + 22} fill={color} fontSize="11.5" fontWeight="800">
+                {op.total.toFixed(2)} / {scaleMax}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Consistency Ratio (CR) Gauge */}
+        <g
+          style={{ cursor: 'pointer' }}
+          onMouseMove={(e) =>
+            setTooltip({
+              x: e.clientX,
+              y: e.clientY,
+              title: 'Saaty Consistency Ratio (CR)',
+              lines: [
+                `λ_max = ${a.lambdaMax.toFixed(4)} (n = ${a.n})`,
+                `CI = ${a.ci.toFixed(4)} · RI = ${a.ri.toFixed(2)}`,
+                `CR = ${a.cr.toFixed(4)} ${a.isConsistent ? '(< 0.10 Consistent)' : '(≥ 0.10 Revise Judgments)'}`,
+              ],
+            })
+          }
+          onMouseLeave={() => setTooltip(null)}
+        >
+          <rect x={gaugeX - 24} y={gaugeY} width={gaugeW + 48} height="92" rx="8" fill="var(--viz-node-bg)" stroke={crColor} strokeWidth="1.6" />
+          <text x={gaugeX} y={gaugeY + 23} fill="var(--text-main)" fontSize="11" fontWeight="800" letterSpacing="0.8">
+            CONSISTENCY RATIO (CR) GAUGE
+          </text>
+          <text x={gaugeX + gaugeW} y={gaugeY + 23} fill={crColor} fontSize="11.5" fontWeight="800" textAnchor="end">
+            CR = {a.cr.toFixed(4)} · {a.n <= 2 ? 'EXACT (n≤2)' : a.isConsistent ? '✔ CONSISTENT (< 0.10)' : '⚠ INCONSISTENT (≥ 0.10)'}
+          </text>
+
+          {/* Bar track */}
+          <rect x={gaugeX} y={gaugeY + 38} width={gaugeW} height="16" rx="8" fill="var(--viz-surface)" stroke="var(--border-subtle)" />
+          <rect x={gaugeX} y={gaugeY + 38} width={crFillW} height="16" rx="8" fill={crColor} fillOpacity="0.85" />
+          {/* 0.10 Threshold Marker */}
+          <line x1={thresholdX} y1={gaugeY + 32} x2={thresholdX} y2={gaugeY + 60} stroke="var(--viz-warning)" strokeWidth="2.4" />
+          <text x={thresholdX} y={gaugeY + 75} fill="var(--viz-warning)" fontSize="9.5" fontWeight="800" textAnchor="middle">
+            0.10 LIMIT
+          </text>
+          <text x={gaugeX} y={gaugeY + 75} fill="var(--text-muted)" fontSize="9.5" fontWeight="700">
+            0.00
+          </text>
+          <text x={gaugeX + gaugeW} y={gaugeY + 75} fill="var(--text-muted)" fontSize="9.5" fontWeight="700" textAnchor="end">
+            {crScaleMax.toFixed(2)}  |  λₘₐₓ={a.lambdaMax.toFixed(3)} · CI={a.ci.toFixed(3)} · RI={a.ri.toFixed(2)}
+          </text>
+        </g>
+      </g>
+    );
+  };
+
   const renderPrioritizationSvg = (showGrid) => {
     const { W, H, optLabelW, critW, totalW, rankW, rowH, headerH, topY, tableW, barTop } = prioDims;
     const startX = (W - tableW) / 2;
@@ -876,14 +1233,22 @@ const MatrixPrioritizationVisual = () => {
           { label: 'ROWS', value: `${rows.length}` },
           { label: 'TOP COLUMN', value: `${matrixStats.topColLabel} (${matrixStats.topColScore})`, highlight: true },
         ]
-      : [
-          { label: 'CRITERIA', value: `${criteria.length}` },
-          { label: 'OPTIONS', value: `${options.length}` },
-          { label: 'WEIGHT SUM', value: `${prioStats.rawWeightSum.toFixed(0)} → 100%` },
-          ...(prioStats.winner
-            ? [{ label: 'TOP RANK #1', value: `${prioStats.winner.label} (${prioStats.winner.total.toFixed(2)})`, highlight: true }]
-            : []),
-        ];
+      : mode === 'AHP_PAIRWISE'
+        ? [
+            { label: 'CRITERIA', value: `${criteria.length}` },
+            { label: 'CR RATIO', value: ahpStats.analysis ? `${ahpStats.analysis.cr.toFixed(4)} (${ahpStats.analysis.isConsistent ? 'OK' : 'HIGH'})` : 'ERR' },
+            ...(ahpStats.winner
+              ? [{ label: 'TOP RANK #1', value: `${ahpStats.winner.label} (${ahpStats.winner.total.toFixed(2)})`, highlight: true }]
+              : []),
+          ]
+        : [
+            { label: 'CRITERIA', value: `${criteria.length}` },
+            { label: 'OPTIONS', value: `${options.length}` },
+            { label: 'WEIGHT SUM', value: `${prioStats.rawWeightSum.toFixed(0)} → 100%` },
+            ...(prioStats.winner
+              ? [{ label: 'TOP RANK #1', value: `${prioStats.winner.label} (${prioStats.winner.total.toFixed(2)})`, highlight: true }]
+              : []),
+          ];
 
   const legendItems =
     mode === 'MATRIX'
@@ -892,10 +1257,16 @@ const MatrixPrioritizationVisual = () => {
           { label: 'Medium ○ (3)', color: 'var(--viz-series-2)', circle: true },
           { label: 'Weak △ (1)', color: 'var(--viz-series-1)' },
         ]
-      : [
-          { label: 'Rank #1 Top Choice', color: 'var(--viz-optimal)' },
-          { label: 'Other Alternatives', color: 'var(--viz-series-2)' },
-        ];
+      : mode === 'AHP_PAIRWISE'
+        ? [
+            { label: 'Optimal / CR < 0.10', color: 'var(--viz-optimal)' },
+            { label: 'Derived Weights / Alts', color: 'var(--viz-series-2)' },
+            { label: 'Inconsistent CR ≥ 0.10', color: 'var(--viz-critical)' },
+          ]
+        : [
+            { label: 'Rank #1 Top Choice', color: 'var(--viz-optimal)' },
+            { label: 'Other Alternatives', color: 'var(--viz-series-2)' },
+          ];
 
   const configData = {
     mode,
@@ -909,6 +1280,7 @@ const MatrixPrioritizationVisual = () => {
     scaleMax,
     criteria,
     options,
+    ahpPairs,
   };
 
   return (
@@ -918,13 +1290,13 @@ const MatrixPrioritizationVisual = () => {
       selectedPreset={selectedPreset}
       onSelectPreset={applyPreset}
       onRandomize={handleRandomize}
-      onReset={() => applyPreset(selectedPreset)}
+      onReset={() => applyPreset(selectedPreset || PRESETS[0].id)}
       errorMsg={importError}
       controlsContent={
         <>
           <div className="visual-control-group">
             <span className="visual-control-label">DIAGRAM MODE</span>
-            <div className="visual-action-row" style={{ gap: '6px' }}>
+            <div className="visual-action-row" style={{ gap: '4px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className={`pill-button ${mode === 'MATRIX' ? 'is-active' : ''}`}
@@ -932,7 +1304,7 @@ const MatrixPrioritizationVisual = () => {
                   setMode('MATRIX');
                   setTooltip(null);
                 }}
-                style={{ flex: 1, fontSize: '0.72rem', padding: '5px 8px' }}
+                style={{ flex: '1 1 70px', fontSize: '0.68rem', padding: '5px 6px' }}
               >
                 MATRIX
               </button>
@@ -943,9 +1315,20 @@ const MatrixPrioritizationVisual = () => {
                   setMode('PRIORITIZATION');
                   setTooltip(null);
                 }}
-                style={{ flex: 1, fontSize: '0.72rem', padding: '5px 8px' }}
+                style={{ flex: '1 1 92px', fontSize: '0.68rem', padding: '5px 6px' }}
               >
                 PRIORITIZATION
+              </button>
+              <button
+                type="button"
+                className={`pill-button ${mode === 'AHP_PAIRWISE' ? 'is-active' : ''}`}
+                onClick={() => {
+                  setMode('AHP_PAIRWISE');
+                  setTooltip(null);
+                }}
+                style={{ flex: '1 1 88px', fontSize: '0.68rem', padding: '5px 6px' }}
+              >
+                AHP PAIRWISE
               </button>
             </div>
 
@@ -1160,18 +1543,35 @@ const MatrixPrioritizationVisual = () => {
                         className="pill-input"
                         style={{ flex: 1, minWidth: '70px', fontSize: '0.73rem', padding: '3px 6px' }}
                       />
-                      <input
-                        type="number"
-                        min="0"
-                        value={cr.weight}
-                        onChange={(e) => {
-                          const w = Math.max(0, Number(e.target.value) || 0);
-                          setCriteria((prev) => prev.map((it) => (it.id === cr.id ? { ...it, weight: w } : it)));
-                        }}
-                        className="pill-input"
-                        style={{ width: '50px', fontSize: '0.73rem', padding: '3px', textAlign: 'center' }}
-                        title="Raw Weight (auto-normalized to 100%)"
-                      />
+                      {mode === 'AHP_PAIRWISE' ? (
+                        <span
+                          style={{
+                            width: '50px',
+                            fontSize: '0.71rem',
+                            fontWeight: 800,
+                            textAlign: 'center',
+                            color: 'var(--viz-series-2)',
+                          }}
+                          title="Derived from AHP Pairwise Comparisons"
+                        >
+                          {ahpStats.normCriteria[criteria.findIndex((x) => x.id === cr.id)]
+                            ? `${ahpStats.normCriteria[criteria.findIndex((x) => x.id === cr.id)].pct.toFixed(1)}%`
+                            : '—'}
+                        </span>
+                      ) : (
+                        <input
+                          type="number"
+                          min="0"
+                          value={cr.weight}
+                          onChange={(e) => {
+                            const w = Math.max(0, Number(e.target.value) || 0);
+                            setCriteria((prev) => prev.map((it) => (it.id === cr.id ? { ...it, weight: w } : it)));
+                          }}
+                          className="pill-input"
+                          style={{ width: '50px', fontSize: '0.73rem', padding: '3px', textAlign: 'center' }}
+                          title="Raw Weight (auto-normalized to 100%)"
+                        />
+                      )}
                       {criteria.length > 2 && (
                         <button
                           type="button"
@@ -1186,6 +1586,86 @@ const MatrixPrioritizationVisual = () => {
                   ))}
                 </div>
               </div>
+
+              {mode === 'AHP_PAIRWISE' && (
+                <div className="visual-control-group">
+                  <div className="visual-control-label">
+                    <span>PAIRWISE MATRIX (SAATY 1–9)</span>
+                    {ahpStats.analysis && (
+                      <span
+                        style={{
+                          fontSize: '0.66rem',
+                          fontWeight: 800,
+                          color: ahpStats.analysis.isConsistent ? 'var(--viz-optimal)' : 'var(--viz-critical)',
+                        }}
+                      >
+                        CR={ahpStats.analysis.cr.toFixed(3)} {ahpStats.analysis.isConsistent ? '✔' : '⚠'}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.68rem' }}>
+                      <thead>
+                        <tr>
+                          <th style={{ textAlign: 'left', padding: '2px' }} />
+                          {criteria.map((c) => (
+                            <th key={c.id} style={{ padding: '2px', textAlign: 'center', color: 'var(--text-dim)' }}>
+                              {truncateLabel(c.label, 6)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {criteria.map((rowC, i) => (
+                          <tr key={rowC.id}>
+                            <td style={{ padding: '2px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              {truncateLabel(rowC.label, 7)}
+                            </td>
+                            {criteria.map((colC, j) => {
+                              if (i === j) {
+                                return (
+                                  <td key={colC.id} style={{ padding: '2px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                                    1
+                                  </td>
+                                );
+                              }
+                              if (i > j) {
+                                const revKey = `${colC.id}|${rowC.id}`;
+                                return (
+                                  <td key={colC.id} style={{ padding: '2px', textAlign: 'center', color: 'var(--text-dim)' }}>
+                                    {formatReciprocalDisplay(ahpPairs[revKey] || '1')}
+                                  </td>
+                                );
+                              }
+                              const pairKey = `${rowC.id}|${colC.id}`;
+                              const val = ahpPairs[pairKey] || '1';
+                              return (
+                                <td key={colC.id} style={{ padding: '2px', textAlign: 'center' }}>
+                                  <select
+                                    value={val}
+                                    onChange={(e) =>
+                                      setAhpPairs((prev) => ({ ...prev, [pairKey]: e.target.value }))
+                                    }
+                                    className="pill-select"
+                                    aria-label={`${rowC.label} vs ${colC.label}`}
+                                    style={{ fontSize: '0.66rem', padding: '1px 2px', width: '48px' }}
+                                  >
+                                    {SAATY_SCALE_VALUES.map((sv) => (
+                                      <option key={sv} value={sv}>
+                                        {sv}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               <div className="visual-control-group">
                 <div className="visual-control-label">
@@ -1271,19 +1751,39 @@ const MatrixPrioritizationVisual = () => {
       }
       canvasContent={
         <DiagramCanvas
-          title={mode === 'MATRIX' ? `MATRIX DIAGRAM (${matrixType})` : 'PRIORITIZATION MATRIX'}
+          title={
+            mode === 'MATRIX'
+              ? `MATRIX DIAGRAM (${matrixType})`
+              : mode === 'AHP_PAIRWISE'
+                ? 'AHP PAIRWISE HIERARCHY'
+                : 'PRIORITIZATION MATRIX'
+          }
           moduleId="matrix-prioritization"
-          exportPrefix={mode === 'MATRIX' ? 'matrix_diagram' : 'prioritization_matrix'}
-          viewBoxWidth={mode === 'MATRIX' ? matrixDims.W : prioDims.W}
-          viewBoxHeight={mode === 'MATRIX' ? matrixDims.H : prioDims.H}
+          exportPrefix={
+            mode === 'MATRIX'
+              ? 'matrix_diagram'
+              : mode === 'AHP_PAIRWISE'
+                ? 'ahp_pairwise'
+                : 'prioritization_matrix'
+          }
+          viewBoxWidth={mode === 'MATRIX' ? matrixDims.W : mode === 'AHP_PAIRWISE' ? ahpDims.W : prioDims.W}
+          viewBoxHeight={mode === 'MATRIX' ? matrixDims.H : mode === 'AHP_PAIRWISE' ? ahpDims.H : prioDims.H}
           statusBadge={
             mode === 'MATRIX'
               ? `${matrixType}-MATRIX`
-              : prioStats.winner
-                ? `#1 ${truncateLabel(prioStats.winner.label, 14).toUpperCase()}`
-                : 'READY'
+              : mode === 'AHP_PAIRWISE'
+                ? ahpStats.analysis
+                  ? `CR ${ahpStats.analysis.cr.toFixed(3)} ${ahpStats.analysis.isConsistent ? 'OK' : 'HIGH'}`
+                  : 'INVALID'
+                : prioStats.winner
+                  ? `#1 ${truncateLabel(prioStats.winner.label, 14).toUpperCase()}`
+                  : 'READY'
           }
-          statusVariant="optimal"
+          statusVariant={
+            mode === 'AHP_PAIRWISE' && ahpStats.analysis && !ahpStats.analysis.isConsistent
+              ? 'warning'
+              : 'optimal'
+          }
           metrics={metrics}
           legendItems={legendItems}
           tooltip={tooltip}
@@ -1291,7 +1791,13 @@ const MatrixPrioritizationVisual = () => {
           onImportConfig={handleImportConfig}
           onImportError={setImportError}
         >
-          {({ showGrid }) => (mode === 'MATRIX' ? renderMatrixSvg(showGrid) : renderPrioritizationSvg(showGrid))}
+          {({ showGrid }) =>
+            mode === 'MATRIX'
+              ? renderMatrixSvg(showGrid)
+              : mode === 'AHP_PAIRWISE'
+                ? renderAhpSvg(showGrid)
+                : renderPrioritizationSvg(showGrid)
+          }
         </DiagramCanvas>
       }
     />

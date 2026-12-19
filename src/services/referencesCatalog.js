@@ -231,6 +231,17 @@ export const REFERENCES_CATALOG = [
     url: 'https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526',
     tags: ['Queueing', 'M/M/s', 'M/G/1', 'Erlang', 'G/G/c'],
   },
+  {
+    id: 'saaty-ahp',
+    title: 'Decision Making for Leaders: The Analytic Hierarchy Process for Decisions in a Complex World',
+    authorOrOrg: 'Thomas L. Saaty · RWS Publications',
+    category: 'BOOKS',
+    courses: ['OR II', 'OM', 'VISUALS'],
+    summary:
+      'Definitive guide to the Analytic Hierarchy Process (AHP), Saaty 1–9 fundamental pairwise comparison scale, eigenvector priority derivation, consistency ratios (CR < 0.10), and hierarchy synthesis.',
+    url: 'https://www.rwspublications.com/books/ahp/decision-making-for-leaders/',
+    tags: ['AHP', 'Pairwise Comparison', 'Saaty Scale', 'Consistency Ratio', 'Prioritization'],
+  },
 
   // ─── ONLINE SOLVERS & VISUALIZERS ───
   {

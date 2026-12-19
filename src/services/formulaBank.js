@@ -154,6 +154,14 @@ export const FORMULA_BANK = [
     note: 'Complementary slackness ties binding constraint multipliers to stationary gradient optimality.',
     solverRoute: '/solver/or-2/nonlinear-programming',
   },
+  {
+    id: 'ahp-consistency-ratio',
+    course: 'OPERATIONS RESEARCH II',
+    topic: 'AHP Consistency Ratio (Saaty)',
+    formula: 'CI = (λ_max − n) / (n − 1)  ;  CR = CI / RI < 0.10',
+    note: 'Accepts pairwise comparison matrices when CR stays below 0.10, confirming transitive judgment consistency.',
+    solverRoute: '/solver/ahp',
+  },
 
   // ── Operations Management (5) ──
   {

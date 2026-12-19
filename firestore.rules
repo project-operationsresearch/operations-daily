@@ -68,7 +68,7 @@ service cloud.firestore {
         && data.type is string
         && data.type.size() >= 1
         && data.type.size() <= 20
-        && data.type in ['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS', 'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
+        && data.type in ['LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS', 'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP', 'ST', 'FL', 'LY', 'FC', 'CB', 'LQ']
         && data.timestamp is string
         && data.timestamp.size() >= 1
         && data.timestamp.size() <= 40

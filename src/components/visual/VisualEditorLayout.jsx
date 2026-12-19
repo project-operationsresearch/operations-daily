@@ -59,6 +59,9 @@ const VisualEditorLayout = ({
                       className="pill-select"
                       style={{ width: '100%', fontSize: '0.8rem' }}
                     >
+                      {!selectedPreset && (
+                        <option value="">Custom / Loaded</option>
+                      )}
                       {presets.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}

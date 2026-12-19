@@ -897,3 +897,26 @@ export const MatrixPrioritizationIcon = ({ className = 'w-full h-full' }) => (
     <rect x="28" y="174" width="76" height="10" rx="4" fill="currentColor" fillOpacity="0.35" />
   </svg>
 );
+
+// OR II — AHP & Pairwise Comparison Icon (3-tier Goal -> Criteria -> Alternatives hierarchy)
+export const AhpIcon = ({ className = 'w-full h-full' }) => (
+  <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className={`settings-number-icon ${className}`}>
+    {/* Goal -> Criteria connectors */}
+    <path d="M100 54 L48 92 M100 54 L100 92 M100 54 L152 92" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
+    {/* Criteria -> Alternatives connectors */}
+    <path d="M48 118 L66 150 M48 118 L134 150 M100 118 L66 150 M100 118 L134 150 M152 118 L66 150 M152 118 L134 150" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" opacity="0.55" />
+    {/* Tier 1: Goal node */}
+    <rect x="64" y="24" width="72" height="30" rx="6" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="5" />
+    <line x1="80" y1="39" x2="120" y2="39" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+    {/* Tier 2: Criteria pairwise row */}
+    <rect x="26" y="92" width="44" height="26" rx="5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    <rect x="78" y="92" width="44" height="26" rx="5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    <rect x="130" y="92" width="44" height="26" rx="5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="4" />
+    {/* Pairwise comparison arc indicator */}
+    <path d="M70 105 H78 M122 105 H130" stroke="currentColor" strokeWidth="4" strokeDasharray="3 3" />
+    {/* Tier 3: Alternatives */}
+    <circle cx="66" cy="164" r="16" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="4.5" />
+    <circle cx="134" cy="164" r="16" stroke="currentColor" strokeWidth="4.5" />
+    <path d="M59 164 L64 169 L74 158" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

@@ -498,6 +498,70 @@ export function exportLeanQualityToCSV(results, defaultPrefix = 'lean_quality') 
   downloadCSV(lines, defaultPrefix);
 }
 
+export function exportAhpToCSV(results, defaultPrefix = 'ahp_analysis') {
+  const ca = results?.criteriaAnalysis;
+  const lines = [
+    ['GOAL', results?.goal || ''],
+    ['SCOPE', results?.scope || ''],
+    ['PRIMARY RECOMMENDATION', results?.primaryRecommendation || ''],
+    ['ALL CONSISTENT (CR < 0.10)', results?.allConsistent ? 'YES' : 'NO'],
+  ];
+
+  if (ca) {
+    lines.push([], ['CRITERIA PAIRWISE MATRIX (A)']);
+    lines.push(['Criterion', ...ca.labels]);
+    ca.displayMatrix.forEach((row, i) => lines.push([ca.labels[i], ...row]));
+    lines.push(['Column Sum', ...ca.colSums.map((v) => Number(v.toFixed(6)))]);
+
+    lines.push([], ['CRITERIA PRIORITY VECTOR & CONSISTENCY']);
+    lines.push(['Rank', 'Criterion', 'Priority Weight (w)', 'Percent %', 'Geo Mean Weight', 'Weighted Sum (Aw)', 'Consistency Vector (Aw/w)']);
+    ca.ranked.forEach((r) => {
+      lines.push([
+        r.rank,
+        r.label,
+        Number(r.weight.toFixed(6)),
+        `${r.pct.toFixed(2)}%`,
+        Number(r.geoWeight.toFixed(6)),
+        Number(ca.weightedSum[r.index].toFixed(6)),
+        Number(ca.consistencyVector[r.index].toFixed(6)),
+      ]);
+    });
+    lines.push(
+      [],
+      ['LAMBDA MAX', Number(ca.lambdaMax.toFixed(6))],
+      ['CI', Number(ca.ci.toFixed(6))],
+      ['RI', ca.ri],
+      ['CR', Number(ca.cr.toFixed(6))],
+      ['STATUS', ca.isConsistent ? 'CONSISTENT (CR < 0.10)' : 'INCONSISTENT (CR >= 0.10)']
+    );
+  }
+
+  if (results?.scope === 'FULL_HIERARCHY' && Array.isArray(results.alternativeAnalyses)) {
+    results.alternativeAnalyses.forEach((aa) => {
+      lines.push([], [`ALTERNATIVES UNDER CRITERION: ${aa.criterionLabel} (w=${aa.criterionWeight.toFixed(4)})`]);
+      lines.push(['Criterion CR', Number(aa.cr.toFixed(6)), aa.isConsistent ? 'CONSISTENT' : 'INCONSISTENT']);
+      lines.push(['Alternative', ...aa.labels, 'Local Weight', 'Percent %']);
+      aa.displayMatrix.forEach((row, i) => {
+        lines.push([aa.labels[i], ...row, Number(aa.weights[i].toFixed(6)), `${(aa.weights[i] * 100).toFixed(2)}%`]);
+      });
+    });
+
+    lines.push([], ['FINAL SYNTHESIS RANKING (S = P * w)']);
+    lines.push(['Rank', 'Alternative', ...(results.criteriaLabels || []), 'Global Score', 'Percent %']);
+    (results.finalRanking || []).forEach((r) => {
+      lines.push([
+        r.rank,
+        r.label,
+        ...r.contributions.map((c) => Number(c.toFixed(6))),
+        Number(r.globalScore.toFixed(6)),
+        `${r.pct.toFixed(2)}%`,
+      ]);
+    });
+  }
+
+  downloadCSV(lines, defaultPrefix);
+}
+
 
 /* ── Visual Studio SVG / PNG / JSON Diagram Exports ── */
 export {

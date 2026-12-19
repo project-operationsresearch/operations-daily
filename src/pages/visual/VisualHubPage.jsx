@@ -49,7 +49,7 @@ const VISUAL_MODULES = [
 const COURSE_FILTERS = [
   { id: 'ALL', label: 'ALL (18)' },
   { id: 'OR1', label: 'OR I (4)' },
-  { id: 'OR2', label: 'OR II (5)' },
+  { id: 'OR2', label: 'OR II (6)' },
   { id: 'OM', label: 'OM (11)' },
 ];
 
@@ -84,6 +84,11 @@ const VisualHubPage = () => {
       }
       if (activeCourse === 'OR1') {
         navigate(`/visuals/${slug}`, { state: { initialMode: 'LP_3D' } });
+        return;
+      }
+    } else if (slug === 'matrix-prioritization') {
+      if (activeCourse === 'OR2') {
+        navigate(`/visuals/${slug}`, { state: { initialMode: 'AHP_PAIRWISE' } });
         return;
       }
     }
