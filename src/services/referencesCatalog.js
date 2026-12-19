@@ -154,6 +154,83 @@ export const REFERENCES_CATALOG = [
     url: 'https://www.wiley.com/en-us/Introduction+to+Statistical+Quality+Control%2C+8th+Edition-p-9781119399308',
     tags: ['SPC', 'Capability', 'Fishbone', 'Six Sigma', 'QC Tools'],
   },
+  {
+    id: 'tague-quality-toolbox',
+    title: 'The Quality Toolbox',
+    authorOrOrg: 'Nancy R. Tague · ASQ Quality Press',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUALS'],
+    summary:
+      'Comprehensive handbook covering both the 7 Basic QC Tools (Fishbone, Pareto, SPC, Histogram, Scatter, Check Sheet) and the New 7 Management & Planning Tools (Affinity, Relations Digraph, Tree, Matrix, Prioritization, PDPC, Activity Network).',
+    url: 'https://asq.org/quality-press/display-item?item=H1592',
+    tags: ['New 7 QC', '7 QC Tools', 'Affinity', 'PDPC', 'Matrix', 'Fishbone'],
+  },
+  {
+    id: 'mizuno-new-7-qc',
+    title: 'Management for Quality Improvement: The 7 New QC Tools',
+    authorOrOrg: 'Shigeru Mizuno · Productivity Press',
+    category: 'BOOKS',
+    courses: ['OM', 'VISUALS'],
+    summary:
+      'Foundational reference defining the Seven Management and Planning Tools—Affinity Diagrams, Interrelationship Digraphs, Tree Diagrams, Matrix & Prioritization Grids, PDPC, and Arrow Diagrams.',
+    url: 'https://www.routledge.com/Management-for-Quality-Improvement-The-7-New-QC-Tools/Mizuno/p/book/9780915299294',
+    tags: ['New 7 QC', 'Affinity', 'Relations', 'Tree', 'PDPC', 'Prioritization'],
+  },
+  {
+    id: 'hyndman-fpp3',
+    title: 'Forecasting: Principles and Practice (FPP3 — Open Edition)',
+    authorOrOrg: 'Rob J. Hyndman & George Athanasopoulos · OTexts',
+    category: 'BOOKS',
+    courses: ['OM'],
+    summary:
+      'Free open-access textbook covering moving averages, single and Holt exponential smoothing, multiplicative seasonality, regression forecasting, and error/bias accuracy metrics (MAD, MSE, RMSE, MAPE).',
+    url: 'https://otexts.com/fpp3/',
+    tags: ['Forecasting', 'Exponential Smoothing', 'Seasonality', 'MAPE', 'Open Access'],
+  },
+  {
+    id: 'pinedo-scheduling',
+    title: 'Scheduling: Theory, Algorithms, and Systems',
+    authorOrOrg: 'Michael L. Pinedo · Springer',
+    category: 'BOOKS',
+    courses: ['OM', 'OR I'],
+    summary:
+      'Canonical textbook for deterministic and stochastic scheduling—SPT, EDD, WSPT, Moore–Hodgson minimum tardy jobs, Johnson’s flow-shop rule, and parallel-machine LPT heuristics.',
+    url: 'https://link.springer.com/book/10.1007/978-3-031-05921-6',
+    tags: ['Scheduling', 'SPT/EDD', 'Moore-Hodgson', 'Johnson Rule', 'LPT'],
+  },
+  {
+    id: 'clemen-reilly-decisions',
+    title: 'Making Hard Decisions',
+    authorOrOrg: 'Robert T. Clemen & Terence Reilly · Cengage',
+    category: 'BOOKS',
+    courses: ['OR II', 'VISUALS'],
+    summary:
+      'Standard decision-analysis reference covering decision trees, expected monetary value (EMV), expected opportunity loss (EOL), EVPI, and decision-making under risk and uncertainty.',
+    url: 'https://www.cengage.com/c/making-hard-decisions-with-decisiontools-3e-clemen-reilly/9780538797573/',
+    tags: ['Decision Tree', 'EMV', 'EVPI', 'Risk', 'Uncertainty'],
+  },
+  {
+    id: 'ahuja-network-flows',
+    title: 'Network Flows: Theory, Algorithms, and Applications',
+    authorOrOrg: 'Ravindra K. Ahuja, Thomas L. Magnanti & James B. Orlin · Pearson',
+    category: 'BOOKS',
+    courses: ['OR I', 'VISUALS'],
+    summary:
+      'Authoritative text on shortest paths (Dijkstra), maximum flow / minimum cut (Ford–Fulkerson & Edmonds–Karp), transportation, assignment, and minimum-cost network flow algorithms.',
+    url: 'https://www.pearson.com/en-us/subject-catalog/p/network-flows-theory-algorithms-and-applications/P200000003715/9780136175490',
+    tags: ['Network Flow', 'Dijkstra', 'Max Flow', 'Transportation', 'Assignment'],
+  },
+  {
+    id: 'shortle-gross-queueing',
+    title: 'Fundamentals of Queueing Theory',
+    authorOrOrg: 'John F. Shortle, James M. Thompson, Donald Gross & Carl M. Harris · Wiley',
+    category: 'BOOKS',
+    courses: ['OR II'],
+    summary:
+      'Comprehensive reference for Markovian (M/M/1, M/M/s, M/M/1/K, M/M/s/K), deterministic (M/D/1), Pollaczek–Khinchine (M/G/1), Erlang-k, and G/G/c queueing systems.',
+    url: 'https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526',
+    tags: ['Queueing', 'M/M/s', 'M/G/1', 'Erlang', 'G/G/c'],
+  },
 
   // ─── ONLINE SOLVERS & VISUALIZERS ───
   {
@@ -365,6 +442,50 @@ export const REFERENCES_CATALOG = [
     url: 'https://www.qimacros.com/quality-tools/',
     tags: ['7 QC Tools', 'Fishbone', 'Pareto', 'Control Charts', 'VSM'],
   },
+  {
+    id: 'silverdecisions',
+    title: 'SilverDecisions',
+    authorOrOrg: 'SilverDecisions · Open-Source Decision Tree Tool',
+    category: 'SOLVERS',
+    courses: ['OR II', 'VISUALS'],
+    summary:
+      'Free open-source browser editor for building and solving decision trees with automatic rollback expected value (EMV) evaluation and sensitivity checks.',
+    url: 'https://silverdecisions.pl/',
+    tags: ['Decision Tree', 'EMV', 'Rollback', 'Open Source'],
+  },
+  {
+    id: 'gambit-game-theory',
+    title: 'Gambit',
+    authorOrOrg: 'The Gambit Project · Open-Source Game Theory Software',
+    category: 'SOLVERS',
+    courses: ['OR II'],
+    summary:
+      'Open-source software suite for analyzing finite normal-form and extensive-form games, iterated dominance reduction, saddle points, and mixed-strategy Nash equilibria.',
+    url: 'https://www.gambit-project.org/',
+    tags: ['Game Theory', 'Nash Equilibrium', 'Mixed Strategy', 'Dominance'],
+  },
+  {
+    id: 'setosa-markov',
+    title: 'Markov Chains — Explained Visually (Setosa)',
+    authorOrOrg: 'Victor Powell & Lewis Lehe · Explained Visually',
+    category: 'SOLVERS',
+    courses: ['OR II', 'VISUALS'],
+    summary:
+      'Interactive browser visualizer demonstrating Markov state transition matrices, live state-hopping animations, and convergence to steady-state distributions.',
+    url: 'https://setosa.io/ev/markov-chains/',
+    tags: ['Markov Chains', 'Transition Matrix', 'Steady State', 'Interactive'],
+  },
+  {
+    id: 'miro',
+    title: 'Miro',
+    authorOrOrg: 'Miro · Collaborative Visual Workspace',
+    category: 'SOLVERS',
+    courses: ['OM', 'VISUALS'],
+    summary:
+      'Online collaborative whiteboard featuring templates for Affinity Diagrams, Prioritization Matrices, Tree/PDPC contingency boards, Fishbone diagrams, and Value Stream Maps.',
+    url: 'https://miro.com/',
+    tags: ['Affinity', 'Prioritization', 'PDPC', 'VSM', 'Whiteboard'],
+  },
 
   // ─── OPEN COURSES & LIBRARIES ───
   {
@@ -454,6 +575,17 @@ export const REFERENCES_CATALOG = [
       'Official documentation for building discrete-event queueing and manufacturing system simulations in Python.',
     url: 'https://simpy.readthedocs.io/',
     tags: ['Python', 'Discrete-Event', 'Queueing Sim', 'Simulation'],
+  },
+  {
+    id: 'cvxpy-docs',
+    title: 'CVXPY Documentation',
+    authorOrOrg: 'Stanford CVX Group · Python Convex Optimization',
+    category: 'COURSES',
+    courses: ['OR I', 'OR II'],
+    summary:
+      'Official documentation for modeling linear, quadratic, nonlinear convex, integer, and goal optimization problems in Python—complementing PuLP and SciPy.',
+    url: 'https://www.cvxpy.org/',
+    tags: ['Python', 'Convex Optimization', 'NLP', 'Quadratic', 'Modeling'],
   },
 ];
 
