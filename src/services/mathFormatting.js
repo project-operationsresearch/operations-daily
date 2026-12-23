@@ -149,7 +149,9 @@ const MATH_TOKEN_REGEX = new RegExp(
     '((?<![A-Za-z0-9_/.:-])[A-Za-z\\u0370-\\u03FF])_([a-z0-9]+|[A-Z]{1,3}(?![A-Za-z]))(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
     // 5. Short multi-char math base (2-6 chars) + lowercase/digit sub + optional chained sup: e.g. EOQ_k, EF_pred, Regret_ij
     '((?<![A-Za-z0-9_/.:-])[A-Za-z]{2,6})_([a-z0-9]+)(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
-    // 6. Standalone superscript attached to math base/closing paren/Unicode sub: e.g. P^3, π^(3), (λ/μ)^s, P₀^(M/M/c), e^-λ
+    // 6. Parenthesized math expression + subscript + optional chained sup: e.g. (Aw)_i, (x + y)_0, (λ/μ)_k^2
+    '(\\([^)\\s]{1,16}\\))_([a-z0-9]+|[A-Z]{1,3}(?![A-Za-z])|\\{[^}]+\\})(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
+    // 7. Standalone superscript attached to math base/closing paren/Unicode sub: e.g. P^3, π^(3), (λ/μ)^s, P₀^(M/M/c), e^-λ
     '(?<=[A-Za-z0-9\\u0370-\\u03FF\\u2080-\\u2089)\\]])\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+))',
   ].join('|'),
   'g'
@@ -204,6 +206,11 @@ export const tokenizeMathText = (input) => {
       multiSupParen,
       multiSupBrace,
       multiSupSimple,
+      parenBase,
+      parenSub,
+      parenSupParen,
+      parenSupBrace,
+      parenSupSimple,
       standSupParen,
       standSupBrace,
       standSupSimple,
@@ -244,6 +251,18 @@ export const tokenizeMathText = (input) => {
           : multiSupBrace !== undefined
             ? multiSupBrace
             : multiSupSimple;
+      if (supRaw !== undefined) pushToken('sup', normalizeSupText(supRaw));
+    } else if (parenBase !== undefined) {
+      const cleanSub =
+        parenSub.startsWith('{') && parenSub.endsWith('}') ? parenSub.slice(1, -1) : parenSub;
+      pushToken('text', parenBase);
+      pushToken('sub', cleanSub);
+      const supRaw =
+        parenSupParen !== undefined
+          ? `(${parenSupParen})`
+          : parenSupBrace !== undefined
+            ? parenSupBrace
+            : parenSupSimple;
       if (supRaw !== undefined) pushToken('sup', normalizeSupText(supRaw));
     } else {
       const supRaw =

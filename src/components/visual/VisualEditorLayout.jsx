@@ -3,7 +3,7 @@ import MathText from '../common/MathText';
 
 /**
  * VisualEditorLayout
- * Responsive split-pane workspace shell for all 12 Visual Studio modules:
+ * Responsive split-pane workspace shell for all 20 Visuals modules:
  * Left/Top controls window + Right/Main DiagramCanvas.
  */
 const VisualEditorLayout = ({
@@ -53,21 +53,28 @@ const VisualEditorLayout = ({
                 {presets.length > 0 && onSelectPreset && (
                   <label className="visual-control-label" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '4px' }}>
                     <span>PRESET SCENARIO</span>
-                    <select
-                      value={selectedPreset}
-                      onChange={(e) => onSelectPreset(e.target.value)}
-                      className="pill-select"
-                      style={{ width: '100%', fontSize: '0.8rem' }}
-                    >
-                      {!selectedPreset && (
-                        <option value="">Custom / Loaded</option>
-                      )}
-                      {presets.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="visual-select-wrap">
+                      <select
+                        value={selectedPreset}
+                        onChange={(e) => onSelectPreset(e.target.value)}
+                        className="pill-select"
+                        style={{ width: '100%', fontSize: '0.8rem' }}
+                      >
+                        {!selectedPreset && (
+                          <option value="">Custom / Loaded</option>
+                        )}
+                        {presets.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="visual-select-caret" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </span>
+                    </div>
                   </label>
                 )}
 

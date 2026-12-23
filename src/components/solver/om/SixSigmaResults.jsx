@@ -35,6 +35,7 @@ const SixSigmaResults = ({ results, onReset }) => {
       onReset={onReset}
       onExportJSON={() => exportModelToJSON(results, 'six_sigma_doe')}
       onExportCSV={() => exportSixSigmaToCSV(results, 'six_sigma_doe')}
+      preserveProseDecimals
       renderStep={(step) => {
         if (step.type === 'GIVEN') {
           if (results.mode === 'HYPOTHESIS_ANOVA') {
@@ -85,8 +86,8 @@ const SixSigmaResults = ({ results, onReset }) => {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
                   <div className="solver-kpi-card"><span className="solver-kpi-label">R̄̄ (AVG RANGE)</span><span className="solver-kpi-value">{step.rBarBar}</span></div>
-                  <div className="solver-kpi-card"><span className="solver-kpi-label">X_DIFF (OP SPREAD)</span><span className="solver-kpi-value">{step.xDiff}</span></div>
-                  <div className="solver-kpi-card"><span className="solver-kpi-label">R_P (PART RANGE)</span><span className="solver-kpi-value">{step.rPart}</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label"><MathText text="X_{DIFF} (OP SPREAD)" /></span><span className="solver-kpi-value">{step.xDiff}</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label"><MathText text="R_{P} (PART RANGE)" /></span><span className="solver-kpi-value">{step.rPart}</span></div>
                 </div>
               </div>
             );
@@ -156,7 +157,7 @@ const SixSigmaResults = ({ results, onReset }) => {
                       <th>MS</th>
                       <th>F</th>
                       <th>p-VALUE</th>
-                      <th>F_crit</th>
+                      <th><MathText text="F_{crit}" /></th>
                     </tr>
                   </thead>
                   <tbody>

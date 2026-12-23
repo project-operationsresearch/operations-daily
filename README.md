@@ -1,4 +1,4 @@
-# Operations Daily (v4.5.0)
+# Operations Daily (v4.6.0)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,10 +7,10 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 18-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js`) beneath `VERSION 4.5.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Bell & Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 20-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Notification Bell** (100% client-side In-Website Notification Center) and **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js` — 33 equations) beneath `VERSION 4.6.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
-* **OM — Operations Management (Active):** Balanced 6-module production & operations suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, and Lean, Total Productive Maintenance & Quality.
+* **OM — Operations Management (Active):** 7-module production, operations & quality suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, Lean, Total Productive Maintenance & Quality, and Six Sigma Statistics & DOE.
 
 ### 2. Optimization Solvers (`Given > Solution Steps > Final Answer`)
 * **Linear Programming (LP):** Big M, Dual Simplex, and Simplex Duality with step-by-step canonical tableaus, positive minimum ratio selection, elementary row operation derivations, and JSON/CSV export.
@@ -31,13 +31,15 @@ An educational and professional Operations Research suite engineered with dual h
   * **Game Theory (GT):** Saddle point detection, iterated dominance reduction, $2\times2$ analytical mixed strategies, $2\times n$ / $m\times 2$ graphical envelopes, and general $m\times n$ LP reduction.
   * **Goal Programming (GP):** Weighted and Preemptive ($P_1 \gg P_2 \gg \dots$) goal deviation optimization via Big-M Simplex.
   * **Nonlinear & Parabolic Programming (NLP):** 1D Parabolic calculus optimization, 2D Parabolic/Quadratic KKT active-set evaluation, Lagrange Multipliers with Bordered Hessian classification, and 1D Golden-Section Search.
-* **Operations Management Solvers (`/solver/om` — Balanced 3×2 Hub):**
+  * **AHP & Pairwise Comparison (`AHP`):** Criteria-Only (2–8) and Full 3-Level Hierarchy (2–6 × 2–6) Saaty 1–9 pairwise synthesis with automatic reciprocal mirroring, consistency ratio ($CR < 0.10$) diagnostics, and geometric mean cross-check.
+* **Operations Management Solvers (`/solver/om` — 7 Modules):**
   * **Scheduling Theory (`ST SOLVER`):** Single-machine dispatching (`SPT`, `EDD`, `WSPT`, and `Moore–Hodgson` minimum tardy jobs), 2-machine and 3-machine Flow Shop sequencing (`Johnson's Rule`), and Parallel Machines `LPT` heuristic.
   * **Facility Location (`FL SOLVER`):** Center of Gravity (weighted Euclidean centroid), Rectilinear ($L_1$) Weighted Median, Locational Break-Even crossover & cost minimization, and Weighted Factor Rating.
   * **Facility Layout & Line Balancing (`LY SOLVER`):** CRAFT-style From–To Pairwise Exchange layout optimization and Assembly Line Balancing via Ranked Positional Weight (`RPW`).
   * **Forecasting & Aggregate Planning (`FC SOLVER`):** Simple Moving Average, Weighted Moving Average, Single Exponential Smoothing, Holt's Double Exponential Smoothing, Linear Regression Trend + Multiplicative Seasonal Indexes, MAD/MSE/RMSE/MAPE/CFE/Tracking Signal bias diagnostics, and Chase vs. Level vs. Mixed Aggregate Planning.
   * **Cost–Benefit Analysis (`CB SOLVER`):** Single-Project NPV, Annual Worth, Conventional & Modified BCR, Profitability Index, IRR, Simple & Discounted Payback, Multi-Alternative Incremental BCR ($\Delta B / \Delta C$), and $\pm 2\%$ discount-rate sensitivity snapshots.
-  * **Lean, Total Productive Maintenance & Quality (`LQ SOLVER`):** OEE, TEEP & Six Big Losses, MTBF/MTTR/Inherent Availability + Series & Parallel system reliability, Lean Takt Time / Kanban Container Sizing / VSM PCE / RTY, FMEA RPN & Pareto (80/20) analysis, and Process Capability ($C_p, C_{pk}, \text{DPMO}$) + SPC Control Charts ($\bar{X}$–$R$, $p$-chart, $c$-chart).
+  * **Lean, Total Productive Maintenance & Quality (`LQ SOLVER`):** OEE, TEEP & Six Big Losses, MTBF/MTTR/Inherent Availability + Series & Parallel system reliability, Lean Takt Time / Kanban Container Sizing / VSM PCE / RTY, FMEA RPN & Pareto (80/20) analysis, Process Capability ($C_p, C_{pk}, P_p, P_{pk}, \text{DPMO}$) + SPC Control Charts ($\bar{X}$–$R$, $I$–$MR$, $p$-chart, $c$-chart, $u$-chart), and **TPM PM Cost / Weibull Reliability & SMED Changeover Analysis**.
+  * **Six Sigma Statistics & DOE (`SS SOLVER`):** 1-Sample & Welch 2-Sample $t$-Tests, One-Way ANOVA (exact $F$ / $p$-values), Crossed Gage R&R Measurement System Analysis (`%GRR`, `%Tolerance`, `ndc`), and $2^2$ / $2^3$ Full Factorial DOE with coded regression & optimal factor settings.
 
 ### 3. Daily Challenge Suite & Archive
 * **14 Course-Scoped Rotating Tracks:**
@@ -50,9 +52,9 @@ An educational and professional Operations Research suite engineered with dual h
 * **Exact Fraction Inputs & Live Countdown:** Accepts exact integer, decimal, and rational (`a/b`) submissions with a live midnight reset countdown for active daily challenges.
 
 ### 4. History & Cloud Sync
-* **Solver History:** Course-scoped chronological log across all 22 OR I, OR II & OM solvers (`DT` also backward-compatibly displays legacy `DA` records) with complete-word filter chips, search, JSON export, individual/bulk deletion, and one-click model reload.
+* **Solver History:** Course-scoped chronological log across all 20 solver cards / 26 solve types (`DT` also backward-compatibly displays legacy `DA` records, plus `AHP` and `SS`) with complete-word filter chips, search, JSON export, individual/bulk deletion, and one-click model reload.
 * **Challenge History:** Course-scoped interactive calendars (4 for OR I, 4 for OR II, 6 for OM) bounded to August 2026–Today, highlighting completed dates, marking **TODAY**, and disabling future dates.
-* **Visuals History:** Course-scoped (`OR I`, `OR II`, `OM`) history of saved and exported diagrams across all 12 Visuals modules (with mode-aware routing for 2D/3D Optimization LP/IP vs. NLP), supporting inline renaming, JSON log export, deletion, and 1-click diagram reload.
+* **Visuals History:** Course-scoped (`OR I`, `OR II`, `OM`) history of saved and exported diagrams across all 20 Visuals modules (with mode-aware routing for 2D/3D Optimization LP/IP vs. NLP and Matrix & Prioritization vs. AHP Pairwise), supporting inline renaming, JSON log export, deletion, and 1-click diagram reload.
 * **Google Sign-In & Firestore Persistence:** Guest sessions persist in `localStorage`; signing in with Google synchronizes solver history, daily challenge completions, visuals history, and ratings to user-scoped Firestore collections protected by `firestore.rules`.
 
 ### 5. Settings
@@ -64,11 +66,14 @@ An educational and professional Operations Research suite engineered with dual h
 
 ---
 
-### 6. Visuals (`/visuals` — 12 Interactive Modules)
-* **OR (`4 Modules`):** **2D Optimization Graph** (`LP / IP / NLP 1D & 2D` with interactive $Z$-sweep, lattice points & contours), **3D Optimization Graph** (`3D LP Polytope`, `3D IP Lattice`, `3D NLP Surface` with drag-to-orbit & $Z$-plane slice), **PERT / CPM Flowchart** (6-box AON network & float Gantt), and **Network Flow Diagram** (Max-Flow / Min-Cut & Dijkstra Shortest Route).
-* **Stochastic (`3 Modules`):** **Decision Tree** (Decision/Chance/Terminal nodes with EMV rollback, pruning & Hurwicz $\alpha$ slider), **Markov Chain Diagram** (weighted state transition digraph, self-loops, absorbing rings & $P^{(n)}$ stepper), and **Queueing Simulation** (real-time `M/M/1`, `M/M/s`, `M/M/1/K`, `M/M/s/K` animation with live vs. theoretical metrics).
-* **OM & IE (`5 Modules`):** **Fishbone Diagram** (Ishikawa 6M/8P/4S cause-and-effect), **Why–Why Diagram** (branching 5 Whys root-cause tree), **Activity Relationship Chart** (clickable Muther REL diamond grid), **Facility Layout Visual** (draggable/swappable 2D block floorplan with flow arrows & CRAFT optimization), and **Value Stream Mapping** (material/info flow, data blocks, inventory triangles, sawtooth lead-time ladder & PCE/Takt diagnostics).
+### 6. Visuals (`/visuals` — 20 Interactive Modules)
+* **OR I / Shared (`4 Modules`):** **2D Optimization Graph** (`LP / IP / NLP 1D & 2D`), **3D Optimization Graph** (`3D LP / IP / NLP`), **PERT / CPM Flowchart**, and **Network Flow Diagram**.
+* **OR II / Shared (`6 Modules`):** **Decision Tree**, **Markov Chain Diagram**, **Queueing Simulation**, **Matrix & Prioritization (`AHP PAIRWISE` mode with live CR gauge)**, plus shared **2D/3D Optimization (NLP)**.
+* **OM & QC (`13 Modules`):** **Fishbone Diagram**, **Why–Why Diagram**, **Activity Relationship Chart**, **Facility Layout Visual**, **Value Stream Mapping**, **SPC Control Charts** (`X̄–R`, `I–MR`, `p`, `c`, `u`), **Pareto & Check Sheet**, **Histogram & Scatter Plot**, **Affinity & Relations Diagram**, **Tree & PDPC Diagram**, **Matrix & Prioritization Grid**, **SIPOC & CTQ Tree**, and **TPM OEE Waterfall & 5S/SMED**.
 * **Vector/Raster Export & JSON I/O:** Theme-resolved `EXPORT SVG`, 2× `EXPORT PNG`, `EXPORT JSON`, and `IMPORT JSON` (accepting both Visuals configs and compatible Solver JSON exports), plus explicit `SAVE` and automatic export capture into Visuals History.
+
+### 7. In-Website Notification Center (v4.6.0)
+* **100% Client-Side Header Bell (`NotificationBell.jsx` + `notificationService.js`):** Works for both Guest and signed-in users with zero extra Firestore reads/writes. Surfaces daily reset nudges, once-per-day new rotation alerts, streak milestone callouts (`3/7/14/30/60/100d`), and one-time release notes, plus a bottom-right urgent toast strictly when an active streak (`≥ 1d`) is at risk near midnight. Independently mutable via **Settings → Account → In-App Notifications**.
 
 ## Local Development
 

@@ -20,6 +20,7 @@ import {
   resolveVisualCourse,
   buildVisualAutoDescription,
 } from './visual/visualModulesRegistry';
+import { clearUserNotificationState } from './notificationService';
 
 /**
  * api.js — Storage & Cloud Synchronization Service for Operations Daily
@@ -56,6 +57,7 @@ export function clearUserLocalCaches() {
   } catch {
     // ignore storage access errors
   }
+  clearUserNotificationState();
   notifyChallengeHistoryUpdated();
 }
 const VALID_SOLVE_TYPES = new Set([
@@ -852,7 +854,7 @@ export async function fetchVisualHistoryFromCloud() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v4.5.0';
+const APP_VERSION_LABEL = 'v4.6.0';
 
 export async function submitBugReport({
   type = 'Bug Report',

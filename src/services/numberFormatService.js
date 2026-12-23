@@ -225,6 +225,13 @@ export function formatNumericValue(value, config = DEFAULT_NUMBER_FORMAT) {
   return text;
 }
 
+const PROSE_DECIMAL_PREFIX_RE =
+  /(?:\b(?:CR|Cpk|Ppk|Cp|Pp|DPMO|mean|SD|SE|CV|MAPE|MAD|MSE|RMSE|OEE|TEEP|GRR|ndc|F|t|p)\s*(?:<|<=|>|>=|=|≤|≥)\s*|[αŷȳμσρλ]\s*(?:<|<=|>|>=|=|≤|≥)\s*|R²\s*=\s*|r\s*=\s*|[+\-−]\s*)$/i;
+
+const PROSE_DECIMAL_SUFFIX_RE = /^\s*(?:\/(?:period|hr|hour|min|day|wk|week|mo|month|yr|year|shift|unit)|%)/i;
+
+const NON_FRACTION_SLASH_FOLLOW_RE = /^\s+(?:knapsack|integer|binary|rule|pareto|split|cutoff|ratio)\b/i;
+
 /**
  * Format embedded rational fractions or decimals inside prose/equation strings
  * (e.g. Gomory cut strings, Sensitivity bounds equations, PERT step logs).
@@ -236,19 +243,39 @@ export function formatEmbeddedFractions(text, config = DEFAULT_NUMBER_FORMAT) {
   const decimalPlaces = normalizeDecimalPlaces(config?.decimalPlaces);
 
   if (mode === NUMBER_DISPLAY_MODES.FRACTION) {
-    // Replace decimal floats inside step descriptions (e.g. 1.833333) with clean fractions when appropriate
-    return str.replace(/(?<![A-Za-z0-9_])(-?\d+\.\d+)(?![A-Za-z0-9_%])/g, (match) => {
+    // Keep OM/Six Sigma empirical regression/threshold equations as clean decimals
+    if (/^\s*ŷ\s*=/.test(str) || /\bDPMO\s*=/i.test(str)) {
+      return str;
+    }
+
+    // Replace decimal floats inside step descriptions (e.g. 1.833333) with clean fractions,
+    // while keeping statistical thresholds, percentages, and per-period rates as decimals.
+    return str.replace(/(?<![A-Za-z0-9_])(-?\d+\.\d+)(?![A-Za-z0-9_%])/g, (match, _num, offset, fullStr) => {
       const n = Number(match);
       if (!Number.isFinite(n)) return match;
+      const before = fullStr.slice(Math.max(0, offset - 20), offset);
+      const after = fullStr.slice(offset + match.length, offset + match.length + 14);
+      if (PROSE_DECIMAL_PREFIX_RE.test(before) || PROSE_DECIMAL_SUFFIX_RE.test(after)) {
+        return match;
+      }
+      // Keep empirical regression/mean decimals inside parenthesized summaries (e.g. "mean = 88.8")
+      if (/\b(?:mean|avg|slope|intercept|cost)\s*[=:]\s*$/i.test(before)) {
+        return match;
+      }
       return formatFloatAsFraction(n);
     });
   }
 
-  // In decimal mode: convert embedded fractions a/b and floats to rounded decimals
+  // In decimal mode: convert embedded fractions a/b and floats to rounded decimals,
+  // skipping dates (MM/DD/YYYY), 0/1 discrete labels, and 80/20 rule prose ratios.
   return str
-    .replace(/(?<![A-Za-z0-9_])(-?\d+)\/(\d+)(?![A-Za-z0-9_])/g, (match, num, den) => {
+    .replace(/(?<![A-Za-z0-9_/])(-?\d+)\/(\d+)(?![A-Za-z0-9_/])/g, (match, num, den, offset, fullStr) => {
       const d = Number(den);
       if (!d) return match;
+      const after = fullStr.slice(offset + match.length, offset + match.length + 18);
+      if ((match === '0/1' || match === '80/20') && NON_FRACTION_SLASH_FOLLOW_RE.test(after)) {
+        return match;
+      }
       return roundToDecimalPlaces(Number(num) / d, decimalPlaces);
     })
     .replace(/(?<![A-Za-z0-9_])(-?\d+\.\d+)(?![A-Za-z0-9_])/g, (match) => {

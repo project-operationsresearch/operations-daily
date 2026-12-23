@@ -24,7 +24,7 @@ export const POST = handleSchedule(async (metadata) => {
     return;
   }
 
-  const { db } = await getAdminDb();
+  const { db, FieldValue } = await getAdminDb();
   const now = new Date();
   const appUrl = getPublicAppUrl();
 
@@ -141,7 +141,7 @@ export const POST = handleSchedule(async (metadata) => {
         // Roll back claim so next hourly run can retry cleanly
         try {
           await userRef.update({
-            lastReminderDateKey: prevLastReminderDateKey,
+            lastReminderDateKey: prevLastReminderDateKey || FieldValue.delete(),
           });
         } catch {
           // ignore rollback errors

@@ -5,6 +5,10 @@ import {
   getDetectedTimezone,
   sendTestReminderEmail,
 } from '../../services/api';
+import {
+  getInAppNotificationsEnabled,
+  setInAppNotificationsEnabled,
+} from '../../services/notificationService';
 
 const AuthModal = ({ onClose }) => {
   const {
@@ -22,6 +26,13 @@ const AuthModal = ({ onClose }) => {
   const [feedback, setFeedback] = useState(null); // { type: 'error' | 'success', text: string }
   const [reminderStatus, setReminderStatus] = useState(null);
   const [testSending, setTestSending] = useState(false);
+  const [inAppEnabled, setInAppEnabled] = useState(() => getInAppNotificationsEnabled());
+
+  const handleToggleInApp = () => {
+    const next = !inAppEnabled;
+    setInAppEnabled(next);
+    setInAppNotificationsEnabled(next);
+  };
 
   const detectedTz = getDetectedTimezone();
 
@@ -301,6 +312,25 @@ const AuthModal = ({ onClose }) => {
             )}
           </div>
 
+          {/* Client-side In-Website Notifications Toggle */}
+          <div className="reminder-prefs-card">
+            <div className="reminder-prefs-header">
+              <span className="reminder-prefs-title">IN-APP NOTIFICATIONS</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={inAppEnabled}
+                onClick={handleToggleInApp}
+                className={`reminder-switch-btn ${inAppEnabled ? 'is-on' : 'is-off'}`}
+              >
+                {inAppEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <div className="reminder-helper-text">
+              Controls the header notification bell badge, daily reset nudges, streak milestones, and urgent streak-at-risk toast. Stored locally — independent of email reminders.
+            </div>
+          </div>
+
           {feedback && (
             <div
               className={feedback.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
@@ -375,6 +405,25 @@ const AuthModal = ({ onClose }) => {
           style={{ width: '100%', fontSize: '0.82rem', padding: '10px 14px' }}
         >
           GUEST MODE ACTIVE — RECORDS ARE STORED LOCALLY UNTIL YOU SIGN IN.
+        </div>
+
+        {/* Client-side In-Website Notifications Toggle (available for guests) */}
+        <div className="reminder-prefs-card" style={{ width: '100%', textAlign: 'left' }}>
+          <div className="reminder-prefs-header">
+            <span className="reminder-prefs-title">IN-APP NOTIFICATIONS</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={inAppEnabled}
+              onClick={handleToggleInApp}
+              className={`reminder-switch-btn ${inAppEnabled ? 'is-on' : 'is-off'}`}
+            >
+              {inAppEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div className="reminder-helper-text">
+            Controls the header notification bell badge, daily reset nudges, streak milestones, and urgent streak-at-risk toast on this device.
+          </div>
         </div>
 
         {feedback && (

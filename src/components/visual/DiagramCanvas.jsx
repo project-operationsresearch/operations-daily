@@ -11,7 +11,7 @@ import MathText from '../common/MathText';
 
 /**
  * DiagramCanvas
- * Shared interactive retro window container for all 12 Visuals modules.
+ * Shared interactive retro window container for all 20 Visuals modules.
  * Supports zoom/pan, grid/legend toggles, fullscreen mode, floating MathText tooltips,
  * theme-resolved SVG + 2x PNG export, and Visuals/Solver JSON export + import.
  */

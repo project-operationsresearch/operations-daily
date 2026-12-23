@@ -10,6 +10,7 @@ const LeanQualityResults = ({ results, onReset }) => {
       onReset={onReset}
       onExportJSON={() => exportModelToJSON(results, 'lean_maintenance_quality')}
       onExportCSV={() => exportLeanQualityToCSV(results, 'lean_maintenance_quality')}
+      preserveProseDecimals
       renderStep={(step) => {
         if (step.type === 'GIVEN') {
           if (step.inputs) {

@@ -14,6 +14,7 @@ const OR2ResultsShell = ({
   onExportJSON,
   onExportCSV,
   csvLabel = 'EXPORT CSV ⤓',
+  preserveProseDecimals = false,
   renderStep,
 }) => {
   const { formatConfig } = useNumberFormat();
@@ -59,7 +60,13 @@ const OR2ResultsShell = ({
             </div>
             {currentStep.description && (
               <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', letterSpacing: '0.08em', marginTop: '2px' }}>
-                <MathText text={formatEmbeddedFractions(currentStep.description, formatConfig)} />
+                <MathText
+                  text={
+                    preserveProseDecimals && formatConfig?.mode !== 'decimal'
+                      ? currentStep.description
+                      : formatEmbeddedFractions(currentStep.description, formatConfig)
+                  }
+                />
               </div>
             )}
           </div>

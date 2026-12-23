@@ -16,6 +16,7 @@
 
 import { Fraction, toFraction, BigMValue, formatEroEquation } from './fractionUtils.js';
 import { solveBigM } from './bigMEngine.js';
+import { displayVariable } from './mathFormatting.js';
 
 export function solveBranchAndBound({ isMax = true, objective = [], constraints = [] }) {
   if (!objective || objective.length === 0) {
@@ -507,8 +508,8 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
       isInteger,
       floor: floorVal,
       ceiling: ceilVal,
-      floorBranch: `${varName} ≤ ${floorVal}`,
-      ceilBranch: `${varName} ≥ ${ceilVal}`,
+      floorBranch: `${displayVariable(varName)} ≤ ${floorVal}`,
+      ceilBranch: `${displayVariable(varName)} ≥ ${ceilVal}`,
     };
 
     decisionVariableChecks.push(checkInfo);
@@ -536,7 +537,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
       varIndex: branchingVar.varIndex,
       relation: '<=',
       bound: branchingVar.floor,
-      label: `${branchingVar.varName} ≤ ${branchingVar.floor}`,
+      label: `${displayVariable(branchingVar.varName)} ≤ ${branchingVar.floor}`,
       type: 'Floor',
     };
 
@@ -545,7 +546,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
       varIndex: branchingVar.varIndex,
       relation: '>=',
       bound: branchingVar.ceiling,
-      label: `${branchingVar.varName} ≥ ${branchingVar.ceiling}`,
+      label: `${displayVariable(branchingVar.varName)} ≥ ${branchingVar.ceiling}`,
       type: 'Ceiling',
     };
   }
@@ -557,7 +558,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
     title: 'Check for Fractional RHS and Branch Out Its Floor and Ceiling',
     description: 'CHECK FOR FRACTIONAL RHS AND BRANCH OUT ITS FLOOR AND CEILING',
     statusText: fractionalVariables.length > 0
-      ? `FRACTIONAL RHS DETECTED: BRANCHING ON ${branchingVar.varName} (FLOOR: ≤ ${branchingVar.floor}, CEILING: ≥ ${branchingVar.ceiling})`
+      ? `FRACTIONAL RHS DETECTED: BRANCHING ON ${displayVariable(branchingVar.varName)} (FLOOR: ≤ ${branchingVar.floor}, CEILING: ≥ ${branchingVar.ceiling})`
       : 'ALL DECISION VARIABLES ARE INTEGER. NO BRANCHING REQUIRED',
     decisionVariableChecks,
     fractionalVariables,
@@ -631,7 +632,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
       relation: '<=',
       rhs: branchVar.floor,
     };
-    const floorConstraintStr = `${branchVar.varName} ≤ ${branchVar.floor}`;
+    const floorConstraintStr = `${displayVariable(branchVar.varName)} ≤ ${branchVar.floor}`;
 
     // Form Ceiling Branch constraint
     const ceilCoeffs = Array.from({ length: numVars }, (_, idx) => (idx === branchVar.varIndex ? 1 : 0));
@@ -640,7 +641,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
       relation: '>=',
       rhs: branchVar.ceiling,
     };
-    const ceilConstraintStr = `${branchVar.varName} ≥ ${branchVar.ceiling}`;
+    const ceilConstraintStr = `${displayVariable(branchVar.varName)} ≥ ${branchVar.ceiling}`;
 
     const branchesToSolve = [
       {
@@ -917,7 +918,7 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
           z: bestGridFeasible.zFrac,
           variables: bestGridFeasible.values,
           node: {
-            name: `Branch (${Object.entries(bestGridFeasible.values).map(([k, v]) => `${k}=${v}`).join(', ')})`,
+            name: `Branch (${Object.entries(bestGridFeasible.values).map(([k, v]) => `${displayVariable(k)}=${v}`).join(', ')})`,
             z: bestGridFeasible.z,
             variables: bestGridFeasible.values,
           },
@@ -980,9 +981,9 @@ export function solveBranchAndBound({ isMax = true, objective = [], constraints 
   };
 
   const bestPointStr = incumbent
-    ? Object.entries(incumbent.variables).map(([k, v]) => `${k} = ${v}`).join(', ')
+    ? Object.entries(incumbent.variables).map(([k, v]) => `${displayVariable(k)} = ${v}`).join(', ')
     : rootIsInt
-    ? Object.entries(rootPointVars).map(([k, v]) => `${k} = ${v}`).join(', ')
+    ? Object.entries(rootPointVars).map(([k, v]) => `${displayVariable(k)} = ${v}`).join(', ')
     : '';
   const bestZValStr = incumbent
     ? incumbent.z.toDisplayString()

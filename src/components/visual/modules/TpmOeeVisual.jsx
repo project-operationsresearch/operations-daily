@@ -354,14 +354,42 @@ const TpmOeeVisual = () => {
           return (
             <g key={c.label}>
               <rect x={c.x} y={baseY - intH} width={barW} height={Math.max(0, intH)} fill="var(--viz-critical)" fillOpacity="0.86" rx="3" />
-              <text x={c.x + barW / 2} y={baseY - intH / 2 + 4} fill="var(--text-main)" fontSize="11.5" fontWeight="800" textAnchor="middle">
-                INT: {c.internal}m
-              </text>
+              {intH > 22 && (
+                <g>
+                  <rect
+                    x={c.x + barW / 2 - 48}
+                    y={baseY - intH / 2 - 11}
+                    width="96"
+                    height="22"
+                    rx="4"
+                    fill="var(--viz-bg)"
+                    fillOpacity="0.86"
+                    stroke="var(--viz-critical)"
+                    strokeWidth="0.8"
+                  />
+                  <text x={c.x + barW / 2} y={baseY - intH / 2 + 4} fill="var(--text-main)" fontSize="11.5" fontWeight="800" textAnchor="middle">
+                    INT: {c.internal}m
+                  </text>
+                </g>
+              )}
               <rect x={c.x} y={baseY - intH - extH} width={barW} height={Math.max(0, extH)} fill="var(--viz-optimal)" fillOpacity="0.82" rx="3" />
-              {extH > 18 && (
-                <text x={c.x + barW / 2} y={baseY - intH - extH / 2 + 4} fill="var(--text-main)" fontSize="11" fontWeight="800" textAnchor="middle">
-                  EXT: {c.external}m
-                </text>
+              {extH > 22 && (
+                <g>
+                  <rect
+                    x={c.x + barW / 2 - 48}
+                    y={baseY - intH - extH / 2 - 11}
+                    width="96"
+                    height="22"
+                    rx="4"
+                    fill="var(--viz-bg)"
+                    fillOpacity="0.86"
+                    stroke="var(--viz-optimal)"
+                    strokeWidth="0.8"
+                  />
+                  <text x={c.x + barW / 2} y={baseY - intH - extH / 2 + 4} fill="var(--text-main)" fontSize="11" fontWeight="800" textAnchor="middle">
+                    EXT: {c.external}m
+                  </text>
+                </g>
               )}
               <text x={c.x + barW / 2} y={baseY - intH - extH - 10} fill="var(--text-main)" fontSize="11.5" fontWeight="800" textAnchor="middle">
                 Total: {c.internal + c.external} min

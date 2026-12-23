@@ -45,7 +45,7 @@ const PairwiseEditor = ({ labels, matrix, onChangeCell, onRenameLabel, labelPref
         }}
       >
         <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.06em' }}>
-          <MathText text="EDIT UPPER TRIANGLE (a_ij) · LOWER TRIANGLE AUTO-FILLS 1/a_ij" />
+          <MathText text="EDIT UPPER TRIANGLE (a_ij) · LOWER TRIANGLE AUTO-FILLS 1 / a_ij" />
         </div>
         {liveAnalysis && !liveAnalysis.error ? (
           <span
@@ -60,7 +60,7 @@ const PairwiseEditor = ({ labels, matrix, onChangeCell, onRenameLabel, labelPref
               border: `1px solid ${liveAnalysis.isConsistent ? 'var(--viz-optimal)' : 'var(--error-border)'}`,
             }}
           >
-            λ_max = {liveAnalysis.lambdaMax.toFixed(3)} · CR = {liveAnalysis.cr.toFixed(4)}{' '}
+            <MathText text="λ_max" /> = {liveAnalysis.lambdaMax.toFixed(3)} · CR = {liveAnalysis.cr.toFixed(4)}{' '}
             {liveAnalysis.n <= 2 ? '(n≤2)' : liveAnalysis.isConsistent ? '✔ CONSISTENT' : '⚠ INCONSISTENT'}
           </span>
         ) : (

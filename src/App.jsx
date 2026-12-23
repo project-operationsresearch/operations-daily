@@ -4,6 +4,7 @@ import { HashRouter as Router, Routes, Route, Navigate, useParams, useLocation }
 import HomePage from './pages/HomePage';
 import Header from './components/layout/Header';
 import TopSettingsButton from './components/layout/TopSettingsButton';
+import NotificationBell from './components/layout/NotificationBell';
 import GlobalErrorBoundary from './components/common/GlobalErrorBoundary';
 
 import retroGridBg from './assets/icons/icon-bg.svg';
@@ -94,7 +95,10 @@ function App() {
       <NumberFormatProvider>
         <AuthProvider>
           <Router>
-            <TopSettingsButton />
+            <div className="top-right-actions">
+              <NotificationBell />
+              <TopSettingsButton />
+            </div>
             {/* Retro Perspective Grid Background Image */}
             <div className="perspective-grid-bg">
               <img

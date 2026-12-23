@@ -1,6 +1,15 @@
 import { getAdminAuth, getAdminDb } from './_lib/firebaseAdmin.js';
 import { sanitizeLeadHours, sanitizeTimeZone } from './_lib/reminderLogic.js';
 
+const JSON_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+function jsonResponse(payload, status = 200) {
+  return Response.json(payload, { status, headers: JSON_HEADERS });
+}
+
 function normalizeDisplayName(existingName, tokenName, email) {
   const candidate = String(existingName || tokenName || email?.split('@')[0] || 'Operator')
     .trim()
@@ -11,16 +20,16 @@ function normalizeDisplayName(existingName, tokenName, email) {
 export async function POST(request) {
   try {
     if (!((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim())) {
-      return Response.json(
+      return jsonResponse(
         { ok: false, error: 'FIREBASE ADMIN SERVICE IS NOT CONFIGURED ON THE SERVER YET.' },
-        { status: 503 }
+        503
       );
     }
 
     const authHeader = request.headers.get('authorization') || '';
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     if (!match) {
-      return Response.json({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, { status: 401 });
+      return jsonResponse({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, 401);
     }
 
     let decoded;
@@ -28,15 +37,15 @@ export async function POST(request) {
       const adminAuth = await getAdminAuth();
       decoded = await adminAuth.verifyIdToken(match[1].trim());
     } catch {
-      return Response.json({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, { status: 401 });
+      return jsonResponse({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, 401);
     }
 
     const uid = decoded?.uid;
     const email = (decoded?.email || '').trim().slice(0, 254);
     if (!uid || !email || !decoded.email_verified) {
-      return Response.json(
+      return jsonResponse(
         { ok: false, error: 'VERIFIED GOOGLE ACCOUNT EMAIL IS REQUIRED.' },
-        { status: 403 }
+        403
       );
     }
 
@@ -94,7 +103,7 @@ export async function POST(request) {
 
     await userRef.set(payload, { merge: true });
 
-    return Response.json({
+    return jsonResponse({
       ok: true,
       prefs: {
         emailRemindersEnabled,
@@ -107,9 +116,9 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[reminder-preferences] Error:', err?.message || err);
-    return Response.json(
+    return jsonResponse(
       { ok: false, error: 'FAILED TO SAVE REMINDER PREFERENCES ON SERVER.' },
-      { status: 500 }
+      500
     );
   }
 }

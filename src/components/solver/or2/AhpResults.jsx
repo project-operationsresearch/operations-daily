@@ -92,6 +92,7 @@ const AhpResults = ({ results, onReset }) => {
       onReset={onReset}
       onExportJSON={() => exportModelToJSON(results, 'ahp_analysis')}
       onExportCSV={() => exportAhpToCSV(results, 'ahp_analysis')}
+      preserveProseDecimals
       renderStep={(step) => {
         if (step.type === 'GIVEN') {
           return (

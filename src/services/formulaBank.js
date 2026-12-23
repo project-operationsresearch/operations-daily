@@ -65,7 +65,7 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/special/project-scheduling',
   },
 
-  // ── Operations Research II (11) ──
+  // ── Operations Research II (12) ──
   {
     id: 'dp-bellman-backward',
     course: 'OPERATIONS RESEARCH II',
@@ -163,7 +163,7 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/ahp',
   },
 
-  // ── Operations Management (5) ──
+  // ── Operations Management (14) ──
   {
     id: 'st-spt-wspt',
     course: 'OPERATIONS MANAGEMENT',
@@ -256,7 +256,7 @@ export const FORMULA_BANK = [
     id: 'ss-anova-f',
     course: 'OPERATIONS MANAGEMENT',
     topic: 'One-Way ANOVA F-Statistic',
-    formula: 'F = MS_between / MS_within = [SS_B/(k−1)] / [SS_W/(N−k)]',
+    formula: 'F = MS_between / MS_within = [SS_{B}/(k−1)] / [SS_{W}/(N−k)]',
     note: 'Tests equality of 3+ group means; large F with p < α rejects H₀ and confirms a significant factor effect.',
     solverRoute: '/solver/om/six-sigma',
   },

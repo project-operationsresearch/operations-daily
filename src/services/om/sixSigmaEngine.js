@@ -497,7 +497,7 @@ export function solveHypothesisAnova(payload = {}) {
       {
         type: 'FINAL_ANSWER',
         title: 'STEP 3: ONE-WAY ANOVA DECISION',
-        description: `${verdict} · F = ${round(fStat, 4)} vs. F_crit = ${round(fCrit, 4)} · p = ${round(pValue, 4)}`,
+        description: `${verdict} · F = ${round(fStat, 4)} vs. F_{crit} = ${round(fCrit, 4)} · p = ${round(pValue, 4)}`,
         subMode: 'ONE_WAY_ANOVA',
         reject,
         verdict,
