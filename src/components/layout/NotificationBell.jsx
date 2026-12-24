@@ -84,7 +84,9 @@ const NotificationBell = () => {
       markUrgentToastShown(item.dateKey);
     }
     setOpen(false);
-    if (item.actionRoute) {
+    if (item.actionEvent) {
+      window.dispatchEvent(new CustomEvent(item.actionEvent));
+    } else if (item.actionRoute) {
       navigate(item.actionRoute);
     }
   };
@@ -217,7 +219,7 @@ const NotificationBell = () => {
                     </div>
                     <div className="notif-item-title">{item.title}</div>
                     <div className="notif-item-message">{item.message}</div>
-                    {item.actionRoute && (
+                    {(item.actionRoute || item.actionEvent) && (
                       <button
                         type="button"
                         onClick={() => handleAction(item)}

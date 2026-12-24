@@ -1,7 +1,7 @@
 import { CHALLENGE_KEYS } from './dailyChallengesService.js';
 import { computeAllChallengeStreaks, ALL_CHALLENGE_TRACKS } from './streakService.js';
 
-export const APP_RELEASE_VERSION = '4.6.0';
+export const APP_RELEASE_VERSION = '4.7.0';
 export const NOTIF_STATE_KEY = 'operations_daily_notif_state';
 export const LAST_SEEN_VERSION_KEY = 'operations_daily_last_seen_version';
 export const NOTIF_EVENT = 'od:notifications-updated';
@@ -304,12 +304,13 @@ export function computeActiveNotifications({
     candidates.push({
       id: `whats-new-${APP_RELEASE_VERSION}`,
       category: `WHAT'S NEW · v${APP_RELEASE_VERSION}`,
-      title: 'In-Website Notification Center & QA fixes',
-      message: 'Track daily resets, streak milestones, and release notes locally right from the header bell. Also includes math typography, SMED contrast, and reliability fixes.',
+      title: 'Context-Aware Quick Guide (?)',
+      message:
+        'Press ? or click the new top-right help button anytime to open a tailored guide for Solvers, Visuals, Daily Challenges, and Cloud Sync without losing your work.',
       urgent: false,
       severity: 'optimal',
-      actionLabel: 'EXPLORE SETTINGS →',
-      actionRoute: '/settings',
+      actionLabel: 'OPEN QUICK GUIDE →',
+      actionEvent: 'od:open-tutorial',
       dateKey: todayKey,
     });
   }

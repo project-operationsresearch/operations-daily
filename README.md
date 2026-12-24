@@ -1,4 +1,4 @@
-# Operations Daily (v4.6.0)
+# Operations Daily (v4.7.0)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Firebase.
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Bell & Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 20-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Notification Bell** (100% client-side In-Website Notification Center) and **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js` — 33 equations) beneath `VERSION 4.6.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Quick Guide, Bell & Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 20-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Quick Guide (`?`)**, **Notification Bell** (100% client-side In-Website Notification Center), and **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js` — 33 equations) beneath `VERSION 4.7.0` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** 7-module production, operations & quality suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, Lean, Total Productive Maintenance & Quality, and Six Sigma Statistics & DOE.
@@ -72,7 +72,8 @@ An educational and professional Operations Research suite engineered with dual h
 * **OM & QC (`13 Modules`):** **Fishbone Diagram**, **Why–Why Diagram**, **Activity Relationship Chart**, **Facility Layout Visual**, **Value Stream Mapping**, **SPC Control Charts** (`X̄–R`, `I–MR`, `p`, `c`, `u`), **Pareto & Check Sheet**, **Histogram & Scatter Plot**, **Affinity & Relations Diagram**, **Tree & PDPC Diagram**, **Matrix & Prioritization Grid**, **SIPOC & CTQ Tree**, and **TPM OEE Waterfall & 5S/SMED**.
 * **Vector/Raster Export & JSON I/O:** Theme-resolved `EXPORT SVG`, 2× `EXPORT PNG`, `EXPORT JSON`, and `IMPORT JSON` (accepting both Visuals configs and compatible Solver JSON exports), plus explicit `SAVE` and automatic export capture into Visuals History.
 
-### 7. In-Website Notification Center (v4.6.0)
+### 7. In-Website Notification Center & Context-Aware Quick Guide (v4.7.0)
+* **Context-Aware Quick Guide (`TutorialButton.jsx`):** Always-accessible `?` button (or `?` keyboard shortcut outside inputs) in the top-right header bar opens a scrollable 5-tab retro modal (`QUICK START`, `SOLVERS`, `VISUALS`, `CHALLENGES`, `HISTORY & SYNC`) without losing unsaved Solver inputs or Visuals canvas state. Auto-selects the relevant tab and displays a 1-line `CURRENT VIEW` tip banner for specific solvers and visual modules.
 * **100% Client-Side Header Bell (`NotificationBell.jsx` + `notificationService.js`):** Works for both Guest and signed-in users with zero extra Firestore reads/writes. Surfaces daily reset nudges, once-per-day new rotation alerts, streak milestone callouts (`3/7/14/30/60/100d`), and one-time release notes, plus a bottom-right urgent toast strictly when an active streak (`≥ 1d`) is at risk near midnight. Independently mutable via **Settings → Account → In-App Notifications**.
 
 ## Local Development

@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import Header from './components/layout/Header';
 import TopSettingsButton from './components/layout/TopSettingsButton';
 import NotificationBell from './components/layout/NotificationBell';
+import TutorialButton from './components/layout/TutorialButton';
 import GlobalErrorBoundary from './components/common/GlobalErrorBoundary';
 
 import retroGridBg from './assets/icons/icon-bg.svg';
@@ -96,6 +97,7 @@ function App() {
         <AuthProvider>
           <Router>
             <div className="top-right-actions">
+              <TutorialButton />
               <NotificationBell />
               <TopSettingsButton />
             </div>
