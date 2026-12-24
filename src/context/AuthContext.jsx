@@ -1,80 +1,131 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, googleProvider, OperationType, handleFirestoreError } from '../services/firebase';
+import { supabase, isSupabaseConfigured, OperationType, handleSupabaseError } from '../services/supabase';
 import {
+  setActiveSessionUser,
   syncUserCloudData,
   setProfileReadyPromise,
   clearUserLocalCaches,
   DEFAULT_REMINDER_PREFS,
+  DEFAULT_LEADERBOARD_PREFS,
   getDetectedTimezone,
   fetchReminderPreferences,
   updateReminderPreferences,
+  updateDisplayName,
+  fetchLeaderboardPreferences,
+  updateLeaderboardPreferences,
 } from '../services/api';
 
 const AuthContext = createContext(null);
+const OAUTH_RETURN_HASH_KEY = 'pod_oauth_return_hash';
 
-function normalizeAuthUser(firebaseUser) {
-  if (!firebaseUser) return null;
-  const displayName = (firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Operator')
+function normalizeAuthUser(supabaseUser) {
+  if (!supabaseUser) return null;
+  const meta = supabaseUser.user_metadata || {};
+  const email = (supabaseUser.email || '').trim().slice(0, 254);
+  const displayName = (
+    meta.full_name ||
+    meta.name ||
+    email.split('@')[0] ||
+    'Operator'
+  )
     .trim()
     .slice(0, 120) || 'Operator';
+  const photoURL = (meta.avatar_url || meta.picture || '').trim().slice(0, 500);
   return {
-    uid: firebaseUser.uid,
+    uid: supabaseUser.id,
     displayName,
-    email: (firebaseUser.email || '').trim().slice(0, 254),
-    photoURL: (firebaseUser.photoURL || '').trim().slice(0, 500),
-    emailVerified: Boolean(firebaseUser.emailVerified),
+    email,
+    photoURL,
+    emailVerified: Boolean(supabaseUser.email_confirmed_at),
   };
 }
 
-async function ensureUserProfileDoc(normalized) {
-  if (!normalized?.uid || !normalized.emailVerified || !normalized.email) return;
-  const userRef = doc(db, 'users', normalized.uid);
-  const path = `users/${normalized.uid}`;
-  let opType = OperationType.GET;
+function consumeOAuthReturnRoute() {
+  if (typeof window === 'undefined') return;
   try {
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) {
-      opType = OperationType.CREATE;
-      await setDoc(userRef, {
-        uid: normalized.uid,
-        displayName: normalized.displayName,
-        email: normalized.email,
-        photoURL: normalized.photoURL,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      const existing = snap.data() || {};
-      const profileUnchanged =
-        existing.displayName === normalized.displayName &&
-        existing.email === normalized.email &&
-        (existing.photoURL || '') === normalized.photoURL;
-
-      // Skip no-op writes to avoid redundant quota usage and unnecessary updates
-      if (!profileUnchanged) {
-        opType = OperationType.UPDATE;
-        await updateDoc(userRef, {
-          displayName: normalized.displayName,
-          email: normalized.email,
-          photoURL: normalized.photoURL,
-          updatedAt: serverTimestamp(),
-        });
+    // Strip leftover ?code= / ?state= query params after PKCE exchange
+    const url = new URL(window.location.href);
+    let urlChanged = false;
+    if (url.searchParams.has('code')) {
+      url.searchParams.delete('code');
+      urlChanged = true;
+    }
+    if (url.searchParams.has('state')) {
+      url.searchParams.delete('state');
+      urlChanged = true;
+    }
+    const savedHash = sessionStorage.getItem(OAUTH_RETURN_HASH_KEY);
+    if (savedHash) {
+      sessionStorage.removeItem(OAUTH_RETURN_HASH_KEY);
+      if (savedHash.startsWith('#/')) {
+        url.hash = savedHash;
+        urlChanged = true;
       }
     }
+    if (urlChanged) {
+      window.history.replaceState({}, document.title, url.toString());
+    }
+  } catch {
+    // ignore storage/history access errors
+  }
+}
+
+async function ensureUserProfileRow(normalized) {
+  if (!supabase || !normalized?.uid || !normalized.emailVerified || !normalized.email) {
+    return normalized?.displayName || 'Operator';
+  }
+  const path = `profiles/${normalized.uid}`;
+  let opType = OperationType.GET;
+  try {
+    const { data: existing, error: selectErr } = await supabase
+      .from('profiles')
+      .select('id, display_name, email, photo_url')
+      .eq('id', normalized.uid)
+      .maybeSingle();
+
+    if (selectErr) throw selectErr;
+
+    if (!existing) {
+      opType = OperationType.CREATE;
+      const { error: insertErr } = await supabase.from('profiles').insert({
+        id: normalized.uid,
+        display_name: normalized.displayName,
+        email: normalized.email,
+        photo_url: normalized.photoURL,
+      });
+      if (insertErr && insertErr.code !== '23505') throw insertErr;
+      return normalized.displayName;
+    }
+
+    // Preserve user-customized display_name across sign-ins; only sync email & photo_url from Google
+    const patch = {};
+    if (existing.email !== normalized.email) patch.email = normalized.email;
+    if ((existing.photo_url || '') !== normalized.photoURL) patch.photo_url = normalized.photoURL;
+    if (!existing.display_name) patch.display_name = normalized.displayName;
+
+    if (Object.keys(patch).length > 0) {
+      opType = OperationType.UPDATE;
+      const { error: updateErr } = await supabase
+        .from('profiles')
+        .update(patch)
+        .eq('id', normalized.uid);
+      if (updateErr) throw updateErr;
+    }
+
+    return existing.display_name || normalized.displayName;
   } catch (error) {
     try {
-      handleFirestoreError(error, opType, path);
+      handleSupabaseError(error, opType, path);
     } catch {
       // Structured error logged; keep auth state active
     }
+    return normalized.displayName;
   }
 }
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [authLoading, setAuthLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
@@ -83,8 +134,12 @@ export const AuthProvider = ({ children }) => {
     reminderTimezone: getDetectedTimezone(),
     loading: false,
   }));
+  const [leaderboardPrefs, setLeaderboardPrefs] = useState(() => ({
+    ...DEFAULT_LEADERBOARD_PREFS,
+    loading: false,
+  }));
 
-  // Deduplicates concurrent cloud syncs (e.g., signInWithPopup + onAuthStateChanged firing together)
+  // Deduplicates concurrent cloud syncs
   const syncInFlightRef = useRef({ uid: null, promise: null });
 
   // Clean up legacy plaintext localStorage accounts if present
@@ -98,7 +153,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const runCloudSync = useCallback((normalized) => {
-    if (!normalized?.uid) return Promise.resolve();
+    if (!normalized?.uid || !isSupabaseConfigured) return Promise.resolve();
 
     if (syncInFlightRef.current.promise && syncInFlightRef.current.uid === normalized.uid) {
       return syncInFlightRef.current.promise;
@@ -107,15 +162,24 @@ export const AuthProvider = ({ children }) => {
     const syncPromise = (async () => {
       setSyncStatus('syncing');
       try {
-        const profilePromise = ensureUserProfileDoc(normalized);
+        const profilePromise = ensureUserProfileRow(normalized);
         setProfileReadyPromise(profilePromise);
-        await profilePromise;
-        const [res, prefs] = await Promise.all([
+        const effectiveDisplayName = await profilePromise;
+        if (effectiveDisplayName && effectiveDisplayName !== normalized.displayName) {
+          const updatedUser = { ...normalized, displayName: effectiveDisplayName };
+          setActiveSessionUser(updatedUser);
+          setUser((prev) => (prev && prev.uid === normalized.uid ? updatedUser : prev));
+        }
+        const [res, prefs, lbPrefs] = await Promise.all([
           syncUserCloudData(),
           fetchReminderPreferences(),
+          fetchLeaderboardPreferences(),
         ]);
         if (prefs) {
           setReminderPrefs({ ...prefs, loading: false });
+        }
+        if (lbPrefs) {
+          setLeaderboardPrefs({ ...lbPrefs, loading: false });
         }
         if (res?.synced) {
           setSyncStatus('synced');
@@ -137,12 +201,47 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      const normalized = normalizeAuthUser(firebaseUser);
+    if (!supabase) {
+      setActiveSessionUser(null);
+      setAuthReady(true);
+      return undefined;
+    }
+
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const normalized = normalizeAuthUser(data?.session?.user || null);
+        setActiveSessionUser(normalized);
+        setUser(normalized);
+        setAuthReady(true);
+        if (normalized) {
+          consumeOAuthReturnRoute();
+          runCloudSync(normalized);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setActiveSessionUser(null);
+        setAuthReady(true);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      const normalized = normalizeAuthUser(session?.user || null);
+      setActiveSessionUser(normalized);
       setUser(normalized);
       setAuthReady(true);
+
       if (normalized) {
-        await runCloudSync(normalized);
+        if (event === 'SIGNED_IN') {
+          consumeOAuthReturnRoute();
+        }
+        if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+          runCloudSync(normalized);
+        }
       } else {
         setSyncStatus('idle');
         setLastSyncedAt(null);
@@ -151,41 +250,69 @@ export const AuthProvider = ({ children }) => {
           reminderTimezone: getDetectedTimezone(),
           loading: false,
         });
+        setLeaderboardPrefs({
+          ...DEFAULT_LEADERBOARD_PREFS,
+          loading: false,
+        });
       }
     });
-    return () => unsubscribe();
+
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
   }, [runCloudSync]);
 
   const signInWithGoogle = useCallback(async () => {
+    if (!supabase) {
+      return {
+        ok: false,
+        message: 'SUPABASE IS NOT CONFIGURED. SET VITE_SUPABASE_URL AND VITE_SUPABASE_ANON_KEY IN .ENV.LOCAL.',
+      };
+    }
+
     setAuthLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const normalized = normalizeAuthUser(result.user);
-      setUser(normalized);
-      await runCloudSync(normalized);
-      return { ok: true, user: normalized };
-    } catch (error) {
-      let message = 'SIGN-IN FAILED. PLEASE TRY AGAIN.';
-      if (error?.code === 'auth/popup-closed-by-user') {
-        message = 'GOOGLE SIGN-IN POPUP WAS CLOSED BEFORE COMPLETION.';
-      } else if (error?.code === 'auth/popup-blocked') {
-        message = 'POPUP BLOCKED BY BROWSER. PLEASE ALLOW POPUPS FOR THIS SITE.';
-      } else if (error?.code === 'auth/network-request-failed') {
-        message = 'NETWORK ERROR. CHECK YOUR CONNECTION AND RETRY.';
-      } else if (error?.message) {
-        message = error.message;
+      // Preserve current HashRouter route across full-page OAuth redirect
+      try {
+        sessionStorage.setItem(OAUTH_RETURN_HASH_KEY, window.location.hash || '#/settings');
+      } catch {
+        // ignore storage errors
       }
-      return { ok: false, message };
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: {
+            prompt: 'select_account',
+          },
+        },
+      });
+
+      if (error) {
+        return { ok: false, message: error.message || 'GOOGLE SIGN-IN FAILED.' };
+      }
+      return { ok: true, redirecting: true };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error?.message || 'SIGN-IN FAILED. PLEASE TRY AGAIN.',
+      };
     } finally {
       setAuthLoading(false);
     }
-  }, [runCloudSync]);
+  }, []);
 
   const logout = useCallback(async () => {
     setAuthLoading(true);
     try {
-      await signOut(auth);
+      if (supabase) {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+      }
       clearUserLocalCaches();
+      setActiveSessionUser(null);
       setProfileReadyPromise(Promise.resolve());
       setUser(null);
       setSyncStatus('idle');
@@ -193,6 +320,10 @@ export const AuthProvider = ({ children }) => {
       setReminderPrefs({
         ...DEFAULT_REMINDER_PREFS,
         reminderTimezone: getDetectedTimezone(),
+        loading: false,
+      });
+      setLeaderboardPrefs({
+        ...DEFAULT_LEADERBOARD_PREFS,
         loading: false,
       });
       return { ok: true };
@@ -227,6 +358,36 @@ export const AuthProvider = ({ children }) => {
     return result;
   }, [user]);
 
+  const saveDisplayName = useCallback(async (nextName) => {
+    if (!user?.uid) return { ok: false, error: 'NOT_SIGNED_IN' };
+    const result = await updateDisplayName(nextName);
+    if (result?.ok && result.displayName) {
+      const updatedUser = { ...user, displayName: result.displayName };
+      setActiveSessionUser(updatedUser);
+      setUser(updatedUser);
+    }
+    return result;
+  }, [user]);
+
+  const refreshLeaderboardPrefs = useCallback(async () => {
+    if (!user?.uid) return;
+    setLeaderboardPrefs((prev) => ({ ...prev, loading: true }));
+    const prefs = await fetchLeaderboardPreferences();
+    setLeaderboardPrefs({ ...prefs, loading: false });
+  }, [user]);
+
+  const saveLeaderboardPrefs = useCallback(async (patch = {}) => {
+    if (!user?.uid) return { ok: false, error: 'NOT_SIGNED_IN' };
+    setLeaderboardPrefs((prev) => ({ ...prev, loading: true }));
+    const result = await updateLeaderboardPreferences(patch);
+    if (result?.ok && result.prefs) {
+      setLeaderboardPrefs({ ...result.prefs, loading: false });
+    } else {
+      setLeaderboardPrefs((prev) => ({ ...prev, loading: false }));
+    }
+    return result;
+  }, [user]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -236,8 +397,12 @@ export const AuthProvider = ({ children }) => {
         syncStatus,
         lastSyncedAt,
         reminderPrefs,
+        leaderboardPrefs,
         saveReminderPrefs,
         refreshReminderPrefs,
+        saveDisplayName,
+        saveLeaderboardPrefs,
+        refreshLeaderboardPrefs,
         signInWithGoogle,
         logout,
         manualSync,

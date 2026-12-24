@@ -82,13 +82,16 @@ function toDateObj(val) {
 }
 
 export function isLiveChallengeDoc(docData, timeZone = 'UTC') {
-  if (!docData || !DATE_KEY_RE.test(String(docData.dateKey || ''))) return false;
-  if (docData.isLiveSolve === false) return false;
-  if (docData.isLiveSolve === true) return true;
+  if (!docData) return false;
+  const dateKey = String(docData.date_key ?? docData.dateKey ?? '');
+  if (!DATE_KEY_RE.test(dateKey)) return false;
+  const isLiveFlag = docData.is_live_solve ?? docData.isLiveSolve;
+  if (isLiveFlag === false) return false;
+  if (isLiveFlag === true) return true;
 
-  const solvedDt = toDateObj(docData.solvedAt);
+  const solvedDt = toDateObj(docData.solved_at ?? docData.solvedAt);
   if (!solvedDt) return false;
-  return getLocalClockInTimezone(solvedDt, timeZone).dateKey === docData.dateKey;
+  return getLocalClockInTimezone(solvedDt, timeZone).dateKey === dateKey;
 }
 
 export function computeServerStreakFromDocs(challengeDocs = [], localDateKey, timeZone = 'UTC') {
@@ -96,8 +99,9 @@ export function computeServerStreakFromDocs(challengeDocs = [], localDateKey, ti
   const eligibleDates = new Set();
 
   for (const item of challengeDocs) {
-    if (isLiveChallengeDoc(item, safeTz) && item.dateKey <= localDateKey) {
-      eligibleDates.add(item.dateKey);
+    const dateKey = String(item?.date_key ?? item?.dateKey ?? '');
+    if (isLiveChallengeDoc(item, safeTz) && dateKey <= localDateKey) {
+      eligibleDates.add(dateKey);
     }
   }
 

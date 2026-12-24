@@ -12,9 +12,7 @@ export default defineConfig({
       'react-dom/client',
       'react-router-dom',
       'qrcode',
-      'firebase/app',
-      'firebase/auth',
-      'firebase/firestore',
+      '@supabase/supabase-js',
     ],
   },
   server: {
@@ -34,16 +32,8 @@ export default defineConfig({
               test: /node_modules[\\/](react|react-dom|react-router|scheduler)/,
             },
             {
-              name: 'vendor-firebase-auth',
-              test: /node_modules[\\/](firebase[\\/]auth|@firebase[\\/]auth)/,
-            },
-            {
-              name: 'vendor-firebase-firestore',
-              test: /node_modules[\\/](firebase[\\/]firestore|@firebase[\\/]firestore)/,
-            },
-            {
-              name: 'vendor-firebase',
-              test: /node_modules[\\/](firebase|@firebase)/,
+              name: 'vendor-supabase',
+              test: /node_modules[\\/]@supabase[\\/]/,
             },
           ],
         },

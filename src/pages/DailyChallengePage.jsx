@@ -9,6 +9,8 @@ import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
 import SubmissionForm from '../components/challenge/SubmissionForm';
 import CountdownTimer from '../components/challenge/CountdownTimer';
 import StreakBanner from '../components/challenge/StreakBanner';
+import ChallengeStatsView from '../components/challenge/ChallengeStatsView';
+import ChallengeLeaderboardView from '../components/challenge/ChallengeLeaderboardView';
 import { DPIcon, QTIcon, ICIcon, NLPIcon, STIcon, FLIcon, LYIcon, ForecastingIcon, CostBenefitIcon, LeanQualityIcon } from '../components/common/RetroIcons';
 import MathText from '../components/common/MathText';
 import { formatVariable } from '../services/mathFormatting';
@@ -160,7 +162,7 @@ const detectCourse = (t) => {
   return 'OR1';
 };
 
-const DailyChallengePage = () => {
+const DailyChallengePage = ({ initialTab = 'hub' }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { formatConfig } = useNumberFormat();
@@ -170,6 +172,7 @@ const DailyChallengePage = () => {
     includeAll: true,
     initialCourse: location.state?.track ? detectCourse(location.state.track) : null,
   });
+  const [activeTab, setActiveTab] = useState(() => location.state?.tab || initialTab || 'hub');
   const [selectedChallenge, setSelectedChallenge] = useState(() => location.state?.track || null);
   const [activeDateKey, setActiveDateKey] = useState(() =>
     clampChallengeDateKey(location.state?.dateKey || getDayKey())
@@ -197,6 +200,14 @@ const DailyChallengePage = () => {
     }
     return null;
   };
+
+  useEffect(() => {
+    if (location.state?.tab) {
+      setActiveTab(location.state.tab);
+    } else if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab, location.state?.tab]);
 
   useEffect(() => {
     if (location.state?.track) {
@@ -383,28 +394,73 @@ const DailyChallengePage = () => {
       <div className="visual-hub-wrapper">
         <Navbar backTo="/" label="RETURN TO MAIN SYSTEM" />
 
-        <StreakBanner streaks={streaks} variant="full" />
-
-        <CourseFilterBar
-          value={activeCourse}
-          onChange={setActiveCourse}
-          options={CHALLENGE_FILTER_OPTIONS}
-          ariaLabel="Daily challenge course categories"
+        <StreakBanner
+          streaks={streaks}
+          variant="full"
+          onOpenStats={() => setActiveTab('stats')}
         />
 
-        <div className="visual-hub-grid">
-          {visibleTracks.map(({ track, title, iconSrc, Icon, altText }) => (
-            <Window
-              key={track}
-              title={title}
-              iconSrc={iconSrc}
-              svgIcon={Icon ? <Icon /> : undefined}
-              badge={getTrackBadge(track)}
-              onClick={() => handleSelectTrackFromHub(track)}
-              altText={altText}
-            />
-          ))}
+        <div className="challenge-mode-tabs" role="tablist" aria-label="Daily challenge views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'hub'}
+            onClick={() => setActiveTab('hub')}
+            className={`challenge-mode-tab-btn ${activeTab === 'hub' ? 'is-active' : ''}`}
+          >
+            CHALLENGES (14)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'stats'}
+            onClick={() => setActiveTab('stats')}
+            className={`challenge-mode-tab-btn ${activeTab === 'stats' ? 'is-active' : ''}`}
+          >
+            MY STATS
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'leaderboard'}
+            onClick={() => setActiveTab('leaderboard')}
+            className={`challenge-mode-tab-btn ${activeTab === 'leaderboard' ? 'is-active' : ''}`}
+          >
+            LEADERBOARD
+          </button>
         </div>
+
+        {activeTab === 'stats' ? (
+          <ChallengeStatsView
+            onSelectTrack={handleSelectTrackFromHub}
+            onOpenLeaderboard={() => setActiveTab('leaderboard')}
+          />
+        ) : activeTab === 'leaderboard' ? (
+          <ChallengeLeaderboardView />
+        ) : (
+          <>
+            <CourseFilterBar
+              value={activeCourse}
+              onChange={setActiveCourse}
+              options={CHALLENGE_FILTER_OPTIONS}
+              ariaLabel="Daily challenge course categories"
+            />
+
+            <div className="visual-hub-grid">
+              {visibleTracks.map(({ track, title, iconSrc, Icon, altText }) => (
+                <Window
+                  key={track}
+                  title={title}
+                  iconSrc={iconSrc}
+                  svgIcon={Icon ? <Icon /> : undefined}
+                  badge={getTrackBadge(track)}
+                  onClick={() => handleSelectTrackFromHub(track)}
+                  altText={altText}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     );
   }

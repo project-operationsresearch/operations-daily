@@ -1,19 +1,7 @@
-import { db, auth, OperationType, handleFirestoreError } from './firebase';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  getDocs,
-  collection,
-  query,
-  where,
-  orderBy,
-  limit,
-  deleteDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { supabase, OperationType, handleSupabaseError } from './supabase';
 import { CHALLENGE_KEYS, getDayKey, isCurrentDailyDate } from './dailyChallengesService';
+import { getMonthKey, getIsoWeekKey } from './challengeStatsService';
+import { shiftDateKey } from './streakService';
 import {
   VALID_VISUAL_MODULES,
   VALID_VISUAL_SOURCES,
@@ -23,9 +11,9 @@ import {
 import { clearUserNotificationState } from './notificationService';
 
 /**
- * api.js — Storage & Cloud Synchronization Service for Operations Daily
- * Handles user-scoped Firestore persistence when authenticated via Google Sign-In,
- * with seamless localStorage fallback for guest sessions.
+ * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.0)
+ * Handles user-scoped Supabase Postgres persistence (native jsonb) when authenticated
+ * via Google OAuth, with seamless localStorage fallback for guest sessions.
  */
 
 export { CHALLENGE_KEYS };
@@ -39,6 +27,11 @@ export function notifyChallengeHistoryUpdated() {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(CHALLENGE_UPDATED_EVENT));
   }
+}
+
+let activeSessionUser = null;
+export function setActiveSessionUser(user) {
+  activeSessionUser = user || null;
 }
 
 let profileReadyPromise = Promise.resolve();
@@ -60,6 +53,7 @@ export function clearUserLocalCaches() {
   clearUserNotificationState();
   notifyChallengeHistoryUpdated();
 }
+
 const VALID_SOLVE_TYPES = new Set([
   'LP', 'IP', 'SA', 'SENSITIVITY', 'TP', 'AS', 'SR', 'NF', 'PS',
   'DP', 'QT', 'MC', 'IC', 'DA', 'DT', 'GT', 'GP', 'NLP', 'AHP',
@@ -72,11 +66,20 @@ const VALID_CHALLENGE_TYPES = new Set([
 ]);
 
 function getAuthenticatedUid() {
-  const user = auth.currentUser;
-  if (user && user.uid && user.emailVerified) {
-    return user.uid;
+  if (supabase && activeSessionUser?.uid && activeSessionUser?.emailVerified) {
+    return activeSessionUser.uid;
   }
   return null;
+}
+
+async function getAccessToken() {
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch {
+    return null;
+  }
 }
 
 function sanitizeId(raw) {
@@ -85,78 +88,52 @@ function sanitizeId(raw) {
     .slice(0, 128);
 }
 
-/* ── Native Firestore Map/List Converters (Zero JSON.stringify) ── */
-
-function containsArray(val) {
-  if (Array.isArray(val)) return true;
-  if (val && typeof val === 'object' && !(val instanceof Date)) {
-    for (const v of Object.values(val)) {
-      if (containsArray(v)) return true;
-    }
-  }
-  return false;
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
-/**
- * Converts arbitrary JS objects/nested arrays into native Firestore Maps and 1D Lists
- * without using JSON.stringify. Any nested array is stored as a native Map `{ __nestedList: true, entries: { '0': ..., '1': ... } }`.
- */
-function toFirestoreNative(val, insideArray = false) {
-  if (val === null || val === undefined) return null;
-  if (typeof val === 'number') {
-    return Number.isFinite(val) ? val : null;
-  }
-  if (typeof val !== 'object') return val;
-  if (val instanceof Date) return val.toISOString();
-
-  if (Array.isArray(val)) {
-    if (insideArray || val.some((item) => containsArray(item))) {
-      const entries = {};
-      val.forEach((item, idx) => {
-        if (item !== undefined) {
-          entries[String(idx)] = toFirestoreNative(item, false);
-        }
-      });
-      return { __nestedList: true, entries };
-    }
-    return val
-      .filter((item) => item !== undefined)
-      .map((item) => toFirestoreNative(item, true));
-  }
-
-  const res = {};
-  for (const [k, v] of Object.entries(val)) {
-    if (v === undefined) continue;
-    res[k] = toFirestoreNative(v, insideArray);
-  }
-  return res;
+function toJsonObject(val) {
+  return isPlainObject(val) ? val : {};
 }
 
-/**
- * Restores native Firestore Map-encoded nested lists back into standard JS arrays.
- */
-function fromFirestoreNative(val) {
-  if (val === null || val === undefined) return val;
-  if (typeof val !== 'object') return val;
-  if (typeof val.toDate === 'function') {
-    return val.toDate().toISOString();
-  }
+/* ── Row Mappers (Postgres snake_case ↔ Client camelCase) ── */
 
-  if (val.__nestedList === true && val.entries && typeof val.entries === 'object') {
-    return Object.keys(val.entries)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((k) => fromFirestoreNative(val.entries[k]));
-  }
+function mapSolveRow(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    timestamp: row.timestamp_label,
+    description: row.description,
+    details: toJsonObject(row.details),
+    createdAt: row.created_at,
+  };
+}
 
-  if (Array.isArray(val)) {
-    return val.map((item) => fromFirestoreNative(item));
-  }
+function mapChallengeRow(row) {
+  return {
+    dateKey: row.date_key,
+    userId: row.user_id,
+    type: row.track,
+    course: row.course,
+    solvedAt: row.solved_at,
+    isLiveSolve: Boolean(row.is_live_solve),
+    model: toJsonObject(row.model),
+  };
+}
 
-  const res = {};
-  for (const [k, v] of Object.entries(val)) {
-    res[k] = fromFirestoreNative(v);
-  }
-  return res;
+function mapVisualRow(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    moduleId: row.module_id,
+    course: row.course,
+    source: row.source,
+    timestamp: row.timestamp_label,
+    description: row.description,
+    config: toJsonObject(row.config),
+    createdAt: row.created_at,
+  };
 }
 
 /* ── Solver History ── */
@@ -199,31 +176,25 @@ export function clearSolveHistory(allowedTypes = null) {
   }
 
   const uid = getAuthenticatedUid();
-  if (!uid) return remaining;
+  if (!uid || !supabase) return remaining;
 
-  const path = `users/${uid}/solves`;
-  const solvesRef = collection(db, 'users', uid, 'solves');
-  const q = query(solvesRef, where('userId', '==', uid), limit(100));
-
+  const path = `solver_history/${uid}`;
   Promise.resolve(profileReadyPromise)
-    .then(() => getDocs(q))
-    .then((snapshot) => {
-      const docsToDelete = typeSet
-        ? snapshot.docs.filter((docSnap) =>
-            typeSet.has(String(docSnap.data()?.type || 'LP').toUpperCase())
-          )
-        : snapshot.docs;
-      return Promise.allSettled(
-        docsToDelete.map((docSnap) =>
-          deleteDoc(doc(db, 'users', uid, 'solves', docSnap.id))
-        )
-      );
+    .then(() => {
+      let query = supabase.from('solver_history').delete().eq('user_id', uid);
+      if (typeSet && typeSet.size > 0) {
+        query = query.in('type', Array.from(typeSet));
+      }
+      return query;
+    })
+    .then(({ error }) => {
+      if (error) throw error;
     })
     .catch((error) => {
       try {
-        handleFirestoreError(error, OperationType.DELETE, path);
+        handleSupabaseError(error, OperationType.DELETE, path);
       } catch {
-        // Non-fatal background sync error logged via handleFirestoreError
+        // Non-fatal background sync error logged
       }
     });
 
@@ -238,15 +209,23 @@ export function deleteSolveRecord(recordId) {
     localStorage.setItem(SOLVE_HISTORY_KEY, JSON.stringify(updated));
 
     const uid = getAuthenticatedUid();
-    if (uid && cleanId) {
-      const path = `users/${uid}/solves/${cleanId}`;
-      deleteDoc(doc(db, 'users', uid, 'solves', cleanId)).catch((error) => {
-        try {
-          handleFirestoreError(error, OperationType.DELETE, path);
-        } catch {
-          // Non-fatal background sync error logged via handleFirestoreError
-        }
-      });
+    if (uid && supabase && cleanId) {
+      const path = `solver_history/${uid}/${cleanId}`;
+      supabase
+        .from('solver_history')
+        .delete()
+        .eq('user_id', uid)
+        .eq('id', cleanId)
+        .then(({ error }) => {
+          if (error) throw error;
+        })
+        .catch((error) => {
+          try {
+            handleSupabaseError(error, OperationType.DELETE, path);
+          } catch {
+            // Non-fatal background sync error logged
+          }
+        });
     }
     return updated;
   } catch (e) {
@@ -257,29 +236,54 @@ export function deleteSolveRecord(recordId) {
 
 export async function fetchSolveHistoryFromCloud() {
   const uid = getAuthenticatedUid();
-  if (!uid) {
+  if (!uid || !supabase) {
     return getSolveHistory();
   }
 
-  const path = `users/${uid}/solves`;
+  const path = `solver_history/${uid}`;
   try {
-    const solvesRef = collection(db, 'users', uid, 'solves');
-    let snapshot;
-    try {
-      const orderedQ = query(solvesRef, where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(100));
-      snapshot = await getDocs(orderedQ);
-    } catch (orderErr) {
-      if (orderErr?.code === 'failed-precondition') {
-        const fallbackQ = query(solvesRef, where('userId', '==', uid), limit(100));
-        snapshot = await getDocs(fallbackQ);
-      } else {
-        throw orderErr;
-      }
-    }
-    if (!snapshot.empty) {
-      const cloudRecords = snapshot.docs.map((docSnap) => fromFirestoreNative(docSnap.data()));
-      const localRecords = getSolveHistory();
+    const { data, error } = await supabase
+      .from('solver_history')
+      .select('id, user_id, type, timestamp_label, description, details, created_at')
+      .eq('user_id', uid)
+      .order('created_at', { ascending: false })
+      .limit(100);
 
+    if (error) throw error;
+
+    const cloudRecords = Array.isArray(data) ? data.map(mapSolveRow) : [];
+    const cloudIds = new Set(cloudRecords.map((item) => String(item?.id || '')));
+    const localRecords = getSolveHistory();
+
+    // Upload any local guest solve records missing from Postgres (up to 50)
+    const pendingRows = [];
+    for (const localRec of localRecords) {
+      if (!localRec || !localRec.id) continue;
+      const cleanId = sanitizeId(localRec.id);
+      if (!cleanId || cloudIds.has(String(localRec.id))) continue;
+      const normType = VALID_SOLVE_TYPES.has(String(localRec.type || '').toUpperCase())
+        ? String(localRec.type).toUpperCase()
+        : 'LP';
+      pendingRows.push({
+        id: cleanId,
+        user_id: uid,
+        type: normType,
+        timestamp_label: String(localRec.timestamp || '').slice(0, 40) || 'GUEST RECORD',
+        description: String(localRec.description || '').slice(0, 200) || `SOLVED ${normType}`,
+        details: toJsonObject(localRec.details),
+        created_at: localRec.createdAt || new Date().toISOString(),
+      });
+      if (pendingRows.length >= 50) break;
+    }
+
+    if (pendingRows.length > 0) {
+      await Promise.resolve(profileReadyPromise);
+      await supabase
+        .from('solver_history')
+        .upsert(pendingRows, { onConflict: 'user_id,id', ignoreDuplicates: true });
+    }
+
+    if (cloudRecords.length > 0 || localRecords.length > 0) {
       const seen = new Set();
       const merged = [];
       for (const item of [...cloudRecords, ...localRecords]) {
@@ -295,9 +299,9 @@ export async function fetchSolveHistoryFromCloud() {
     }
   } catch (error) {
     try {
-      handleFirestoreError(error, OperationType.LIST, path);
+      handleSupabaseError(error, OperationType.LIST, path);
     } catch {
-      // Fall back to local cache gracefully after structured error logging
+      // Fall back to local cache gracefully
     }
   }
   return getSolveHistory();
@@ -327,24 +331,28 @@ export function saveSolveRecord(type = 'LP', details = {}) {
     localStorage.setItem(SOLVE_HISTORY_KEY, JSON.stringify(updated));
 
     const uid = getAuthenticatedUid();
-    if (uid) {
-      const path = `users/${uid}/solves/${recordId}`;
-      const cloudRecord = {
-        id: recordId,
-        userId: uid,
-        type: normType,
-        timestamp: localRecord.timestamp,
-        description: localRecord.description,
-        details: toFirestoreNative(details || {}),
-        createdAt: serverTimestamp(),
-      };
+    if (uid && supabase) {
+      const path = `solver_history/${uid}/${recordId}`;
       Promise.resolve(profileReadyPromise)
-        .then(() => setDoc(doc(db, 'users', uid, 'solves', recordId), cloudRecord))
+        .then(() =>
+          supabase.from('solver_history').insert({
+            id: recordId,
+            user_id: uid,
+            type: normType,
+            timestamp_label: localRecord.timestamp,
+            description: localRecord.description,
+            details: toJsonObject(details),
+            created_at: localRecord.createdAt,
+          })
+        )
+        .then(({ error }) => {
+          if (error) throw error;
+        })
         .catch((error) => {
           try {
-            handleFirestoreError(error, OperationType.CREATE, path);
+            handleSupabaseError(error, OperationType.CREATE, path);
           } catch {
-            // Local copy already saved; structured error reported
+            // Local copy already saved
           }
         });
     }
@@ -373,7 +381,7 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}, 
   const normType = VALID_CHALLENGE_TYPES.has(String(type).toUpperCase())
     ? String(type).toUpperCase()
     : 'LP';
-  const cleanDateKey = sanitizeId(dateKey).slice(0, 32);
+  const cleanDateKey = String(dateKey || '').slice(0, 10);
   const key = CHALLENGE_KEYS[normType] || CHALLENGE_KEYS.LP;
   const isLiveSolve =
     typeof options.isLiveSolve === 'boolean'
@@ -382,10 +390,11 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}, 
 
   try {
     const data = getChallengeHistory(normType);
+    const nowIso = new Date().toISOString();
     const localRecord = {
       dateKey: cleanDateKey,
       type: normType,
-      solvedAt: new Date().toISOString(),
+      solvedAt: nowIso,
       isLiveSolve,
       model: modelSnapshot,
     };
@@ -394,22 +403,28 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}, 
     notifyChallengeHistoryUpdated();
 
     const uid = getAuthenticatedUid();
-    if (uid && cleanDateKey) {
-      const challengeDocId = sanitizeId(`${normType}_${cleanDateKey}`);
-      const path = `users/${uid}/challenges/${challengeDocId}`;
-      const cloudRecord = {
-        dateKey: cleanDateKey,
-        userId: uid,
-        type: normType,
-        solvedAt: serverTimestamp(),
-        isLiveSolve,
-        model: toFirestoreNative(modelSnapshot || {}),
-      };
+    if (uid && supabase && /^\d{4}-\d{2}-\d{2}$/.test(cleanDateKey)) {
+      const path = `challenge_solves/${uid}/${normType}_${cleanDateKey}`;
       Promise.resolve(profileReadyPromise)
-        .then(() => setDoc(doc(db, 'users', uid, 'challenges', challengeDocId), cloudRecord))
+        .then(() =>
+          supabase.from('challenge_solves').upsert(
+            {
+              user_id: uid,
+              track: normType,
+              date_key: cleanDateKey,
+              is_live_solve: isLiveSolve,
+              model: toJsonObject(modelSnapshot),
+              solved_at: nowIso,
+            },
+            { onConflict: 'user_id,track,date_key' }
+          )
+        )
+        .then(({ error }) => {
+          if (error) throw error;
+        })
         .catch((error) => {
           try {
-            handleFirestoreError(error, OperationType.WRITE, path);
+            handleSupabaseError(error, OperationType.WRITE, path);
           } catch {
             // Local copy preserved
           }
@@ -421,8 +436,8 @@ export function markChallengeAsSolved(type = 'LP', dateKey, modelSnapshot = {}, 
 }
 
 /**
- * Fetches all 14 challenge tracks in a batched Firestore read,
- * merges & uploads any missing local guest records to Firestore (so guest streaks carry over),
+ * Fetches all 14 challenge tracks in a single Postgres query,
+ * merges & uploads any missing local guest records (so guest streaks carry over),
  * persists merged caches locally, and emits a challenge update event.
  */
 export async function fetchAllChallengeHistoryFromCloud() {
@@ -444,7 +459,7 @@ export async function fetchAllChallengeHistoryFromCloud() {
   };
 
   const uid = getAuthenticatedUid();
-  if (!uid) {
+  if (!uid || !supabase) {
     return result;
   }
 
@@ -453,30 +468,25 @@ export async function fetchAllChallengeHistoryFromCloud() {
     localBeforeMerge[track] = { ...(result[track] || {}) };
   });
 
-  const path = `users/${uid}/challenges`;
+  const path = `challenge_solves/${uid}`;
   try {
-    const challengesRef = collection(db, 'users', uid, 'challenges');
-    let snapshot;
-    try {
-      const orderedQ = query(challengesRef, where('userId', '==', uid), orderBy('solvedAt', 'desc'), limit(400));
-      snapshot = await getDocs(orderedQ);
-    } catch (orderErr) {
-      if (orderErr?.code === 'failed-precondition') {
-        const fallbackQ = query(challengesRef, where('userId', '==', uid), limit(400));
-        snapshot = await getDocs(fallbackQ);
-      } else {
-        throw orderErr;
-      }
-    }
+    const { data, error } = await supabase
+      .from('challenge_solves')
+      .select('user_id, track, date_key, course, is_live_solve, model, solved_at')
+      .eq('user_id', uid)
+      .order('solved_at', { ascending: false })
+      .limit(1000);
 
-    const cloudDocKeys = new Set();
-    if (!snapshot.empty) {
-      snapshot.docs.forEach((docSnap) => {
-        const item = fromFirestoreNative(docSnap.data());
-        const t = String(item?.type || '').toUpperCase();
-        if (VALID_CHALLENGE_TYPES.has(t) && item.dateKey) {
-          cloudDocKeys.add(`${t}_${item.dateKey}`);
-          result[t][item.dateKey] = item;
+    if (error) throw error;
+
+    const cloudKeys = new Set();
+    if (Array.isArray(data) && data.length > 0) {
+      data.forEach((row) => {
+        const mapped = mapChallengeRow(row);
+        const t = String(mapped.type || '').toUpperCase();
+        if (VALID_CHALLENGE_TYPES.has(t) && mapped.dateKey) {
+          cloudKeys.add(`${t}_${mapped.dateKey}`);
+          result[t][mapped.dateKey] = mapped;
         }
       });
 
@@ -489,45 +499,47 @@ export async function fetchAllChallengeHistoryFromCloud() {
       });
     }
 
-    // Upload any local guest challenge solves missing from Firestore (up to 100 per sync)
-    const pendingUploads = [];
+    // Upload any local guest challenge solves missing from Postgres (up to 200 per sync)
+    const pendingRows = [];
     for (const [track, trackRecords] of Object.entries(localBeforeMerge)) {
       if (!VALID_CHALLENGE_TYPES.has(track) || !trackRecords) continue;
       for (const [dk, localRec] of Object.entries(trackRecords)) {
-        const cleanDateKey = sanitizeId(dk).slice(0, 32);
-        if (!cleanDateKey || !localRec || cloudDocKeys.has(`${track}_${cleanDateKey}`)) continue;
+        const cleanDateKey = String(dk || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDateKey) || !localRec) continue;
+        if (cloudKeys.has(`${track}_${cleanDateKey}`)) continue;
 
         const solvedDt = localRec.solvedAt ? new Date(localRec.solvedAt) : null;
         const inferredLive =
           solvedDt && !Number.isNaN(solvedDt.getTime()) ? getDayKey(solvedDt) === cleanDateKey : false;
         const isLiveSolve = typeof localRec.isLiveSolve === 'boolean' ? localRec.isLiveSolve : inferredLive;
 
-        const challengeDocId = sanitizeId(`${track}_${cleanDateKey}`);
-        const cloudRecord = {
-          dateKey: cleanDateKey,
-          userId: uid,
-          type: track,
-          solvedAt: serverTimestamp(),
-          isLiveSolve,
-          model: toFirestoreNative(localRec.model || {}),
-        };
-        pendingUploads.push(
-          Promise.resolve(profileReadyPromise)
-            .then(() => setDoc(doc(db, 'users', uid, 'challenges', challengeDocId), cloudRecord))
-            .catch(() => {})
-        );
-        if (pendingUploads.length >= 100) break;
+        pendingRows.push({
+          user_id: uid,
+          track,
+          date_key: cleanDateKey,
+          is_live_solve: isLiveSolve,
+          model: toJsonObject(localRec.model),
+          solved_at:
+            solvedDt && !Number.isNaN(solvedDt.getTime())
+              ? solvedDt.toISOString()
+              : new Date().toISOString(),
+        });
+        if (pendingRows.length >= 200) break;
       }
-      if (pendingUploads.length >= 100) break;
+      if (pendingRows.length >= 200) break;
     }
-    if (pendingUploads.length > 0) {
-      await Promise.allSettled(pendingUploads);
+
+    if (pendingRows.length > 0) {
+      await Promise.resolve(profileReadyPromise);
+      await supabase
+        .from('challenge_solves')
+        .upsert(pendingRows, { onConflict: 'user_id,track,date_key', ignoreDuplicates: true });
     }
 
     notifyChallengeHistoryUpdated();
   } catch (error) {
     try {
-      handleFirestoreError(error, OperationType.LIST, path);
+      handleSupabaseError(error, OperationType.LIST, path);
     } catch {
       // Fallback to local caches
     }
@@ -538,11 +550,11 @@ export async function fetchAllChallengeHistoryFromCloud() {
 
 /**
  * Synchronizes user-scoped cloud records (solve history + challenge tracks + visuals history)
- * immediately after Google Sign-In.
+ * immediately after Google OAuth Sign-In.
  */
 export async function syncUserCloudData() {
   const uid = getAuthenticatedUid();
-  if (!uid) return { synced: false };
+  if (!uid || !supabase) return { synced: false };
 
   await Promise.allSettled([
     fetchSolveHistoryFromCloud(),
@@ -581,7 +593,7 @@ export function saveVisualRecord({
 
   try {
     const history = getVisualHistory();
-    const safeConfig = config && typeof config === 'object' ? config : {};
+    const safeConfig = toJsonObject(config);
     const course = resolveVisualCourse(slug, safeConfig);
     const rawSource = String(source || 'SAVE').toUpperCase();
     const normSource = VALID_VISUAL_SOURCES.has(rawSource) ? rawSource : 'SAVE';
@@ -628,24 +640,28 @@ export function saveVisualRecord({
     localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(updated));
 
     const uid = getAuthenticatedUid();
-    if (uid) {
-      const path = `users/${uid}/visuals/${recordId}`;
-      const cloudRecord = {
-        id: recordId,
-        userId: uid,
-        moduleId: slug,
-        course,
-        source: normSource,
-        timestamp: localRecord.timestamp,
-        description: localRecord.description,
-        config: toFirestoreNative(safeConfig),
-        createdAt: serverTimestamp(),
-      };
+    if (uid && supabase) {
+      const path = `visual_history/${uid}/${recordId}`;
       Promise.resolve(profileReadyPromise)
-        .then(() => setDoc(doc(db, 'users', uid, 'visuals', recordId), cloudRecord))
+        .then(() =>
+          supabase.from('visual_history').insert({
+            id: recordId,
+            user_id: uid,
+            module_id: slug,
+            course,
+            source: normSource,
+            timestamp_label: localRecord.timestamp,
+            description: localRecord.description,
+            config: safeConfig,
+            created_at: localRecord.createdAt,
+          })
+        )
+        .then(({ error }) => {
+          if (error) throw error;
+        })
         .catch((error) => {
           try {
-            handleFirestoreError(error, OperationType.CREATE, path);
+            handleSupabaseError(error, OperationType.CREATE, path);
           } catch {
             // Local copy already saved
           }
@@ -675,15 +691,24 @@ export function renameVisualRecord(recordId, nextDescription) {
   }
 
   const uid = getAuthenticatedUid();
-  if (uid && cleanId) {
-    const path = `users/${uid}/visuals/${cleanId}`;
+  if (uid && supabase && cleanId) {
+    const path = `visual_history/${uid}/${cleanId}`;
     Promise.resolve(profileReadyPromise)
-      .then(() => updateDoc(doc(db, 'users', uid, 'visuals', cleanId), { description: cleanDesc }))
+      .then(() =>
+        supabase
+          .from('visual_history')
+          .update({ description: cleanDesc })
+          .eq('user_id', uid)
+          .eq('id', cleanId)
+      )
+      .then(({ error }) => {
+        if (error) throw error;
+      })
       .catch((error) => {
         try {
-          handleFirestoreError(error, OperationType.UPDATE, path);
+          handleSupabaseError(error, OperationType.UPDATE, path);
         } catch {
-          // Non-fatal background sync error logged via handleFirestoreError
+          // Non-fatal background sync error logged
         }
       });
   }
@@ -699,15 +724,23 @@ export function deleteVisualRecord(recordId) {
     localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(updated));
 
     const uid = getAuthenticatedUid();
-    if (uid && cleanId) {
-      const path = `users/${uid}/visuals/${cleanId}`;
-      deleteDoc(doc(db, 'users', uid, 'visuals', cleanId)).catch((error) => {
-        try {
-          handleFirestoreError(error, OperationType.DELETE, path);
-        } catch {
-          // Non-fatal background sync error logged via handleFirestoreError
-        }
-      });
+    if (uid && supabase && cleanId) {
+      const path = `visual_history/${uid}/${cleanId}`;
+      supabase
+        .from('visual_history')
+        .delete()
+        .eq('user_id', uid)
+        .eq('id', cleanId)
+        .then(({ error }) => {
+          if (error) throw error;
+        })
+        .catch((error) => {
+          try {
+            handleSupabaseError(error, OperationType.DELETE, path);
+          } catch {
+            // Non-fatal background sync error logged
+          }
+        });
     }
     return updated;
   } catch (e) {
@@ -722,7 +755,9 @@ export function clearVisualHistory(courseFilter = null) {
   try {
     if (normCourse) {
       remaining = getVisualHistory().filter(
-        (h) => resolveVisualCourse(h?.moduleId, h?.config) !== normCourse && String(h?.course || '').toUpperCase() !== normCourse
+        (h) =>
+          resolveVisualCourse(h?.moduleId, h?.config) !== normCourse &&
+          String(h?.course || '').toUpperCase() !== normCourse
       );
     }
     localStorage.setItem(VISUALS_HISTORY_KEY, JSON.stringify(remaining));
@@ -731,33 +766,25 @@ export function clearVisualHistory(courseFilter = null) {
   }
 
   const uid = getAuthenticatedUid();
-  if (!uid) return remaining;
+  if (!uid || !supabase) return remaining;
 
-  const path = `users/${uid}/visuals`;
-  const visualsRef = collection(db, 'users', uid, 'visuals');
-  const q = query(visualsRef, where('userId', '==', uid), limit(100));
-
+  const path = `visual_history/${uid}`;
   Promise.resolve(profileReadyPromise)
-    .then(() => getDocs(q))
-    .then((snapshot) => {
-      const docsToDelete = normCourse
-        ? snapshot.docs.filter((docSnap) => {
-            const data = docSnap.data() || {};
-            const c = String(data.course || resolveVisualCourse(data.moduleId, data.config)).toUpperCase();
-            return c === normCourse;
-          })
-        : snapshot.docs;
-      return Promise.allSettled(
-        docsToDelete.map((docSnap) =>
-          deleteDoc(doc(db, 'users', uid, 'visuals', docSnap.id))
-        )
-      );
+    .then(() => {
+      let query = supabase.from('visual_history').delete().eq('user_id', uid);
+      if (normCourse) {
+        query = query.eq('course', normCourse);
+      }
+      return query;
+    })
+    .then(({ error }) => {
+      if (error) throw error;
     })
     .catch((error) => {
       try {
-        handleFirestoreError(error, OperationType.DELETE, path);
+        handleSupabaseError(error, OperationType.DELETE, path);
       } catch {
-        // Non-fatal background sync error logged via handleFirestoreError
+        // Non-fatal background sync error logged
       }
     });
 
@@ -766,34 +793,27 @@ export function clearVisualHistory(courseFilter = null) {
 
 export async function fetchVisualHistoryFromCloud() {
   const uid = getAuthenticatedUid();
-  if (!uid) {
+  if (!uid || !supabase) {
     return getVisualHistory();
   }
 
-  const path = `users/${uid}/visuals`;
+  const path = `visual_history/${uid}`;
   try {
-    const visualsRef = collection(db, 'users', uid, 'visuals');
-    let snapshot;
-    try {
-      const orderedQ = query(visualsRef, where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(100));
-      snapshot = await getDocs(orderedQ);
-    } catch (orderErr) {
-      if (orderErr?.code === 'failed-precondition') {
-        const fallbackQ = query(visualsRef, where('userId', '==', uid), limit(100));
-        snapshot = await getDocs(fallbackQ);
-      } else {
-        throw orderErr;
-      }
-    }
+    const { data, error } = await supabase
+      .from('visual_history')
+      .select('id, user_id, module_id, course, source, timestamp_label, description, config, created_at')
+      .eq('user_id', uid)
+      .order('created_at', { ascending: false })
+      .limit(100);
 
-    const cloudRecords = !snapshot.empty
-      ? snapshot.docs.map((docSnap) => fromFirestoreNative(docSnap.data()))
-      : [];
+    if (error) throw error;
+
+    const cloudRecords = Array.isArray(data) ? data.map(mapVisualRow) : [];
     const cloudIds = new Set(cloudRecords.map((item) => String(item?.id || '')));
     const localRecords = getVisualHistory();
 
-    // Upload any local guest records missing from Firestore (up to 50)
-    const pendingUploads = [];
+    // Upload any local guest records missing from Postgres (up to 50)
+    const pendingRows = [];
     for (const localRec of localRecords) {
       if (!localRec || !localRec.id || !VALID_VISUAL_MODULES.has(localRec.moduleId)) continue;
       const cleanId = sanitizeId(localRec.id);
@@ -803,26 +823,25 @@ export async function fetchVisualHistoryFromCloud() {
       const normSource = VALID_VISUAL_SOURCES.has(String(localRec.source || '').toUpperCase())
         ? String(localRec.source).toUpperCase()
         : 'SAVE';
-      const cloudRecord = {
+      pendingRows.push({
         id: cleanId,
-        userId: uid,
-        moduleId: localRec.moduleId,
+        user_id: uid,
+        module_id: localRec.moduleId,
         course,
         source: normSource,
-        timestamp: String(localRec.timestamp || '').slice(0, 40) || 'GUEST RECORD',
+        timestamp_label: String(localRec.timestamp || '').slice(0, 40) || 'GUEST RECORD',
         description: String(localRec.description || '').slice(0, 200) || localRec.moduleId,
-        config: toFirestoreNative(localRec.config || {}),
-        createdAt: serverTimestamp(),
-      };
-      pendingUploads.push(
-        Promise.resolve(profileReadyPromise)
-          .then(() => setDoc(doc(db, 'users', uid, 'visuals', cleanId), cloudRecord))
-          .catch(() => {})
-      );
-      if (pendingUploads.length >= 50) break;
+        config: toJsonObject(localRec.config),
+        created_at: localRec.createdAt || new Date().toISOString(),
+      });
+      if (pendingRows.length >= 50) break;
     }
-    if (pendingUploads.length > 0) {
-      await Promise.allSettled(pendingUploads);
+
+    if (pendingRows.length > 0) {
+      await Promise.resolve(profileReadyPromise);
+      await supabase
+        .from('visual_history')
+        .upsert(pendingRows, { onConflict: 'user_id,id', ignoreDuplicates: true });
     }
 
     if (cloudRecords.length > 0 || localRecords.length > 0) {
@@ -841,7 +860,7 @@ export async function fetchVisualHistoryFromCloud() {
     }
   } catch (error) {
     try {
-      handleFirestoreError(error, OperationType.LIST, path);
+      handleSupabaseError(error, OperationType.LIST, path);
     } catch {
       // Fall back to local cache gracefully
     }
@@ -854,7 +873,7 @@ export async function fetchVisualHistoryFromCloud() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v4.7.0';
+const APP_VERSION_LABEL = 'v5.0.0';
 
 export async function submitBugReport({
   type = 'Bug Report',
@@ -885,7 +904,7 @@ export async function submitBugReport({
     viewport = `${window.innerWidth}x${window.innerHeight}`;
     userAgent = navigator.userAgent || '';
   } catch {
-    // Non-browser context: skip client metadata
+    // Non-browser context
   }
 
   const report = [
@@ -961,22 +980,23 @@ export async function saveRating(rating, comment = '') {
     console.warn('Silent Google Forms upload warning:', gFormsErr);
   }
 
-  // 2. Persist to Firestore when signed in with verified Google account
+  // 2. Persist to Supabase Postgres when signed in with verified Google account
   const uid = getAuthenticatedUid();
-  if (uid) {
+  if (uid && supabase) {
     const ratingId = sanitizeId(`${uid}_${Date.now()}`);
     const path = `ratings/${ratingId}`;
     try {
-      await setDoc(doc(db, 'ratings', ratingId), {
+      const { error } = await supabase.from('ratings').insert({
+        id: ratingId,
+        user_id: uid,
         rating: numericRating,
         comment: cleanComment,
-        userId: uid,
-        submittedAt: serverTimestamp(),
       });
+      if (error) throw error;
       return { success: true, cloudSynced: true };
     } catch (error) {
       try {
-        handleFirestoreError(error, OperationType.CREATE, path);
+        handleSupabaseError(error, OperationType.CREATE, path);
       } catch {
         // Cache locally below
       }
@@ -1026,35 +1046,43 @@ export const DEFAULT_REMINDER_PREFS = {
 };
 
 function normalizeReminderPrefs(raw = {}) {
-  const rawHours = Number(raw?.reminderHoursBeforeReset);
+  const rawHours = Number(raw?.reminder_hours_before_reset ?? raw?.reminderHoursBeforeReset);
   const reminderHoursBeforeReset = VALID_REMINDER_HOURS.includes(rawHours) ? rawHours : 2;
-  const rawTz = typeof raw?.reminderTimezone === 'string' ? raw.reminderTimezone.trim() : '';
+  const rawTz = String(raw?.reminder_timezone ?? raw?.reminderTimezone ?? '').trim();
   const reminderTimezone = isValidIanaTimezone(rawTz) ? rawTz : getDetectedTimezone();
+  const lastKey = raw?.last_reminder_date_key ?? raw?.lastReminderDateKey;
   return {
-    emailRemindersEnabled: Boolean(raw?.emailRemindersEnabled),
+    emailRemindersEnabled: Boolean(raw?.email_reminders_enabled ?? raw?.emailRemindersEnabled),
     reminderHoursBeforeReset,
     reminderTimezone,
-    reminderOnlyWhenStreakAtRisk: Boolean(raw?.reminderOnlyWhenStreakAtRisk),
-    lastReminderDateKey: typeof raw?.lastReminderDateKey === 'string' ? raw.lastReminderDateKey : null,
+    reminderOnlyWhenStreakAtRisk: Boolean(
+      raw?.reminder_only_when_streak_at_risk ?? raw?.reminderOnlyWhenStreakAtRisk
+    ),
+    lastReminderDateKey: typeof lastKey === 'string' ? lastKey : null,
   };
 }
 
 export async function fetchReminderPreferences() {
   const uid = getAuthenticatedUid();
-  if (!uid) {
+  if (!uid || !supabase) {
     return normalizeReminderPrefs({});
   }
-  const path = `users/${uid}`;
+  const path = `profiles/${uid}`;
   try {
     await Promise.resolve(profileReadyPromise);
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (!snap.exists()) {
-      return normalizeReminderPrefs({});
-    }
-    return normalizeReminderPrefs(snap.data() || {});
+    const { data, error } = await supabase
+      .from('profiles')
+      .select(
+        'email_reminders_enabled, reminder_hours_before_reset, reminder_timezone, reminder_only_when_streak_at_risk, last_reminder_date_key'
+      )
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (error) throw error;
+    return normalizeReminderPrefs(data || {});
   } catch (error) {
     try {
-      handleFirestoreError(error, OperationType.GET, path);
+      handleSupabaseError(error, OperationType.GET, path);
     } catch {
       // Fall back to defaults
     }
@@ -1068,9 +1096,8 @@ export async function updateReminderPreferences({
   reminderTimezone,
   reminderOnlyWhenStreakAtRisk,
 } = {}) {
-  const currentUser = auth.currentUser;
   const uid = getAuthenticatedUid();
-  if (!uid || !currentUser) {
+  if (!uid || !supabase) {
     return { ok: false, error: 'NOT_SIGNED_IN' };
   }
 
@@ -1088,12 +1115,16 @@ export async function updateReminderPreferences({
   };
 
   try {
-    const idToken = await currentUser.getIdToken();
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      return { ok: false, error: 'SESSION_EXPIRED' };
+    }
+
     const res = await fetch('/api/reminder-preferences', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(requestPrefs),
     });
@@ -1123,7 +1154,6 @@ export async function updateReminderPreferences({
       };
     }
   } catch {
-    // Only fall back to direct Firestore update on local Vite dev if /api route is absent
     const isLocalHost =
       typeof window !== 'undefined' &&
       /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
@@ -1135,22 +1165,28 @@ export async function updateReminderPreferences({
     }
   }
 
-  // Local Vite dev fallback via client Firestore updateDoc
-  const payload = {
-    ...requestPrefs,
-    updatedAt: serverTimestamp(),
-  };
-  const path = `users/${uid}`;
+  // Local Vite dev fallback via direct Supabase RLS update
+  const path = `profiles/${uid}`;
   try {
     await Promise.resolve(profileReadyPromise);
-    await updateDoc(doc(db, 'users', uid), payload);
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        email_reminders_enabled: requestPrefs.emailRemindersEnabled,
+        reminder_hours_before_reset: requestPrefs.reminderHoursBeforeReset,
+        reminder_timezone: requestPrefs.reminderTimezone,
+        reminder_only_when_streak_at_risk: requestPrefs.reminderOnlyWhenStreakAtRisk,
+      })
+      .eq('id', uid);
+
+    if (error) throw error;
     return {
       ok: true,
-      prefs: normalizeReminderPrefs(payload),
+      prefs: normalizeReminderPrefs(requestPrefs),
     };
   } catch (error) {
     try {
-      handleFirestoreError(error, OperationType.UPDATE, path);
+      handleSupabaseError(error, OperationType.UPDATE, path);
     } catch {
       // Structured error logged
     }
@@ -1162,18 +1198,22 @@ export async function updateReminderPreferences({
 }
 
 export async function sendTestReminderEmail() {
-  const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.uid || !currentUser.emailVerified) {
+  const uid = getAuthenticatedUid();
+  if (!uid || !supabase) {
     return { ok: false, error: 'SIGN IN WITH A VERIFIED GOOGLE ACCOUNT FIRST.' };
   }
 
   try {
-    const idToken = await currentUser.getIdToken();
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      return { ok: false, error: 'SIGN IN WITH A VERIFIED GOOGLE ACCOUNT FIRST.' };
+    }
+
     const res = await fetch('/api/send-test-reminder', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
         timezone: getDetectedTimezone(),
@@ -1206,11 +1246,334 @@ export async function sendTestReminderEmail() {
         error: data?.error || 'FAILED TO SEND TEST REMINDER EMAIL.',
       };
     }
-    return { ok: true, sentTo: data.sentTo || currentUser.email, timezone: data.timezone };
+    return { ok: true, sentTo: data.sentTo || activeSessionUser?.email, timezone: data.timezone };
   } catch (error) {
     return {
       ok: false,
       error: error?.message || 'NETWORK ERROR SENDING TEST EMAIL.',
     };
+  }
+}
+
+/* ── Account Profile Display Username ── */
+
+export async function updateDisplayName(nextDisplayName) {
+  const uid = getAuthenticatedUid();
+  if (!uid || !supabase) {
+    return { ok: false, error: 'NOT_SIGNED_IN' };
+  }
+
+  const cleanName = String(nextDisplayName ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+
+  if (cleanName.length < 1) {
+    return { ok: false, error: 'DISPLAY USERNAME CANNOT BE EMPTY.' };
+  }
+
+  const path = `profiles/${uid}`;
+  try {
+    await Promise.resolve(profileReadyPromise);
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ display_name: cleanName })
+      .eq('id', uid)
+      .select('display_name')
+      .single();
+
+    if (error) throw error;
+    return {
+      ok: true,
+      displayName: data?.display_name || cleanName,
+    };
+  } catch (error) {
+    try {
+      handleSupabaseError(error, OperationType.UPDATE, path);
+    } catch {
+      // Structured error logged
+    }
+    return {
+      ok: false,
+      error: error?.message || 'FAILED TO UPDATE DISPLAY USERNAME.',
+    };
+  }
+}
+
+/* ── Daily Challenge Leaderboard & Public Alias (Supabase trigger-maintained) ── */
+
+export const DEFAULT_LEADERBOARD_PREFS = {
+  leaderboardOptIn: true,
+  leaderboardDisplayName: '',
+};
+
+function sanitizeLeaderboardAlias(raw) {
+  if (raw === undefined || raw === null) return '';
+  return String(raw)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40);
+}
+
+function normalizeLeaderboardPrefs(raw = {}) {
+  return {
+    leaderboardOptIn: (raw?.leaderboard_opt_in ?? raw?.leaderboardOptIn) !== false,
+    leaderboardDisplayName: sanitizeLeaderboardAlias(
+      raw?.leaderboard_display_name ?? raw?.leaderboardDisplayName
+    ),
+  };
+}
+
+export async function fetchLeaderboardPreferences() {
+  const uid = getAuthenticatedUid();
+  if (!uid || !supabase) {
+    return { ...DEFAULT_LEADERBOARD_PREFS };
+  }
+  const path = `profiles/${uid}`;
+  try {
+    await Promise.resolve(profileReadyPromise);
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('leaderboard_opt_in, leaderboard_display_name')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (error) throw error;
+    return normalizeLeaderboardPrefs(data || {});
+  } catch (error) {
+    try {
+      handleSupabaseError(error, OperationType.GET, path);
+    } catch {
+      // Fall back to defaults
+    }
+    return { ...DEFAULT_LEADERBOARD_PREFS };
+  }
+}
+
+/**
+ * Updates leaderboard privacy/alias directly on `public.profiles` via RLS.
+ * Postgres trigger `trg_profiles_leaderboard` automatically refreshes `public.leaderboard_stats`.
+ */
+export async function updateLeaderboardPreferences({
+  leaderboardOptIn,
+  leaderboardDisplayName,
+} = {}) {
+  const uid = getAuthenticatedUid();
+  if (!uid || !supabase) {
+    return { ok: false, error: 'NOT_SIGNED_IN' };
+  }
+
+  const patch = {};
+  if (typeof leaderboardOptIn === 'boolean') {
+    patch.leaderboard_opt_in = leaderboardOptIn;
+  }
+  if (leaderboardDisplayName !== undefined) {
+    patch.leaderboard_display_name = sanitizeLeaderboardAlias(leaderboardDisplayName);
+  }
+
+  if (Object.keys(patch).length === 0) {
+    const current = await fetchLeaderboardPreferences();
+    return { ok: true, prefs: current };
+  }
+
+  const path = `profiles/${uid}`;
+  try {
+    await Promise.resolve(profileReadyPromise);
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(patch)
+      .eq('id', uid)
+      .select('leaderboard_opt_in, leaderboard_display_name')
+      .single();
+
+    if (error) throw error;
+    return {
+      ok: true,
+      prefs: normalizeLeaderboardPrefs(data || patch),
+    };
+  } catch (error) {
+    try {
+      handleSupabaseError(error, OperationType.UPDATE, path);
+    } catch {
+      // Structured error logged
+    }
+    return {
+      ok: false,
+      error: error?.message || 'FAILED_TO_SAVE_LEADERBOARD_PREFS',
+    };
+  }
+}
+
+function mapLeaderboardRow(row, todayKey, currentMonthKey, currentWeekKey) {
+  const yesterdayKey = shiftDateKey(todayKey, -1);
+  const lastActive = typeof row?.last_active_date_key === 'string' ? row.last_active_date_key : null;
+  const isStreakAlive = Boolean(lastActive && lastActive >= yesterdayKey);
+  const rawCurrentStreak = Number(row?.current_streak) || 0;
+  const effectiveCurrentStreak = isStreakAlive ? rawCurrentStreak : 0;
+
+  return {
+    uid: row?.user_id,
+    displayName: sanitizeLeaderboardAlias(row?.display_name) || 'Operator',
+    photoURL: typeof row?.photo_url === 'string' ? row.photo_url : '',
+    isPublic: row?.is_public === true,
+    totalLiveSolves: Number(row?.total_live_solves) || 0,
+    monthlyLiveSolves: row?.month_key === currentMonthKey ? (Number(row?.monthly_live_solves) || 0) : 0,
+    monthKey: typeof row?.month_key === 'string' ? row.month_key : '',
+    weeklyLiveSolves: row?.week_key === currentWeekKey ? (Number(row?.weekly_live_solves) || 0) : 0,
+    weekKey: typeof row?.week_key === 'string' ? row.week_key : '',
+    currentStreak: effectiveCurrentStreak,
+    longestStreak: Number(row?.longest_streak) || 0,
+    totalActiveDays: Number(row?.total_active_days) || 0,
+    lastActiveDateKey: lastActive,
+    courseLiveSolves: {
+      OR1: Number(row?.course_live_solves?.OR1) || 0,
+      OR2: Number(row?.course_live_solves?.OR2) || 0,
+      OM: Number(row?.course_live_solves?.OM) || 0,
+    },
+  };
+}
+
+function sortLeaderboardEntries(entries, metric) {
+  const sorted = [...entries];
+  sorted.sort((a, b) => {
+    switch (metric) {
+      case 'monthly':
+        return (
+          b.monthlyLiveSolves - a.monthlyLiveSolves ||
+          b.totalLiveSolves - a.totalLiveSolves ||
+          b.longestStreak - a.longestStreak
+        );
+      case 'weekly':
+        return (
+          b.weeklyLiveSolves - a.weeklyLiveSolves ||
+          b.totalLiveSolves - a.totalLiveSolves ||
+          b.longestStreak - a.longestStreak
+        );
+      case 'currentStreak':
+        return (
+          b.currentStreak - a.currentStreak ||
+          b.totalLiveSolves - a.totalLiveSolves ||
+          b.longestStreak - a.longestStreak
+        );
+      case 'longestStreak':
+        return (
+          b.longestStreak - a.longestStreak ||
+          b.totalLiveSolves - a.totalLiveSolves ||
+          b.currentStreak - a.currentStreak
+        );
+      case 'allTime':
+      default:
+        return (
+          b.totalLiveSolves - a.totalLiveSolves ||
+          b.longestStreak - a.longestStreak ||
+          b.currentStreak - a.currentStreak
+        );
+    }
+  });
+  return sorted;
+}
+
+export async function fetchLeaderboard({
+  metric = 'allTime',
+  limitCount = 50,
+  todayKey = getDayKey(),
+} = {}) {
+  const currentMonthKey = getMonthKey(todayKey);
+  const currentWeekKey = getIsoWeekKey(todayKey);
+
+  if (!supabase) {
+    return {
+      entries: [],
+      monthKey: currentMonthKey,
+      weekKey: currentWeekKey,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+
+  const safeLimit = Math.min(100, Math.max(1, Number(limitCount) || 50));
+  let query = supabase
+    .from('leaderboard_stats')
+    .select(
+      'user_id, display_name, photo_url, is_public, total_live_solves, monthly_live_solves, month_key, weekly_live_solves, week_key, current_streak, longest_streak, total_active_days, last_active_date_key, course_live_solves'
+    )
+    .eq('is_public', true);
+
+  if (metric === 'monthly') {
+    query = query
+      .eq('month_key', currentMonthKey)
+      .gt('monthly_live_solves', 0)
+      .order('monthly_live_solves', { ascending: false });
+  } else if (metric === 'weekly') {
+    query = query
+      .eq('week_key', currentWeekKey)
+      .gt('weekly_live_solves', 0)
+      .order('weekly_live_solves', { ascending: false });
+  } else if (metric === 'currentStreak') {
+    query = query
+      .gt('current_streak', 0)
+      .order('current_streak', { ascending: false })
+      .order('total_live_solves', { ascending: false });
+  } else if (metric === 'longestStreak') {
+    query = query
+      .gt('longest_streak', 0)
+      .order('longest_streak', { ascending: false })
+      .order('total_live_solves', { ascending: false });
+  } else {
+    query = query
+      .gt('total_live_solves', 0)
+      .order('total_live_solves', { ascending: false })
+      .order('longest_streak', { ascending: false });
+  }
+
+  const { data, error } = await query.limit(safeLimit);
+  if (error) {
+    try {
+      handleSupabaseError(error, OperationType.LIST, 'leaderboard_stats');
+    } catch {
+      // Re-throw for UI error state
+    }
+    throw error;
+  }
+
+  let items = (Array.isArray(data) ? data : []).map((row) =>
+    mapLeaderboardRow(row, todayKey, currentMonthKey, currentWeekKey)
+  );
+
+  // Filter out stale streaks if client date has moved ahead of last trigger run
+  if (metric === 'currentStreak') {
+    items = items.filter((item) => item.currentStreak > 0);
+  }
+
+  return {
+    entries: sortLeaderboardEntries(items, metric).slice(0, safeLimit),
+    monthKey: currentMonthKey,
+    weekKey: currentWeekKey,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+export async function fetchMyLeaderboardEntry(todayKey = getDayKey()) {
+  const uid = getAuthenticatedUid();
+  if (!uid || !supabase) return null;
+  const path = `leaderboard_stats/${uid}`;
+  try {
+    const { data, error } = await supabase
+      .from('leaderboard_stats')
+      .select(
+        'user_id, display_name, photo_url, is_public, total_live_solves, monthly_live_solves, month_key, weekly_live_solves, week_key, current_streak, longest_streak, total_active_days, last_active_date_key, course_live_solves'
+      )
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return null;
+    return mapLeaderboardRow(data, todayKey, getMonthKey(todayKey), getIsoWeekKey(todayKey));
+  } catch (error) {
+    try {
+      handleSupabaseError(error, OperationType.GET, path);
+    } catch {
+      // non-fatal
+    }
+    return null;
   }
 }

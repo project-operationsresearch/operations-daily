@@ -1,4 +1,4 @@
-import { getAdminDb } from './_lib/firebaseAdmin.js';
+import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { verifyUnsubscribeToken, getPublicAppUrl, escapeHtml } from './_lib/mailer.js';
 
 const SECURITY_HEADERS = {
@@ -119,15 +119,13 @@ export async function POST(request) {
       return invalidLinkResponse(appUrl);
     }
 
-    const { db, FieldValue } = await getAdminDb();
-    const userRef = db.collection('users').doc(uid);
-    const snap = await userRef.get();
-    if (snap.exists) {
-      await userRef.update({
-        emailRemindersEnabled: false,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-    }
+    const supabase = getSupabaseAdmin();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ email_reminders_enabled: false })
+      .eq('id', uid);
+
+    if (error) throw error;
 
     return new Response(
       renderHtmlPage({

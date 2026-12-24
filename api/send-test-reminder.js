@@ -1,4 +1,8 @@
-import { getAdminAuth, getAdminDb } from './_lib/firebaseAdmin.js';
+import {
+  isSupabaseAdminConfigured,
+  getSupabaseAdmin,
+  verifySupabaseBearerToken,
+} from './_lib/supabaseAdmin.js';
 import {
   getLocalClockInTimezone,
   computeServerStreakFromDocs,
@@ -24,7 +28,7 @@ function jsonResponse(payload, status = 200) {
 export async function POST(request) {
   try {
     const missingEnv =
-      !((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()) ||
+      !isSupabaseAdminConfigured() ||
       !((process.env.GMAIL_USER || '').trim()) ||
       !((process.env.GMAIL_APP_PASSWORD || '').trim()) ||
       !((process.env.UNSUBSCRIBE_SECRET || '').trim());
@@ -36,28 +40,12 @@ export async function POST(request) {
       );
     }
 
-    const authHeader = request.headers.get('authorization') || '';
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    if (!match) {
-      return jsonResponse({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, 401);
+    const authResult = await verifySupabaseBearerToken(request);
+    if (!authResult.ok) {
+      return jsonResponse({ ok: false, error: authResult.error }, authResult.status);
     }
 
-    let decoded;
-    try {
-      const adminAuth = await getAdminAuth();
-      decoded = await adminAuth.verifyIdToken(match[1].trim());
-    } catch {
-      return jsonResponse({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, 401);
-    }
-
-    const uid = decoded?.uid;
-    const email = decoded?.email;
-    if (!uid || !email || !decoded.email_verified) {
-      return jsonResponse(
-        { ok: false, error: 'VERIFIED GOOGLE ACCOUNT EMAIL IS REQUIRED.' },
-        403
-      );
-    }
+    const { uid, email, displayName: tokenName, photoURL } = authResult.user;
 
     let body;
     try {
@@ -66,12 +54,18 @@ export async function POST(request) {
       body = undefined;
     }
 
-    const { db, FieldValue } = await getAdminDb();
-    const userRef = db.collection('users').doc(uid);
-    const userSnap = await userRef.get();
-    const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+    const supabase = getSupabaseAdmin();
+    const { data: userData, error: userErr } = await supabase
+      .from('profiles')
+      .select('id, display_name, reminder_timezone, last_test_reminder_at, photo_url')
+      .eq('id', uid)
+      .maybeSingle();
 
-    const lastTestMs = userData.lastTestReminderAt?.toMillis?.() || 0;
+    if (userErr) throw userErr;
+
+    const lastTestMs = userData?.last_test_reminder_at
+      ? Date.parse(userData.last_test_reminder_at)
+      : 0;
     const elapsed = Date.now() - lastTestMs;
     if (lastTestMs > 0 && elapsed < TEST_COOLDOWN_MS) {
       const waitSecs = Math.ceil((TEST_COOLDOWN_MS - elapsed) / 1000);
@@ -84,24 +78,26 @@ export async function POST(request) {
       );
     }
 
-    const timeZone = sanitizeTimeZone(userData.reminderTimezone || body?.timezone || 'UTC');
+    const timeZone = sanitizeTimeZone(userData?.reminder_timezone || body?.timezone || 'UTC');
     const clock = getLocalClockInTimezone(new Date(), timeZone);
 
-    const challengeSnap = await userRef
-      .collection('challenges')
-      .orderBy('dateKey', 'desc')
-      .limit(60)
-      .get();
+    const { data: challengeRows, error: chalErr } = await supabase
+      .from('challenge_solves')
+      .select('date_key, is_live_solve, solved_at')
+      .eq('user_id', uid)
+      .order('date_key', { ascending: false })
+      .limit(60);
 
-    const challengeDocs = challengeSnap.docs.map((d) => d.data());
-    const streakInfo = computeServerStreakFromDocs(challengeDocs, clock.dateKey, clock.timeZone);
+    if (chalErr) throw chalErr;
+
+    const streakInfo = computeServerStreakFromDocs(challengeRows || [], clock.dateKey, clock.timeZone);
 
     const appUrl = getPublicAppUrl();
     const sig = createUnsubscribeToken(uid);
     const unsubscribeUrl = `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}`;
 
     const { subject, html, text } = buildReminderEmail({
-      displayName: userData.displayName || decoded.name || 'Operator',
+      displayName: userData?.display_name || tokenName || 'Operator',
       streak: streakInfo.currentStreak,
       minutesUntilMidnight: clock.minutesUntilMidnight,
       localDateKey: clock.dateKey,
@@ -113,22 +109,18 @@ export async function POST(request) {
 
     await sendReminderMail({ to: email, subject, html, text });
 
-    const profilePatch = {
-      lastTestReminderAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    };
-    if (!userSnap.exists || !userData.uid || !userData.email) {
-      profilePatch.uid = uid;
-      profilePatch.email = email.trim().slice(0, 254);
-      profilePatch.displayName =
-        String(userData.displayName || decoded.name || email.split('@')[0] || 'Operator')
-          .trim()
-          .slice(0, 120) || 'Operator';
-    }
-    if (!userData.createdAt) {
-      profilePatch.createdAt = FieldValue.serverTimestamp();
-    }
-    await userRef.set(profilePatch, { merge: true });
+    const { error: upsertErr } = await supabase.from('profiles').upsert(
+      {
+        id: uid,
+        email,
+        display_name: String(userData?.display_name || tokenName || 'Operator').trim().slice(0, 120) || 'Operator',
+        photo_url: String(userData?.photo_url || photoURL || '').trim().slice(0, 500),
+        last_test_reminder_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+
+    if (upsertErr) throw upsertErr;
 
     return jsonResponse({
       ok: true,

@@ -1,5 +1,5 @@
 import { handleSchedule } from '@vercel/schedules';
-import { getAdminDb } from './_lib/firebaseAdmin.js';
+import { isSupabaseAdminConfigured, getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   getLocalClockInTimezone,
   computeServerStreakFromDocs,
@@ -14,7 +14,7 @@ import {
 
 export const POST = handleSchedule(async (metadata) => {
   const hasRequiredEnv =
-    Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim()) &&
+    isSupabaseAdminConfigured() &&
     Boolean((process.env.GMAIL_USER || '').trim()) &&
     Boolean((process.env.GMAIL_APP_PASSWORD || '').trim()) &&
     Boolean((process.env.UNSUBSCRIBE_SECRET || '').trim());
@@ -24,24 +24,31 @@ export const POST = handleSchedule(async (metadata) => {
     return;
   }
 
-  const { db, FieldValue } = await getAdminDb();
+  const supabase = getSupabaseAdmin();
   const now = new Date();
   const appUrl = getPublicAppUrl();
 
-  const optedInSnap = await db
-    .collection('users')
-    .where('emailRemindersEnabled', '==', true)
-    .get();
+  // Hourly query also keeps free-tier Supabase Postgres active
+  const { data: optedInUsers, error: queryErr } = await supabase
+    .from('profiles')
+    .select(
+      'id, email, display_name, reminder_timezone, reminder_hours_before_reset, reminder_only_when_streak_at_risk, last_reminder_date_key'
+    )
+    .eq('email_reminders_enabled', true);
+
+  if (queryErr) {
+    console.error('[send-reset-reminders] Failed querying opted-in profiles:', queryErr.message);
+    return;
+  }
 
   let checked = 0;
   let sent = 0;
   let skipped = 0;
   let failed = 0;
 
-  for (const userDoc of optedInSnap.docs) {
+  for (const userData of optedInUsers || []) {
     checked++;
-    const uid = userDoc.id;
-    const userData = userDoc.data() || {};
+    const uid = userData.id;
     const email = typeof userData.email === 'string' ? userData.email.trim() : '';
 
     if (!email) {
@@ -49,12 +56,11 @@ export const POST = handleSchedule(async (metadata) => {
       continue;
     }
 
-    const timeZone = userData.reminderTimezone || 'UTC';
-    const leadHours = userData.reminderHoursBeforeReset ?? 2;
-    const onlyWhenStreakAtRisk = Boolean(userData.reminderOnlyWhenStreakAtRisk);
-    const prevLastReminderDateKey = userData.lastReminderDateKey || null;
+    const timeZone = userData.reminder_timezone || 'UTC';
+    const leadHours = userData.reminder_hours_before_reset ?? 2;
+    const onlyWhenStreakAtRisk = Boolean(userData.reminder_only_when_streak_at_risk);
+    const prevLastReminderDateKey = userData.last_reminder_date_key || null;
 
-    // Pre-check window and daily dedup before querying challenge subcollection
     const clock = getLocalClockInTimezone(now, timeZone);
     const preCheck = shouldSendReminderNow({
       now,
@@ -72,16 +78,16 @@ export const POST = handleSchedule(async (metadata) => {
     }
 
     try {
-      const challengeSnap = await db
-        .collection('users')
-        .doc(uid)
-        .collection('challenges')
-        .orderBy('dateKey', 'desc')
-        .limit(90)
-        .get();
+      const { data: challengeRows, error: chalErr } = await supabase
+        .from('challenge_solves')
+        .select('date_key, is_live_solve, solved_at')
+        .eq('user_id', uid)
+        .order('date_key', { ascending: false })
+        .limit(90);
 
-      const challengeDocs = challengeSnap.docs.map((d) => d.data());
-      const streakInfo = computeServerStreakFromDocs(challengeDocs, clock.dateKey, clock.timeZone);
+      if (chalErr) throw chalErr;
+
+      const streakInfo = computeServerStreakFromDocs(challengeRows || [], clock.dateKey, clock.timeZone);
 
       const finalCheck = shouldSendReminderNow({
         now,
@@ -98,22 +104,20 @@ export const POST = handleSchedule(async (metadata) => {
         continue;
       }
 
-      // Atomically claim today's reminder slot inside a transaction to avoid duplicate sends
-      const userRef = db.collection('users').doc(uid);
-      const claimed = await db.runTransaction(async (tx) => {
-        const freshSnap = await tx.get(userRef);
-        const fresh = freshSnap.data() || {};
-        if (!fresh.emailRemindersEnabled || fresh.lastReminderDateKey === finalCheck.localDateKey) {
-          return false;
-        }
-        tx.update(userRef, {
-          lastReminderDateKey: finalCheck.localDateKey,
-          lastReminderExecutionId: String(metadata?.executionId || 'manual').slice(0, 128),
-        });
-        return true;
-      });
+      // Atomically claim today's reminder slot with a conditional UPDATE to prevent duplicate sends
+      const { data: claimedRows, error: claimErr } = await supabase
+        .from('profiles')
+        .update({
+          last_reminder_date_key: finalCheck.localDateKey,
+          last_reminder_execution_id: String(metadata?.executionId || 'manual').slice(0, 128),
+        })
+        .eq('id', uid)
+        .eq('email_reminders_enabled', true)
+        .or(`last_reminder_date_key.is.null,last_reminder_date_key.neq.${finalCheck.localDateKey}`)
+        .select('id');
 
-      if (!claimed) {
+      if (claimErr) throw claimErr;
+      if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
         skipped++;
         continue;
       }
@@ -122,7 +126,7 @@ export const POST = handleSchedule(async (metadata) => {
       const unsubscribeUrl = `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}`;
 
       const { subject, html, text } = buildReminderEmail({
-        displayName: userData.displayName || 'Operator',
+        displayName: userData.display_name || 'Operator',
         streak: streakInfo.currentStreak,
         minutesUntilMidnight: finalCheck.minutesUntilMidnight,
         localDateKey: finalCheck.localDateKey,
@@ -140,9 +144,10 @@ export const POST = handleSchedule(async (metadata) => {
         console.error(`[send-reset-reminders] SMTP send failed for uid=${uid}:`, mailErr?.message || mailErr);
         // Roll back claim so next hourly run can retry cleanly
         try {
-          await userRef.update({
-            lastReminderDateKey: prevLastReminderDateKey || FieldValue.delete(),
-          });
+          await supabase
+            .from('profiles')
+            .update({ last_reminder_date_key: prevLastReminderDateKey })
+            .eq('id', uid);
         } catch {
           // ignore rollback errors
         }
