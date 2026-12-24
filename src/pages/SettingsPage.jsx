@@ -227,7 +227,7 @@ const BugReportPanel = () => {
           )}
         </div>
 
-        <label className="bug-report-field">
+        <label className="bug-report-field bug-report-field-grow">
           <span className="bug-report-label">
             {isRecommendation ? 'RECOMMENDATION DETAILS *' : 'DESCRIPTION & STEPS TO REPRODUCE *'}
           </span>
@@ -298,9 +298,9 @@ const BugReportPanel = () => {
 };
 
 /* ─────────────────────────────────────────────────
-   ReviewPanel — matches Feedback Form.png:
-   Two side-by-side horizontal sub-windows: [FEEDBACK QR] and [RATE 5-STAR]
-   Rating has all 5 stars in one horizontal row, no white parts, with a SUBMIT button.
+   ReviewPanel — 2-column split layout:
+   Left stack: [RATE 5-STAR] above [FEEDBACK QR]
+   Right column: [BUG REPORT & RECOMMENDATION]
 ───────────────────────────────────────────────── */
 const ReviewPanel = () => {
   const { theme } = useTheme();
@@ -372,161 +372,129 @@ const ReviewPanel = () => {
   }, [theme]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '2rem', width: '100%', maxWidth: '960px', padding: '0 16px' }}>
-      {/* 1. FEEDBACK Window with QR */}
-      <div className="retro-window-compact">
-        <div className="retro-window-header">
-          <div className="window-dots">
-            <span className="window-dot" />
-            <span className="window-dot" />
-            <span className="window-dot" />
+    <div className="review-panel-grid">
+      {/* Left column: RATE stacked above FEEDBACK */}
+      <div className="review-left-stack">
+        {/* 1. RATE Window with 5 Stars */}
+        <div className="retro-window-compact review-rate-window">
+          <div className="retro-window-header">
+            <div className="window-dots">
+              <span className="window-dot" />
+              <span className="window-dot" />
+              <span className="window-dot" />
+            </div>
+            <div className="window-title">RATE</div>
           </div>
-          <div className="window-title">FEEDBACK</div>
-        </div>
-        <div
-          className="retro-window-body"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            padding: '24px 20px',
-            gap: '14px',
-          }}
-        >
-          <a
-            href={SUS_FEEDBACK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Click to open Google Forms SUS Evaluation Form"
-            style={{
-              display: 'inline-block',
-              textDecoration: 'none',
-              cursor: 'pointer',
-              borderRadius: '8px',
-            }}
-          >
-            {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt="Operations Daily Feedback QR Code"
-                className="qr-code-interactive"
-              />
-            ) : (
-              <div
-                style={{
-                  width: '180px',
-                  height: '180px',
-                  borderRadius: '8px',
-                  border: '2px solid var(--border-panel)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--text-dim)',
-                  fontSize: '0.8rem',
-                  fontFamily: 'monospace',
-                }}
-              >
-                GENERATING QR...
-              </div>
-            )}
-          </a>
-          <p style={{ fontSize: '0.78rem', opacity: 0.85, letterSpacing: '0.12em', textAlign: 'center', margin: 0, fontWeight: 600, color: 'var(--text-dim)' }}>
-            SCAN OR CLICK TO SUBMIT FEEDBACK TRANSMISSION
-          </p>
-        </div>
-      </div>
-
-      {/* 2. RATE Window with 5 Stars matching Feedback Form.png */}
-      <div className="retro-window-compact">
-        <div className="retro-window-header">
-          <div className="window-dots">
-            <span className="window-dot" />
-            <span className="window-dot" />
-            <span className="window-dot" />
-          </div>
-          <div className="window-title">RATE</div>
-        </div>
-        <div
-          className="retro-window-body"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            padding: '24px 20px',
-            gap: '16px',
-          }}
-        >
-          {/* 5 4-point stars in 1 single horizontal row centered */}
-          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '10px', margin: '0 auto' }}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                key={star}
-                type="button"
-                onClick={() => { setRating(star); setSubmittedRating(false); }}
-                style={{
-                  background: 'transparent',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  padding: '4px',
-                  cursor: 'pointer',
-                  transition: 'transform 0.2s ease',
-                }}
-                className="hover:scale-125 focus:outline-none"
-                aria-label={`Rate ${star} stars`}
-              >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill={rating >= star ? 'var(--neon)' : 'none'} stroke="var(--neon)" strokeWidth="1.5">
-                  <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
-                </svg>
-              </button>
-            ))}
-          </div>
-
-          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-            <div style={{ fontSize: '0.92rem', color: 'var(--neon)', fontWeight: 'bold', letterSpacing: '0.12em' }}>
-              RATING: {rating} / 5 STARS
+          <div className="retro-window-body review-rate-body">
+            {/* 5 4-point stars in 1 single horizontal row centered */}
+            <div className="review-stars-row">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => { setRating(star); setSubmittedRating(false); }}
+                  style={{
+                    background: 'transparent',
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    outline: 'none',
+                    padding: '4px',
+                    cursor: 'pointer',
+                    transition: 'transform 0.2s ease',
+                  }}
+                  className="hover:scale-125 focus:outline-none"
+                  aria-label={`Rate ${star} stars`}
+                >
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill={rating >= star ? 'var(--neon)' : 'none'} stroke="var(--neon)" strokeWidth="1.5">
+                    <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+                  </svg>
+                </button>
+              ))}
             </div>
 
-            {/* Explicit SUBMIT button with in-flight duplicate-click guard */}
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={async () => {
-                if (isSubmitting) return;
-                setIsSubmitting(true);
-                setSubmittedRating(false);
-                try {
-                  await saveRating(rating);
-                  setSubmittedRating(true);
-                } finally {
-                  setIsSubmitting(false);
-                }
-              }}
-              className="pill-button"
+            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+              <div style={{ fontSize: '0.92rem', color: 'var(--neon)', fontWeight: 'bold', letterSpacing: '0.12em' }}>
+                RATING: {rating} / 5 STARS
+              </div>
+
+              {/* Explicit SUBMIT button with in-flight duplicate-click guard */}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={async () => {
+                  if (isSubmitting) return;
+                  setIsSubmitting(true);
+                  setSubmittedRating(false);
+                  try {
+                    await saveRating(rating);
+                    setSubmittedRating(true);
+                  } finally {
+                    setIsSubmitting(false);
+                  }
+                }}
+                className="pill-button"
+                style={{
+                  fontSize: '0.82rem',
+                  padding: '8px 28px',
+                  opacity: isSubmitting ? 0.65 : 1,
+                  cursor: isSubmitting ? 'wait' : 'pointer',
+                }}
+              >
+                {isSubmitting ? 'TRANSMITTING...' : 'SUBMIT RATING'}
+              </button>
+
+              {submittedRating && (
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '2px', letterSpacing: '0.1em', fontWeight: 600 }}>
+                  ✔ TRANSMISSION LOGGED. THANK YOU!
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 2. FEEDBACK Window with QR */}
+        <div className="retro-window-compact review-feedback-window">
+          <div className="retro-window-header">
+            <div className="window-dots">
+              <span className="window-dot" />
+              <span className="window-dot" />
+              <span className="window-dot" />
+            </div>
+            <div className="window-title">FEEDBACK</div>
+          </div>
+          <div className="retro-window-body review-feedback-body">
+            <a
+              href={SUS_FEEDBACK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Click to open Google Forms SUS Evaluation Form"
               style={{
-                fontSize: '0.82rem',
-                padding: '8px 28px',
-                opacity: isSubmitting ? 0.65 : 1,
-                cursor: isSubmitting ? 'wait' : 'pointer',
+                display: 'inline-block',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                borderRadius: '8px',
               }}
             >
-              {isSubmitting ? 'TRANSMITTING...' : 'SUBMIT RATING'}
-            </button>
-
-            {submittedRating && (
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '2px', letterSpacing: '0.1em', fontWeight: 600 }}>
-                ✔ TRANSMISSION LOGGED. THANK YOU!
-              </div>
-            )}
+              {qrDataUrl ? (
+                <img
+                  src={qrDataUrl}
+                  alt="Operations Daily Feedback QR Code"
+                  className="qr-code-interactive"
+                />
+              ) : (
+                <div className="review-qr-placeholder">
+                  GENERATING QR...
+                </div>
+              )}
+            </a>
+            <p style={{ fontSize: '0.78rem', opacity: 0.85, letterSpacing: '0.12em', textAlign: 'center', margin: 0, fontWeight: 600, color: 'var(--text-dim)' }}>
+              SCAN OR CLICK TO SUBMIT FEEDBACK TRANSMISSION
+            </p>
           </div>
         </div>
       </div>
 
-      {/* 3. REPORT A BUG Window (full-width below FEEDBACK + RATE) */}
+      {/* Right column: BUG REPORT & RECOMMENDATION */}
       <BugReportPanel />
     </div>
   );

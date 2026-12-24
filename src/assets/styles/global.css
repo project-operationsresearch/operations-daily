@@ -980,6 +980,92 @@ body {
   align-items: center;
 }
 
+/* ─── Settings → Review 2-Column Split Layout ─── */
+.review-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 16px 24px;
+  box-sizing: border-box;
+}
+
+.review-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.review-panel-grid .retro-window-compact {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+}
+
+.review-panel-grid .review-feedback-window {
+  flex: 1 1 auto;
+}
+
+.review-panel-grid .retro-window-compact .review-rate-body,
+.review-panel-grid .retro-window-compact .review-feedback-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 18px 20px;
+  gap: 12px;
+}
+
+.review-panel-grid .review-stars-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto;
+}
+
+.review-panel-grid .qr-code-interactive,
+.review-panel-grid .review-qr-placeholder {
+  width: 156px;
+  height: 156px;
+}
+
+.review-panel-grid .review-qr-placeholder {
+  border-radius: 8px;
+  border: 2px solid var(--border-panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-family: monospace;
+}
+
+.review-panel-grid .retro-window-compact.bug-report-window {
+  height: 100%;
+  min-width: 0;
+}
+
+.review-panel-grid .retro-window-compact.bug-report-window .bug-report-body {
+  flex: 1 1 auto;
+}
+
+.review-panel-grid .bug-report-field-grow {
+  flex: 1 1 auto;
+}
+
+.review-panel-grid .bug-report-field-grow .bug-report-textarea {
+  flex: 1 1 auto;
+}
+
 /* ─── Report a Bug Panel (Dual-Theme) ─── */
 .retro-window-compact.bug-report-window {
   flex: 1 1 100%;
@@ -1050,7 +1136,7 @@ body {
 
 .bug-report-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 12px;
 }
 
@@ -2995,6 +3081,20 @@ td input:focus {
 
 /* ─── Responsive Portrait & Mobile Orientation Fixes ─── */
 @media (max-width: 900px) {
+  .review-panel-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 10px 12px 20px;
+  }
+
+  .review-left-stack {
+    gap: 16px;
+  }
+
+  .review-panel-grid .retro-window-compact.bug-report-window {
+    height: auto;
+  }
+
   .home-grid,
   .simplex-solver-grid,
   .daily-challenge-grid,
