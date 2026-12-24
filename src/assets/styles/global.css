@@ -199,24 +199,8 @@ body {
   line-height: 1.3;
 }
 
-.logo-version {
-  font-family: var(--font-retro);
-  font-size: clamp(0.8rem, 1.15vw, 1.02rem);
-  font-weight: 700;
-  letter-spacing: 0.26em;
-  color: var(--text-dim, #86efac);
-  text-transform: uppercase;
-  text-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
-  line-height: 1.2;
-}
-
 [data-theme='light'] .logo-subtitle {
   color: var(--text-main, #052e16);
-  text-shadow: none;
-}
-
-[data-theme='light'] .logo-version {
-  color: var(--text-dim, #14532d);
   text-shadow: none;
 }
 
@@ -685,6 +669,43 @@ body {
 }
 
 /* 5 Settings Cards: Account, Theme, Number Display, Review, References */
+.page-shell > .settings-page-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+}
+
+.settings-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+}
+
+.settings-version-banner {
+  margin: 2px 0 10px;
+  padding: 0 8px;
+  font-family: var(--font-retro);
+  font-size: clamp(0.76rem, 1.05vw, 0.9rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.25;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+}
+
+[data-theme='light'] .settings-version-banner {
+  color: var(--text-dim);
+  text-shadow: none;
+}
+
 .settings-grid {
   display: flex !important;
   flex-direction: row !important;
@@ -982,6 +1003,14 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.bug-report-version-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  text-transform: uppercase;
 }
 
 .bug-report-window .bug-report-type-btn {
@@ -3097,11 +3126,6 @@ td input:focus {
     letter-spacing: 0.1em;
   }
 
-  .logo-version {
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
-  }
-
   .top-return-arrow-btn {
     position: absolute;
     padding: 6px 8px;
@@ -3236,11 +3260,6 @@ td input:focus {
     letter-spacing: 0.1em;
   }
 
-  .logo-version {
-    font-size: 0.7rem;
-    letter-spacing: 0.16em;
-  }
-
   .top-return-arrow-btn {
     top: max(8px, env(safe-area-inset-top));
     left: max(10px, env(safe-area-inset-left));
@@ -3292,6 +3311,12 @@ td input:focus {
   .special-solver-grid .window-card:nth-child(5) {
     grid-column: auto;
     max-width: 100% !important;
+  }
+
+  .settings-version-banner {
+    margin: 2px 0 4px;
+    font-size: 0.7rem;
+    padding: 0 8px;
   }
 
   .solver-grid {
