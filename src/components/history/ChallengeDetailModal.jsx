@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { buildChallengePath } from '../../services/challengeRoutes';
+import { getDayKey } from '../../services/dailyChallengesService';
 import DailyModelDisplay from '../challenge/DailyModelDisplay';
 import OR2ChallengeDisplay from '../challenge/OR2ChallengeDisplay';
 import OMChallengeDisplay from '../challenge/OMChallengeDisplay';
@@ -246,7 +248,7 @@ const ChallengeDetailModal = ({ track, dateKey, record, model, onClose }) => {
 
   const handleAttemptChallenge = () => {
     if (isUnavailableDate) return;
-    navigate('/challenge', { state: { track, dateKey } });
+    navigate(buildChallengePath(track, dateKey, getDayKey()));
   };
 
   return (

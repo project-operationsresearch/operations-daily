@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
@@ -503,15 +503,26 @@ const ReviewPanel = () => {
 /* ─────────────────────────────────────────────────
    SettingsPage — 5 cards: ACCOUNT · THEME · NUMBER DISPLAY · REVIEW · REFERENCES
 ───────────────────────────────────────────────── */
+const SETTINGS_SECTIONS = ['account', 'theme', 'number-display', 'review', 'references'];
+
 const SettingsPage = () => {
   const location = useLocation();
-  const [view, setView] = useState(() => location.state?.initialView || null); // null | 'account' | 'theme' | 'number-display' | 'review' | 'references'
+  const navigate = useNavigate();
+  const { section } = useParams();
+  const view = SETTINGS_SECTIONS.includes(section) ? section : null; // null | 'account' | 'theme' | 'number-display' | 'review' | 'references'
+  const setView = (next) => navigate(next ? `/settings/${next}` : '/settings');
+  const legacyView = location.state?.initialView;
 
+  // Backwards compatibility: location.state.initialView -> /settings/<view>
   useEffect(() => {
-    if (location.state?.initialView) {
-      setView(location.state.initialView);
+    if (legacyView && SETTINGS_SECTIONS.includes(legacyView)) {
+      navigate(`/settings/${legacyView}`, { replace: true });
     }
-  }, [location.state]);
+  }, [legacyView, navigate]);
+
+  if (section && !SETTINGS_SECTIONS.includes(section)) {
+    return <Navigate to="/settings" replace />;
+  }
 
   return (
     <div className="settings-page-shell">
