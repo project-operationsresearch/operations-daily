@@ -20,12 +20,17 @@ const GoalProgrammingResults = ({ results, onReset }) => {
                   <strong>HARD SYSTEM CONSTRAINTS:</strong>
                   {step.systemConstraints.map((sc, i) => (
                     <div key={i}>
-                      {sc.coefficients.map((c, j) => (
-                        <React.Fragment key={j}>
-                          {j > 0 ? ' + ' : ''}
-                          {c}·X<sub>{j + 1}</sub>
-                        </React.Fragment>
-                      ))}{' '}
+                      {sc.coefficients.map((c, j) => {
+                        const num = Number(c);
+                        const isNeg = Number.isFinite(num) && num < 0;
+                        const absVal = Number.isFinite(num) ? Math.abs(num) : c;
+                        return (
+                          <React.Fragment key={j}>
+                            {j > 0 ? (isNeg ? ' − ' : ' + ') : isNeg ? '−' : ''}
+                            {absVal}·X<sub>{j + 1}</sub>
+                          </React.Fragment>
+                        );
+                      })}{' '}
                       {sc.relation} {sc.rhs}
                     </div>
                   ))}
@@ -42,13 +47,18 @@ const GoalProgrammingResults = ({ results, onReset }) => {
                         <td style={{ fontWeight: 700 }}>{g.label}</td>
                         <td>P<sub>{g.priority}</sub></td>
                         <td>
-                          {g.coefficients.map((c, j) => (
-                            <React.Fragment key={j}>
-                              {j > 0 ? ' + ' : ''}
-                              {c}X<sub>{j + 1}</sub>
-                            </React.Fragment>
-                          ))}{' '}
-                          + d<sub>{g.index}</sub><sup>−</sup> - d<sub>{g.index}</sub><sup>+</sup>
+                          {g.coefficients.map((c, j) => {
+                            const num = Number(c);
+                            const isNeg = Number.isFinite(num) && num < 0;
+                            const absVal = Number.isFinite(num) ? Math.abs(num) : c;
+                            return (
+                              <React.Fragment key={j}>
+                                {j > 0 ? (isNeg ? ' − ' : ' + ') : isNeg ? '−' : ''}
+                                {absVal}X<sub>{j + 1}</sub>
+                              </React.Fragment>
+                            );
+                          })}{' '}
+                          + d<sub>{g.index}</sub><sup>−</sup> − d<sub>{g.index}</sub><sup>+</sup>
                         </td>
                         <td><FractionValue value={g.target} /></td>
                         <td>{g.direction}</td>

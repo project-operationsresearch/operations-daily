@@ -126,7 +126,7 @@ const LeanQualityResults = ({ results, onReset }) => {
             return (
               <div className="solver-info-box">
                 <strong>ENGINEERING SPECIFICATIONS:</strong> LSL = {step.lsl} · USL = {step.usl} · Process Mean μ = {step.processMean} · σ<sub>within</sub> = {step.processStdDev}
-                {step.overallStdDev !== null && step.overallStdDev !== undefined ? ` · σ_overall = ${step.overallStdDev}` : ''}
+                {step.overallStdDev !== null && step.overallStdDev !== undefined ? <> · σ<sub>overall</sub> = {step.overallStdDev}</> : null}
               </div>
             );
           }
@@ -370,17 +370,17 @@ const LeanQualityResults = ({ results, onReset }) => {
         if (step.type === 'CAPABILITY_STEPS') {
           return (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">POTENTIAL CAPABILITY (C<sub>p</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cp} /></span></div>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">ACTUAL CAPABILITY (C<sub>pk</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.cpk} /></span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">POTENTIAL CAPABILITY (C<sub>p</sub>)</span><span className="solver-kpi-value">{step.cp}</span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">ACTUAL CAPABILITY (C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.cpk}</span></div>
               {step.pp !== null && step.pp !== undefined && (
                 <>
-                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>p</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.pp} /></span></div>
-                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>pk</sub>)</span><span className="solver-kpi-value"><FractionValue value={step.ppk} /></span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>p</sub>)</span><span className="solver-kpi-value">{step.pp}</span></div>
+                  <div className="solver-kpi-card"><span className="solver-kpi-label">OVERALL PERF. (P<sub>pk</sub>)</span><span className="solver-kpi-value">{step.ppk}</span></div>
                 </>
               )}
               <div className="solver-kpi-card"><span className="solver-kpi-label">UPPER / LOWER (C<sub>pu</sub> / C<sub>pl</sub>)</span><span className="solver-kpi-value">{step.cpu} / {step.cpl}</span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL (3·C<sub>pk</sub>)</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
-              <div className="solver-kpi-card"><span className="solver-kpi-label">EXPECTED DPMO</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
+              <div className="solver-kpi-card"><span className="solver-kpi-label">EXPECTED DPMO</span><span className="solver-kpi-value">{Number.isFinite(Number(step.dpmo)) ? Number(step.dpmo).toLocaleString(undefined, { maximumFractionDigits: 2 }) : step.dpmo}</span></div>
               <div className="solver-kpi-card"><span className="solver-kpi-label">IN-SPEC YIELD</span><span className="solver-kpi-value">{step.yieldPct}%</span></div>
             </div>
           );
@@ -616,7 +616,7 @@ const LeanQualityResults = ({ results, onReset }) => {
               <div className="solver-kpi-card"><span className="solver-kpi-label">PERFORMANCE (P<sub>p</sub> / P<sub>pk</sub>)</span><span className="solver-kpi-value">{step.pp} / {step.ppk}</span></div>
             )}
             <div className="solver-kpi-card"><span className="solver-kpi-label">SIGMA LEVEL</span><span className="solver-kpi-value">{step.sigmaLevel}σ</span></div>
-            <div className="solver-kpi-card"><span className="solver-kpi-label">DEFECTS PER MILLION (DPMO)</span><span className="solver-kpi-value"><FractionValue value={step.dpmo} /></span></div>
+            <div className="solver-kpi-card"><span className="solver-kpi-label">DEFECTS PER MILLION (DPMO)</span><span className="solver-kpi-value">{Number.isFinite(Number(step.dpmo)) ? Number(step.dpmo).toLocaleString(undefined, { maximumFractionDigits: 2 }) : step.dpmo}</span></div>
             <div className="solver-kpi-card"><span className="solver-kpi-label">PROCESS VERDICT</span><span className="solver-kpi-value">{step.verdict}</span></div>
           </div>
         );

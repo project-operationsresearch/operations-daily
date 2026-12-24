@@ -444,7 +444,17 @@ const SolverHistoryList = () => {
               {filteredHistory.map((item) => (
                 <li
                   key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Reload ${item.description || item.type || 'saved solve'} into solver`}
                   onClick={() => handleReload(item)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleReload(item);
+                    }
+                  }}
                   title="Click to reload this model into solver"
                   style={{
                     display: 'flex',

@@ -81,7 +81,7 @@ export function solveDualSimplex({ isMax = false, objective = [], constraints = 
   if (!isDualFeasible) {
     return {
       status: 'Dual Infeasible',
-      error: 'The initial tableau violates dual feasibility (negative coefficients exist in the objective row). The Dual Simplex method requires an initial dual-feasible basis (all z_j - c_j ≥ 0). Please solve using the Big-M Simplex or Duality solver.',
+      error: 'The initial tableau violates dual feasibility (negative coefficients exist in the objective row). The Dual Simplex method requires an initial dual-feasible basis (all zⱼ - cⱼ ≥ 0). Please solve using the Big-M Simplex or Duality solver.',
       message: 'Initial tableau is dual infeasible.',
       feasibility: 'Dual Infeasible',
       steps: [

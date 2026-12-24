@@ -3,10 +3,10 @@
  * Enables exact tableau arithmetic and clean fraction formatting (emathhelp.net style).
  */
 
-function gcd(a, b) {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y) {
+function gcdBigInt(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
     const t = y;
     y = x % y;
     x = t;
@@ -14,51 +14,133 @@ function gcd(a, b) {
   return x;
 }
 
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+function bigIntPairToFloat(num, den) {
+  const absN = num < 0n ? -num : num;
+  const absD = den < 0n ? -den : den;
+  if (absN <= MAX_SAFE_BIGINT && absD <= MAX_SAFE_BIGINT) {
+    return Number(num) / Number(den);
+  }
+  const nStr = absN.toString();
+  const dStr = absD.toString();
+  const shift = Math.max(0, Math.max(nStr.length, dStr.length) - 15);
+  const scale = 10n ** BigInt(shift);
+  const sign = (num < 0n) !== (den < 0n) ? -1 : 1;
+  return (sign * Number(absN / scale)) / Number(absD / scale);
+}
+
+function decimalStringToBigIntRatio(str) {
+  const trimmed = str.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+    throw new TypeError(`Invalid fraction input: "${str}"`);
+  }
+  if (/[eE]/.test(trimmed)) {
+    const floatVal = Number(trimmed);
+    if (!Number.isFinite(floatVal)) {
+      throw new TypeError(`Invalid non-finite fraction input: "${str}"`);
+    }
+    const f = Fraction.fromFloat(floatVal);
+    return { num: f._n, den: f._d };
+  }
+  const neg = trimmed.startsWith('-');
+  const unsigned = trimmed.replace(/^[+-]/, '');
+  const [intPart = '0', fracPart = ''] = unsigned.split('.');
+  const digits = `${intPart}${fracPart}`.replace(/^0+/, '') || '0';
+  let num = BigInt(digits);
+  const den = 10n ** BigInt(fracPart.length);
+  if (neg && num !== 0n) num = -num;
+  return { num, den };
+}
+
 export class Fraction {
   constructor(n = 0, d = 1) {
-    if (typeof n === 'string') {
-      const parts = n.trim().split('/');
-      if (parts.length === 2) {
-        n = Number(parts[0]);
-        d = Number(parts[1]);
-      } else {
-        const floatVal = Number(n);
-        if (!Number.isFinite(floatVal)) {
-          n = 0;
-          d = 1;
-        } else {
-          return Fraction.fromFloat(floatVal);
-        }
-      }
-    } else if (n instanceof Fraction) {
-      return new Fraction(n.n, n.d);
-    }
-
-    if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) {
-      this.n = 0;
-      this.d = 1;
+    if (n instanceof Fraction) {
+      this._n = n._n;
+      this._d = n._d;
       return;
     }
 
-    let num = Math.round(n);
-    let den = Math.round(d);
+    let num;
+    let den;
 
-    if (den < 0) {
+    if (typeof n === 'string') {
+      const trimmed = n.trim();
+      if (!trimmed) {
+        throw new TypeError('Invalid or blank fraction input.');
+      }
+      if (trimmed.includes('/')) {
+        const parts = trimmed.split('/');
+        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+          throw new TypeError(`Invalid fraction format: "${n}"`);
+        }
+        const left = decimalStringToBigIntRatio(parts[0]);
+        const right = decimalStringToBigIntRatio(parts[1]);
+        if (right.num === 0n) {
+          throw new RangeError('Division by zero in fraction.');
+        }
+        num = left.num * right.den;
+        den = left.den * right.num;
+      } else {
+        const ratio = decimalStringToBigIntRatio(trimmed);
+        num = ratio.num;
+        den = ratio.den;
+      }
+    } else if (typeof n === 'bigint' || typeof d === 'bigint') {
+      if (typeof n === 'number' && !Number.isFinite(n)) {
+        throw new TypeError('Invalid non-finite fraction numerator.');
+      }
+      if (typeof d === 'number' && !Number.isFinite(d)) {
+        throw new TypeError('Invalid non-finite fraction denominator.');
+      }
+      num = typeof n === 'bigint' ? n : BigInt(Math.round(n));
+      den = typeof d === 'bigint' ? d : BigInt(Math.round(d));
+      if (den === 0n) {
+        throw new RangeError('Division by zero in fraction.');
+      }
+    } else {
+      if (!Number.isFinite(n) || !Number.isFinite(d)) {
+        throw new TypeError('Invalid non-finite fraction input.');
+      }
+      if (d === 0) {
+        throw new RangeError('Division by zero in fraction.');
+      }
+      num = BigInt(Math.round(n));
+      den = BigInt(Math.round(d));
+    }
+
+    if (den < 0n) {
       num = -num;
       den = -den;
     }
 
-    const g = gcd(num, den) || 1;
-    this.n = num / g;
-    this.d = den / g;
+    const g = gcdBigInt(num, den) || 1n;
+    this._n = num / g;
+    this._d = den / g;
+  }
+
+  get n() {
+    return Number(this._n);
+  }
+
+  get d() {
+    return Number(this._d);
+  }
+
+  toJSON() {
+    return {
+      n: this.n,
+      d: this.d,
+      exact: this.toString(),
+    };
   }
 
   static fromFloat(val, maxDenominator = 10000) {
-    if (!Number.isFinite(val) || Math.abs(val) < 1e-12) return new Fraction(0, 1);
-    const sign = val < 0 ? -1 : 1;
+    if (!Number.isFinite(val) || Math.abs(val) < 1e-12) return new Fraction(0n, 1n);
+    const sign = val < 0 ? -1n : 1n;
     let x = Math.abs(val);
 
-    // Continuous fraction approximation
+    // Continued fraction approximation
     let m00 = 1, m01 = 0, m10 = 0, m11 = 1;
     while (x > 0 && m10 * Math.floor(x) + m11 <= maxDenominator) {
       const a = Math.floor(x);
@@ -73,74 +155,94 @@ export class Fraction {
       if (x > 1e12) break; // Avoid infinite loop on irrational values
     }
 
-    const num = sign * m00;
-    const den = m10;
+    const num = sign * BigInt(m00);
+    const den = BigInt(m10 || 1);
     return new Fraction(num, den);
   }
 
   add(other) {
-    const o = other instanceof Fraction ? other : new Fraction(other);
-    return new Fraction(this.n * o.d + o.n * this.d, this.d * o.d);
+    const o = other instanceof Fraction ? other : toFraction(other);
+    return new Fraction(this._n * o._d + o._n * this._d, this._d * o._d);
   }
 
   sub(other) {
-    const o = other instanceof Fraction ? other : new Fraction(other);
-    return new Fraction(this.n * o.d - o.n * this.d, this.d * o.d);
+    const o = other instanceof Fraction ? other : toFraction(other);
+    return new Fraction(this._n * o._d - o._n * this._d, this._d * o._d);
   }
 
   mul(other) {
-    const o = other instanceof Fraction ? other : new Fraction(other);
-    return new Fraction(this.n * o.n, this.d * o.d);
+    const o = other instanceof Fraction ? other : toFraction(other);
+    return new Fraction(this._n * o._n, this._d * o._d);
   }
 
   div(other) {
-    const o = other instanceof Fraction ? other : new Fraction(other);
-    if (o.n === 0) throw new Error('Division by zero fraction');
-    return new Fraction(this.n * o.d, this.d * o.n);
+    const o = other instanceof Fraction ? other : toFraction(other);
+    if (o._n === 0n) throw new RangeError('Division by zero fraction');
+    return new Fraction(this._n * o._d, this._d * o._n);
   }
 
   neg() {
-    return new Fraction(-this.n, this.d);
+    return new Fraction(-this._n, this._d);
   }
 
   abs() {
-    return new Fraction(Math.abs(this.n), this.d);
+    return new Fraction(this._n < 0n ? -this._n : this._n, this._d);
   }
 
   toNumber() {
-    return this.n / this.d;
+    return bigIntPairToFloat(this._n, this._d);
   }
 
   isZero() {
-    return this.n === 0;
+    return this._n === 0n;
   }
 
   isPositive() {
-    return this.n > 0;
+    return this._n > 0n;
   }
 
   isNegative() {
-    return this.n < 0;
+    return this._n < 0n;
   }
 
   isInteger() {
-    return this.d === 1;
+    return this._d === 1n;
   }
 
   equals(other) {
-    const o = other instanceof Fraction ? other : new Fraction(other);
-    return this.n === o.n && this.d === o.d;
+    const o = other instanceof Fraction ? other : toFraction(other);
+    return this._n === o._n && this._d === o._d;
   }
 
   toString() {
-    if (this.d === 1) return `${this.n}`;
-    return `${this.n}/${this.d}`;
+    if (this._d === 1n) return `${this._n}`;
+    return `${this._n}/${this._d}`;
   }
 
   toDisplayString() {
-    if (this.d === 1) return `${this.n}`;
-    return `${this.n}/${this.d}`;
+    if (this._d === 1n) return `${this._n}`;
+    return `${this._n}/${this._d}`;
   }
+}
+
+export function parseStrictFraction(val) {
+  if (val instanceof Fraction) return val;
+  if (val === null || val === undefined) {
+    throw new TypeError('Invalid or blank fraction input.');
+  }
+  if (typeof val === 'string' && val.trim() === '') {
+    throw new TypeError('Invalid or blank fraction input.');
+  }
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val)) {
+      throw new TypeError('Invalid non-finite fraction input.');
+    }
+    return Fraction.fromFloat(val);
+  }
+  if (val && typeof val === 'object' && 'n' in val && 'd' in val) {
+    return new Fraction(val.n, val.d);
+  }
+  return new Fraction(val);
 }
 
 export function toFraction(val) {

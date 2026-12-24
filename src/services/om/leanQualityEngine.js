@@ -1364,11 +1364,28 @@ export function solveTpmPmSmed(payload = {}) {
   const pmCompliancePct = Math.min(100, (completedPm / scheduledPm) * 100);
 
   // Optional Weibull reliability check
-  const rawBeta = payload.weibullBeta !== '' && payload.weibullBeta !== null && payload.weibullBeta !== undefined ? Number(payload.weibullBeta) : null;
-  const rawEta = payload.weibullEta !== '' && payload.weibullEta !== null && payload.weibullEta !== undefined ? Number(payload.weibullEta) : null;
-  const rawT = payload.weibullTime !== '' && payload.weibullTime !== null && payload.weibullTime !== undefined ? Number(payload.weibullTime) : null;
+  const hasBeta = payload.weibullBeta !== '' && payload.weibullBeta !== null && payload.weibullBeta !== undefined && String(payload.weibullBeta).trim() !== '';
+  const hasEta = payload.weibullEta !== '' && payload.weibullEta !== null && payload.weibullEta !== undefined && String(payload.weibullEta).trim() !== '';
+  const hasT = payload.weibullTime !== '' && payload.weibullTime !== null && payload.weibullTime !== undefined && String(payload.weibullTime).trim() !== '';
+  const anyWeibull = hasBeta || hasEta || hasT;
+
   let weibull = null;
-  if (rawBeta !== null && rawEta !== null && rawT !== null && rawBeta > 0 && rawEta > 0 && rawT >= 0) {
+  if (anyWeibull) {
+    if (!hasBeta || !hasEta || !hasT) {
+      return { error: 'Weibull Reliability requires all three parameters: Shape (β > 0), Scale (η > 0), and Mission Time (t ≥ 0).' };
+    }
+    const rawBeta = Number(payload.weibullBeta);
+    const rawEta = Number(payload.weibullEta);
+    const rawT = Number(payload.weibullTime);
+    if (!Number.isFinite(rawBeta) || rawBeta <= 0) {
+      return { error: 'Weibull Shape parameter (β) must be > 0.' };
+    }
+    if (!Number.isFinite(rawEta) || rawEta <= 0) {
+      return { error: 'Weibull Scale parameter (η) must be > 0.' };
+    }
+    if (!Number.isFinite(rawT) || rawT < 0) {
+      return { error: 'Weibull Mission Time (t) must be ≥ 0.' };
+    }
     const ratio = rawT / rawEta;
     const r = Math.exp(-(ratio ** rawBeta));
     const f = 1 - r;

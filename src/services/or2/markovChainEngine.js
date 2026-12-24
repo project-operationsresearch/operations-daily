@@ -6,7 +6,7 @@
  * 3. ABSORBING (Canonical (I,0; R,Q), Fundamental Matrix N = (I-Q)^-1, t = N*1, B = N*R)
  */
 
-import { Fraction, toFraction } from '../fractionUtils.js';
+import { Fraction, toFraction, parseStrictFraction } from '../fractionUtils.js';
 
 function parseStochasticMatrix(matrix, states) {
   const n = matrix.length;
@@ -24,7 +24,16 @@ function parseStochasticMatrix(matrix, states) {
     const row = [];
     let rowSum = new Fraction(0, 1);
     for (let j = 0; j < n; j++) {
-      const f = toFraction(matrix[i][j] ?? 0);
+      const raw = matrix[i][j];
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return { error: `Transition probability P[${labels[i]} → ${labels[j]}] cannot be blank.` };
+      }
+      let f;
+      try {
+        f = parseStrictFraction(raw);
+      } catch {
+        return { error: `Invalid transition probability P[${labels[i]} → ${labels[j]}]. Enter a valid number or fraction.` };
+      }
       if (f.isNegative()) {
         return { error: `Transition probability P[${labels[i]} → ${labels[j]}] cannot be negative.` };
       }

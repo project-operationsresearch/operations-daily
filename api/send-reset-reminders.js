@@ -15,6 +15,24 @@ import {
 import { CURRENT_RELEASE } from '../shared/releaseNotes.js';
 
 export const POST = handleSchedule(async (metadata) => {
+  // Skip stale replayed deliveries (e.g. post-outage catch-up) older than 45 minutes
+  if (metadata?.scheduledAt) {
+    const scheduledMs =
+      metadata.scheduledAt instanceof Date
+        ? metadata.scheduledAt.getTime()
+        : Date.parse(metadata.scheduledAt);
+    if (Number.isFinite(scheduledMs) && Date.now() - scheduledMs > 45 * 60 * 1000) {
+      console.warn(
+        JSON.stringify({
+          event: 'daily-reset-reminders-skipped-stale',
+          executionId: metadata?.executionId || null,
+          scheduledAt: metadata.scheduledAt,
+        })
+      );
+      return;
+    }
+  }
+
   const hasRequiredEnv =
     isSupabaseAdminConfigured() &&
     Boolean((process.env.GMAIL_USER || '').trim()) &&
@@ -29,12 +47,28 @@ export const POST = handleSchedule(async (metadata) => {
   const supabase = getSupabaseAdmin();
   const now = new Date();
   const appUrl = getPublicAppUrl();
+  const cutoffDateKey = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  // Cache auth.users email lookups within a single run so Phase 1 and Phase 2 share verified emails
+  const verifiedEmailCache = new Map();
+  async function getVerifiedAuthEmail(uid) {
+    if (verifiedEmailCache.has(uid)) return verifiedEmailCache.get(uid);
+    const { data, error } = await supabase.auth.admin.getUserById(uid);
+    if (error || !data?.user?.email_confirmed_at) {
+      verifiedEmailCache.set(uid, null);
+      return null;
+    }
+    const verified = typeof data.user.email === 'string' ? data.user.email.trim() : '';
+    const result = verified.length >= 3 ? verified : null;
+    verifiedEmailCache.set(uid, result);
+    return result;
+  }
 
   // Hourly query also keeps free-tier Supabase Postgres active
   const { data: optedInUsers, error: queryErr } = await supabase
     .from('profiles')
     .select(
-      'id, email, display_name, reminder_timezone, reminder_hours_before_reset, reminder_only_when_streak_at_risk, last_reminder_date_key'
+      'id, display_name, reminder_timezone, reminder_hours_before_reset, reminder_only_when_streak_at_risk, last_reminder_date_key'
     )
     .eq('email_reminders_enabled', true);
 
@@ -51,12 +85,6 @@ export const POST = handleSchedule(async (metadata) => {
   for (const userData of optedInUsers || []) {
     checked++;
     const uid = userData.id;
-    const email = typeof userData.email === 'string' ? userData.email.trim() : '';
-
-    if (!email) {
-      skipped++;
-      continue;
-    }
 
     const timeZone = userData.reminder_timezone || 'UTC';
     const leadHours = userData.reminder_hours_before_reset ?? 2;
@@ -84,8 +112,10 @@ export const POST = handleSchedule(async (metadata) => {
         .from('challenge_solves')
         .select('date_key, is_live_solve, solved_at')
         .eq('user_id', uid)
+        .eq('is_live_solve', true)
+        .gte('date_key', cutoffDateKey)
         .order('date_key', { ascending: false })
-        .limit(90);
+        .limit(2000);
 
       if (chalErr) throw chalErr;
 
@@ -102,6 +132,12 @@ export const POST = handleSchedule(async (metadata) => {
       });
 
       if (!finalCheck.eligible) {
+        skipped++;
+        continue;
+      }
+
+      const email = await getVerifiedAuthEmail(uid);
+      if (!email) {
         skipped++;
         continue;
       }
@@ -171,7 +207,7 @@ export const POST = handleSchedule(async (metadata) => {
   if (releaseEmailEnabled) {
     const { data: releaseSubscribers, error: releaseQueryErr } = await supabase
       .from('profiles')
-      .select('id, email, display_name, last_emailed_release_version')
+      .select('id, display_name, last_emailed_release_version')
       .eq('email_release_updates_enabled', true)
       .or(`last_emailed_release_version.is.null,last_emailed_release_version.neq.${releaseVersion}`);
 
@@ -184,7 +220,7 @@ export const POST = handleSchedule(async (metadata) => {
       for (const userData of releaseSubscribers || []) {
         releaseChecked++;
         const uid = userData.id;
-        const email = typeof userData.email === 'string' ? userData.email.trim() : '';
+        const email = await getVerifiedAuthEmail(uid);
         if (!email) {
           releaseSkipped++;
           continue;

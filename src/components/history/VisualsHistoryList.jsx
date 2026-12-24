@@ -401,7 +401,17 @@ const VisualsHistoryList = () => {
                 return (
                   <li
                     key={item.id}
+                    role="button"
+                    tabIndex={isEditing ? -1 : 0}
+                    aria-label={`Reload ${item.description || modMeta?.title || 'saved visual'} into Visuals`}
                     onClick={() => handleReload(item)}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget || isEditing) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleReload(item);
+                      }
+                    }}
                     title={isEditing ? 'Editing label' : 'Click to reload this diagram into Visuals'}
                     style={{
                       display: 'flex',

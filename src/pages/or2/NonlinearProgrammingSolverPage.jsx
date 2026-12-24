@@ -13,7 +13,14 @@ import { generateRandomNLPProblem } from '../../services/or2ProblemGenerators';
 import { saveSolveRecord } from '../../services/api';
 import { checkMatchesCurrentDailyProblem, isPastDailyDate } from '../../services/dailyChallengesService';
 
-const DEFAULT_NLP = generateRandomNLPProblem('PARABOLIC_2D_KKT');
+const DEFAULT_NLP = (() => {
+  const candidate = generateRandomNLPProblem('PARABOLIC_2D_KKT');
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (checkMatchesCurrentDailyProblem('NLP', candidate, todayKey)?.isMatch) {
+    return { ...candidate, d: String(Number(candidate.d) + 3), e: String(Number(candidate.e) + 2) };
+  }
+  return candidate;
+})();
 
 const NonlinearProgrammingSolverPage = () => {
   const location = useLocation();

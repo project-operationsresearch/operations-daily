@@ -118,7 +118,7 @@ export const REFERENCES_CATALOG = [
     courses: ['OM', 'VISUALS'],
     summary:
       'Canonical Value Stream Mapping (VSM) workbook covering Takt time, Pacemaker, Heijunka, Supermarkets, and Current/Future-State mapping.',
-    url: 'https://www.lean.org/store/book/learning-to-see/',
+    url: 'https://books.google.com/books?vid=ISBN9780966784305',
     tags: ['VSM', 'Takt Time', 'Heijunka', 'Supermarket', 'Lean'],
   },
   {
@@ -162,7 +162,7 @@ export const REFERENCES_CATALOG = [
     courses: ['OM', 'VISUALS'],
     summary:
       'Comprehensive handbook covering both the 7 Basic QC Tools (Fishbone, Pareto, SPC, Histogram, Scatter, Check Sheet) and the New 7 Management & Planning Tools (Affinity, Relations Digraph, Tree, Matrix, Prioritization, PDPC, Activity Network).',
-    url: 'https://asq.org/quality-press/display-item?item=H1592',
+    url: 'https://books.google.com/books?vid=ISBN9780873896399',
     tags: ['New 7 QC', '7 QC Tools', 'Affinity', 'PDPC', 'Matrix', 'Fishbone'],
   },
   {
@@ -195,7 +195,7 @@ export const REFERENCES_CATALOG = [
     courses: ['OM', 'OR I'],
     summary:
       'Canonical textbook for deterministic and stochastic scheduling—SPT, EDD, WSPT, Moore–Hodgson minimum tardy jobs, Johnson’s flow-shop rule, and parallel-machine LPT heuristics.',
-    url: 'https://link.springer.com/book/10.1007/978-3-031-05921-6',
+    url: 'https://books.google.com/books?vid=ISBN9783031059216',
     tags: ['Scheduling', 'SPT/EDD', 'Moore-Hodgson', 'Johnson Rule', 'LPT'],
   },
   {
@@ -260,6 +260,7 @@ export const REFERENCES_CATALOG = [
     title: 'PHPSimplex',
     authorOrOrg: 'PHPSimplex · Web Optimization Tool',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I'],
     summary:
       'Interactive web solver for two-phase Simplex, Big-M, and 2-variable graphical linear programming with tableau-by-tableau verification.',
@@ -271,6 +272,7 @@ export const REFERENCES_CATALOG = [
     title: 'ATOZMath — Operations Research',
     authorOrOrg: 'ATOZMath · Step-by-Step Calculators',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II'],
     summary:
       'Step-by-step online calculators covering Simplex, Dual Simplex, Transportation (NWCM/VAM), Assignment, Game Theory, PERT/CPM, and Queueing.',
@@ -282,6 +284,7 @@ export const REFERENCES_CATALOG = [
     title: 'NEOS Server',
     authorOrOrg: 'University of Wisconsin–Madison · Optimization Service',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II'],
     summary:
       'Free internet-based service for solving large-scale LP, MILP, nonlinear, and stochastic optimization problems with state-of-the-art academic and commercial solvers.',
@@ -293,6 +296,7 @@ export const REFERENCES_CATALOG = [
     title: 'Desmos Graphing Calculator',
     authorOrOrg: 'Desmos · Interactive Geometry & Plotting',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II'],
     summary:
       'Fast browser-based graphing tool ideal for plotting 2D LP feasible regions, half-space inequalities, iso-profit lines, and parabolic/quadratic curves.',
@@ -304,6 +308,7 @@ export const REFERENCES_CATALOG = [
     title: 'Wolfram|Alpha',
     authorOrOrg: 'Wolfram Research · Computational Knowledge Engine',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II', 'OM'],
     summary:
       'Symbolic and numeric computation engine for linear optimization, matrix powers, steady-state Markov eigenvectors, derivatives, Lagrange multipliers, and statistics.',
@@ -315,6 +320,7 @@ export const REFERENCES_CATALOG = [
     title: 'Graph Online',
     authorOrOrg: 'Graph Online · Network & Graph Visualizer',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II'],
     summary:
       'Interactive browser canvas to construct directed/weighted graphs and visualize shortest paths, maximum flows, spanning trees, and stagecoach networks.',
@@ -326,6 +332,7 @@ export const REFERENCES_CATALOG = [
     title: 'Minitab',
     authorOrOrg: 'Minitab · Statistical & Quality Software',
     category: 'SOLVERS',
+    platform: 'DESKTOP',
     courses: ['OM', 'OR II'],
     summary:
       'Industry-standard statistical and Six Sigma software for SPC control charts, process capability (Cp/Cpk), regression, time-series forecasting, and reliability analysis.',
@@ -337,6 +344,7 @@ export const REFERENCES_CATALOG = [
     title: 'POM-QM for Windows',
     authorOrOrg: 'Howard J. Weiss · Pearson Education',
     category: 'SOLVERS',
+    platform: 'DESKTOP',
     courses: ['OR I', 'OR II', 'OM'],
     summary:
       'Classic academic decision-sciences and operations management software covering LP/IP, transportation, assignment, PERT/CPM, queueing, inventory, scheduling, layout, and forecasting.',
@@ -348,6 +356,7 @@ export const REFERENCES_CATALOG = [
     title: 'Warteschlangensimulator',
     authorOrOrg: 'Alexander Herzog · Open-Source Queueing Simulator',
     category: 'SOLVERS',
+    platform: 'DESKTOP',
     courses: ['OR II'],
     summary:
       'Open-source queueing theory calculator and discrete-event simulator supporting M/M/1, M/M/s, M/G/1, G/G/c, Erlang distributions, and visual queueing network models.',
@@ -359,6 +368,7 @@ export const REFERENCES_CATALOG = [
     title: 'eMathHelp',
     authorOrOrg: 'eMathHelp · Step-by-Step Math & LP Calculators',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II'],
     summary:
       'Free step-by-step web calculators for Simplex, Big-M, and Two-Phase linear programming alongside matrix algebra, derivatives, and multivariable optimization tools.',
@@ -370,6 +380,7 @@ export const REFERENCES_CATALOG = [
     title: 'PMCalculators',
     authorOrOrg: 'PMCalculators · Project Management Calculators',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OM'],
     summary:
       'Online project management calculators for PERT three-point estimates, CPM critical path and float analysis, earned value metrics, and schedule variance.',
@@ -381,6 +392,7 @@ export const REFERENCES_CATALOG = [
     title: 'GeoGebra 3D Calculator',
     authorOrOrg: 'GeoGebra',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II', 'VISUALS'],
     summary:
       'Interactive 3D graphing calculator for plotting 3D LP polytopes, half-space planes, and 3D nonlinear optimization surfaces.',
@@ -392,6 +404,7 @@ export const REFERENCES_CATALOG = [
     title: 'VisuAlgo',
     authorOrOrg: 'National University of Singapore',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'VISUALS'],
     summary:
       'Step-by-step interactive algorithm animations for Dijkstra’s Shortest Path, Max-Flow/Min-Cut, and graph traversals.',
@@ -402,7 +415,7 @@ export const REFERENCES_CATALOG = [
     id: 'google-or-tools',
     title: 'Google OR-Tools',
     authorOrOrg: 'Google · Open-Source Optimization Suite',
-    category: 'SOLVERS',
+    category: 'COURSES',
     courses: ['OR I', 'OR II', 'OM'],
     summary:
       'Open-source optimization library and guides for LP, MIP, Assignment, Network Flows, Routing, and CP-SAT Scheduling.',
@@ -414,6 +427,7 @@ export const REFERENCES_CATALOG = [
     title: 'diagrams.net (draw.io)',
     authorOrOrg: 'JGraph · Free Open-Source Diagramming',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OM', 'VISUALS'],
     summary:
       'Free browser diagram editor with built-in shape libraries for Value Stream Mapping, Flowcharts, Fishbone (Ishikawa), Decision Trees, and Facility Layouts.',
@@ -425,6 +439,7 @@ export const REFERENCES_CATALOG = [
     title: 'Visual Paradigm Online — VSM & Diagram Suite',
     authorOrOrg: 'Visual Paradigm',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OM', 'VISUALS'],
     summary:
       'Online Value Stream Mapping, PERT/CPM flowchart, Fishbone, and Lean diagramming templates.',
@@ -436,6 +451,7 @@ export const REFERENCES_CATALOG = [
     title: 'Mermaid Live Editor',
     authorOrOrg: 'Mermaid.js · Text-to-Diagram Visualizer',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR I', 'OR II', 'OM', 'VISUALS'],
     summary:
       'Browser-based live renderer for Flowcharts, Gantt/PERT schedules, Markov state diagrams, and Decision Trees.',
@@ -447,6 +463,7 @@ export const REFERENCES_CATALOG = [
     title: 'Lucidchart',
     authorOrOrg: 'Lucid Software · Process & QC Diagramming',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OM', 'VISUALS'],
     summary:
       'Collaborative web diagramming tool with templates for Value Stream Maps, Flowcharts, Fishbone/5 Whys, and SIPOC.',
@@ -458,6 +475,7 @@ export const REFERENCES_CATALOG = [
     title: 'QI Macros — 7 Basic QC Tools & Lean Templates',
     authorOrOrg: 'KnowWare International',
     category: 'SOLVERS',
+    platform: 'DESKTOP',
     courses: ['OM', 'VISUALS'],
     summary:
       'Visual references and templates for Fishbone/Ishikawa diagrams, Pareto charts, SPC Control Charts, Histograms, Scatter plots, and Value Stream Maps.',
@@ -469,6 +487,7 @@ export const REFERENCES_CATALOG = [
     title: 'SilverDecisions',
     authorOrOrg: 'SilverDecisions · Open-Source Decision Tree Tool',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR II', 'VISUALS'],
     summary:
       'Free open-source browser editor for building and solving decision trees with automatic rollback expected value (EMV) evaluation and sensitivity checks.',
@@ -480,6 +499,7 @@ export const REFERENCES_CATALOG = [
     title: 'Gambit',
     authorOrOrg: 'The Gambit Project · Open-Source Game Theory Software',
     category: 'SOLVERS',
+    platform: 'DESKTOP',
     courses: ['OR II'],
     summary:
       'Open-source software suite for analyzing finite normal-form and extensive-form games, iterated dominance reduction, saddle points, and mixed-strategy Nash equilibria.',
@@ -491,6 +511,7 @@ export const REFERENCES_CATALOG = [
     title: 'Markov Chains — Explained Visually (Setosa)',
     authorOrOrg: 'Victor Powell & Lewis Lehe · Explained Visually',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OR II', 'VISUALS'],
     summary:
       'Interactive browser visualizer demonstrating Markov state transition matrices, live state-hopping animations, and convergence to steady-state distributions.',
@@ -502,6 +523,7 @@ export const REFERENCES_CATALOG = [
     title: 'Miro',
     authorOrOrg: 'Miro · Collaborative Visual Workspace',
     category: 'SOLVERS',
+    platform: 'WEB',
     courses: ['OM', 'VISUALS'],
     summary:
       'Online collaborative whiteboard featuring templates for Affinity Diagrams, Prioritization Matrices, Tree/PDPC contingency boards, Fishbone diagrams, and Value Stream Maps.',
@@ -544,15 +566,15 @@ export const REFERENCES_CATALOG = [
     tags: ['Python', 'COIN-OR', 'LP Modeling', 'Integer Programming'],
   },
   {
-    id: 'asq-quality-resources',
-    title: 'ASQ Quality Resources',
-    authorOrOrg: 'American Society for Quality',
+    id: 'nist-pmc-quality-tools',
+    title: 'NIST/SEMATECH — Process & Product Monitoring and Control',
+    authorOrOrg: 'NIST · Statistical Quality Control Handbook (Ch. 6)',
     category: 'COURSES',
     courses: ['OM', 'VISUALS'],
     summary:
-      'Authoritative open guides for the 7 Basic QC Tools (Fishbone, Pareto, Control Charts, Histograms, Flowcharts), 5 Whys, and Value Stream Mapping.',
-    url: 'https://asq.org/quality-resources',
-    tags: ['7 QC Tools', 'Fishbone', '5 Whys', 'VSM', 'Quality'],
+      'Open public-domain handbook chapter covering statistical process control (SPC) charts, process capability (Cp/Cpk), control-limit derivations, and quality monitoring tools.',
+    url: 'https://www.itl.nist.gov/div898/handbook/pmc/pmc.htm',
+    tags: ['SPC', 'Control Charts', 'Capability', 'Quality', 'NIST', 'Open Access'],
   },
   {
     id: 'lei-lean-lexicon',
@@ -562,7 +584,7 @@ export const REFERENCES_CATALOG = [
     courses: ['OM', 'VISUALS'],
     summary:
       'Canonical glossary of Lean and VSM terminology (Takt Time, Kaizen Burst, Kanban, Heijunka, Supermarket, Lead Time, PCE).',
-    url: 'https://www.lean.org/lexicon-terms/',
+    url: 'https://books.google.com/books?vid=ISBN0966784367',
     tags: ['Lean Lexicon', 'Takt Time', 'Kanban', 'Heijunka', 'VSM'],
   },
   {
@@ -629,10 +651,14 @@ export const filterReferences = (
     }
     if (!q) return true;
 
+    const platformLabel =
+      item.platform === 'WEB' ? 'web app' : item.platform === 'DESKTOP' ? 'desktop' : '';
     const haystack = [
       item.title,
       item.authorOrOrg,
       item.summary,
+      item.platform || '',
+      platformLabel,
       ...(item.tags || []),
       ...(item.courses || []),
     ]

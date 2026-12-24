@@ -144,11 +144,11 @@ const MATH_TOKEN_REGEX = new RegExp(
     // 2. Special shorthand M/Ek/1 -> M/E + <sub>k</sub> + /1
     '(M\\/Ek\\/1)',
     // 3. Braced subscript with optional chained superscript: e.g. max_{0 <= k <= floor(w/3)}, a_{ij}^2
-    '((?<![A-Za-z0-9_/.:-])[A-Za-z\\u0370-\\u03FF\\u2200-\\u22FF][A-Za-z0-9]{0,5})_\\{([^}]+)\\}(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
-    // 4. Single-char math base + subscript + optional chained superscript: e.g. L_q, W_q^(M/M/c), σ_DLT, d_1^-
-    '((?<![A-Za-z0-9_/.:-])[A-Za-z\\u0370-\\u03FF])_([a-z0-9]+|[A-Z]{1,3}(?![A-Za-z]))(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
+    '((?<![A-Za-z0-9_.:-])[A-Za-z\\u0370-\\u03FF\\u2200-\\u22FF][A-Za-z0-9]{0,5})_\\{([^}]+)\\}(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
+    // 4. Single-char math base + subscript + optional chained superscript: e.g. L_q, W_q^(M/M/c), σ_DLT, d_1^-, C_p/C_pk
+    '((?<![A-Za-z0-9_.:-])[A-Za-z\\u0370-\\u03FF])_([a-z0-9]+|[A-Z]{1,3}(?![A-Za-z]))(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
     // 5. Short multi-char math base (2-6 chars) + lowercase/digit sub + optional chained sup: e.g. EOQ_k, EF_pred, Regret_ij
-    '((?<![A-Za-z0-9_/.:-])[A-Za-z]{2,6})_([a-z0-9]+)(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
+    '((?<![A-Za-z0-9_.:-])[A-Za-z]{2,6})_([a-z0-9]+)(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
     // 6. Parenthesized math expression + subscript + optional chained sup: e.g. (Aw)_i, (x + y)_0, (λ/μ)_k^2
     '(\\([^)\\s]{1,16}\\))_([a-z0-9]+|[A-Z]{1,3}(?![A-Za-z])|\\{[^}]+\\})(?:\\^(?:\\(([^)]+)\\)|\\{([^}]+)\\}|([A-Za-z0-9\\u0370-\\u03FF+*\\-]+)))?',
     // 7. Standalone superscript attached to math base/closing paren/Unicode sub: e.g. P^3, π^(3), (λ/μ)^s, P₀^(M/M/c), e^-λ

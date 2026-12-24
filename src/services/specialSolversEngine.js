@@ -90,19 +90,65 @@ export function solveTransportation({
   method = 'NORTH-WEST CORNER',
   isMax = false,
 }) {
+  if (!Array.isArray(supply) || !Array.isArray(demand) || supply.length === 0 || demand.length === 0) {
+    return { error: 'Supply and demand arrays cannot be empty.' };
+  }
   const m = supply.length;
   const n = demand.length;
 
-  const totalSupply = supply.reduce((a, b) => a + b, 0);
-  const totalDemand = demand.reduce((a, b) => a + b, 0);
+  const parsedSupply = [];
+  for (let i = 0; i < m; i++) {
+    const raw = supply[i];
+    if (raw === null || raw === undefined || String(raw).trim() === '') {
+      return { error: `Supply entry for O${i + 1} cannot be blank.` };
+    }
+    const val = Number(raw);
+    if (!Number.isFinite(val) || val < 0) {
+      return { error: `Supply entry for O${i + 1} must be a non-negative number.` };
+    }
+    parsedSupply.push(val);
+  }
+
+  const parsedDemand = [];
+  for (let j = 0; j < n; j++) {
+    const raw = demand[j];
+    if (raw === null || raw === undefined || String(raw).trim() === '') {
+      return { error: `Demand entry for D${j + 1} cannot be blank.` };
+    }
+    const val = Number(raw);
+    if (!Number.isFinite(val) || val < 0) {
+      return { error: `Demand entry for D${j + 1} must be a non-negative number.` };
+    }
+    parsedDemand.push(val);
+  }
+
+  const parsedCost = [];
+  for (let i = 0; i < m; i++) {
+    const row = [];
+    for (let j = 0; j < n; j++) {
+      const raw = costMatrix?.[i]?.[j];
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return { error: `Cost entry at (O${i + 1}, D${j + 1}) cannot be blank.` };
+      }
+      const val = Number(raw);
+      if (!Number.isFinite(val)) {
+        return { error: `Cost entry at (O${i + 1}, D${j + 1}) must be a valid finite number.` };
+      }
+      row.push(val);
+    }
+    parsedCost.push(row);
+  }
+
+  const totalSupply = parsedSupply.reduce((a, b) => a + b, 0);
+  const totalDemand = parsedDemand.reduce((a, b) => a + b, 0);
 
   if (totalSupply <= 0 || totalDemand <= 0) {
     return { error: 'Total supply and total demand must be positive numbers.' };
   }
 
-  let balancedCost = costMatrix.map((row) => [...row]);
-  let balancedSupply = [...supply];
-  let balancedDemand = [...demand];
+  let balancedCost = parsedCost.map((row) => [...row]);
+  let balancedSupply = [...parsedSupply];
+  let balancedDemand = [...parsedDemand];
   let dummyAdded = null;
 
   if (totalSupply > totalDemand) {
@@ -484,10 +530,27 @@ export function solveAssignment({ costMatrix, isMax = false }) {
     dummyAdded = { type: 'TASK', count: size - originalCols };
   }
 
+  const parsedOriginalMatrix = [];
+  for (let r = 0; r < originalRows; r++) {
+    const row = [];
+    for (let c = 0; c < originalCols; c++) {
+      const raw = costMatrix[r]?.[c];
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return { error: `Cost entry at row Y${r + 1}, column X${c + 1} cannot be blank.` };
+      }
+      const val = Number(raw);
+      if (!Number.isFinite(val)) {
+        return { error: `Cost entry at row Y${r + 1}, column X${c + 1} must be a valid finite number.` };
+      }
+      row.push(val);
+    }
+    parsedOriginalMatrix.push(row);
+  }
+
   let matrix = Array.from({ length: size }, (_, r) =>
     Array.from({ length: size }, (_, c) => {
-      const val = costMatrix[r]?.[c];
-      return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+      if (r >= originalRows || c >= originalCols) return 0;
+      return parsedOriginalMatrix[r][c];
     })
   );
 
@@ -586,7 +649,7 @@ export function solveAssignment({ costMatrix, isMax = false }) {
     if (c === -1 || c === undefined) continue;
     const isDummyWorker = r >= originalRows;
     const isDummyTask = c >= originalCols;
-    const origCost = isDummyWorker || isDummyTask ? 0 : (costMatrix[r]?.[c] ?? 0);
+    const origCost = isDummyWorker || isDummyTask ? 0 : parsedOriginalMatrix[r][c];
     totalCost += origCost;
     assignments.push({
       worker: isDummyWorker ? `Dummy W${r + 1}` : `Y${r + 1}`,

@@ -9,7 +9,7 @@
  * 5. General m x n Mixed Strategy via LP Transformation + solveBigM
  */
 
-import { Fraction, toFraction } from '../fractionUtils.js';
+import { Fraction, toFraction, parseStrictFraction } from '../fractionUtils.js';
 import { solveBigM } from '../bigMEngine.js';
 
 export function solveGameTheory({ rowLabels = [], colLabels = [], payoffMatrix = [] }) {
@@ -26,9 +26,22 @@ export function solveGameTheory({ rowLabels = [], colLabels = [], payoffMatrix =
     String(colLabels[j] || `B${j + 1}`).trim().toUpperCase()
   );
 
-  const M = payoffMatrix.map((row) =>
-    Array.from({ length: n }, (_, j) => toFraction(row?.[j] ?? 0))
-  );
+  const M = [];
+  for (let i = 0; i < m; i++) {
+    const row = [];
+    for (let j = 0; j < n; j++) {
+      const raw = payoffMatrix[i]?.[j];
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return { error: `Payoff entry at (${rLabels[i]}, ${cLabels[j]}) cannot be blank.` };
+      }
+      try {
+        row.push(parseStrictFraction(raw));
+      } catch {
+        return { error: `Invalid payoff entry at (${rLabels[i]}, ${cLabels[j]}). Enter a valid number or fraction.` };
+      }
+    }
+    M.push(row);
+  }
 
   const matStr = (mat) => mat.map((r) => r.map((v) => v.toDisplayString()));
 

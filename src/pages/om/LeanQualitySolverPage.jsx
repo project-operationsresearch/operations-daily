@@ -570,8 +570,8 @@ const LeanQualitySolverPage = () => {
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>LOWER SPECIFICATION LIMIT (LSL)<input type="number" step="any" value={lsl} onChange={(e) => setLsl(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>UPPER SPECIFICATION LIMIT (USL)<input type="number" step="any" value={usl} onChange={(e) => setUsl(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
           <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS MEAN (μ)<input type="number" step="any" value={processMean} onChange={(e) => setProcessMean(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
-          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS STD DEVIATION (σ_within)<input type="number" min="0.0001" step="any" value={processStdDev} onChange={(e) => setProcessStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
-          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>OVERALL STD DEV (σ_overall, opt. for Pp/Ppk)<input type="number" min="0.0001" step="any" placeholder="Optional" value={overallStdDev} onChange={(e) => setOverallStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>PROCESS STD DEVIATION (σ<sub>within</sub>)<input type="number" min="0.0001" step="any" value={processStdDev} onChange={(e) => setProcessStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
+          <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>OVERALL STD DEV (σ<sub>overall</sub>, opt. for P<sub>p</sub>/P<sub>pk</sub>)<input type="number" min="0.0001" step="any" placeholder="Optional" value={overallStdDev} onChange={(e) => setOverallStdDev(e.target.value)} className="pill-input" style={{ width: '100%', marginTop: '4px' }} /></label>
         </div>
       )}
 

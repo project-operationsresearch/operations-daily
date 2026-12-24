@@ -55,9 +55,9 @@ const PairwiseEditor = ({ labels, matrix, onChangeCell, onRenameLabel, labelPref
               letterSpacing: '0.06em',
               padding: '4px 10px',
               borderRadius: '999px',
-              backgroundColor: liveAnalysis.isConsistent ? 'var(--surface-highlight)' : 'var(--error-bg)',
-              color: liveAnalysis.isConsistent ? 'var(--viz-optimal)' : 'var(--error-text)',
-              border: `1px solid ${liveAnalysis.isConsistent ? 'var(--viz-optimal)' : 'var(--error-border)'}`,
+              backgroundColor: liveAnalysis.isConsistent ? 'var(--success-bg, var(--surface-highlight))' : 'var(--error-bg)',
+              color: liveAnalysis.isConsistent ? 'var(--success-text, var(--neon))' : 'var(--error-text)',
+              border: `1px solid ${liveAnalysis.isConsistent ? 'var(--success-border, var(--neon))' : 'var(--error-border)'}`,
             }}
           >
             <MathText text="λ_max" /> = {liveAnalysis.lambdaMax.toFixed(3)} · CR = {liveAnalysis.cr.toFixed(4)}{' '}
