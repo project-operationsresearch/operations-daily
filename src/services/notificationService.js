@@ -1,7 +1,7 @@
 import { CHALLENGE_KEYS } from './dailyChallengesService.js';
 import { computeAllChallengeStreaks, ALL_CHALLENGE_TRACKS } from './streakService.js';
 
-export const APP_RELEASE_VERSION = '4.7.0';
+export const APP_RELEASE_VERSION = '5.0.0';
 export const NOTIF_STATE_KEY = 'operations_daily_notif_state';
 export const LAST_SEEN_VERSION_KEY = 'operations_daily_last_seen_version';
 export const NOTIF_EVENT = 'od:notifications-updated';
@@ -304,13 +304,13 @@ export function computeActiveNotifications({
     candidates.push({
       id: `whats-new-${APP_RELEASE_VERSION}`,
       category: `WHAT'S NEW · v${APP_RELEASE_VERSION}`,
-      title: 'Context-Aware Quick Guide (?)',
+      title: 'Daily Challenge Stats & Global Leaderboards',
       message:
-        'Press ? or click the new top-right help button anytime to open a tailored guide for Solvers, Visuals, Daily Challenges, and Cloud Sync without losing your work.',
+        'Track your 30-day activity, course mastery, and 14-track streaks in My Stats, compete on global Leaderboards, and customize your Display Username & public alias in Settings → Account.',
       urgent: false,
       severity: 'optimal',
-      actionLabel: 'OPEN QUICK GUIDE →',
-      actionEvent: 'od:open-tutorial',
+      actionLabel: 'OPEN STATS & RANK →',
+      actionRoute: '/challenge/stats',
       dateKey: todayKey,
     });
   }
