@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { slugToTrack, trackToSlug, buildChallengePath } from '../services/challengeRoutes';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import CourseFilterBar, { useCourseFilter } from '../components/common/CourseFilterBar';
@@ -165,21 +166,28 @@ const detectCourse = (t) => {
 const DailyChallengePage = ({ initialTab = 'hub' }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { track: trackParam } = useParams();
+  const [searchParams] = useSearchParams();
   const { formatConfig } = useNumberFormat();
   const { user, reminderPrefs } = useAuth();
   const streaks = useChallengeStreaks();
+  const selectedChallenge = trackParam ? slugToTrack(trackParam) : null;
+  const activeCourse0 = selectedChallenge ? detectCourse(selectedChallenge) : null;
   const [activeCourse, setActiveCourse] = useCourseFilter({
     includeAll: true,
-    initialCourse: location.state?.track ? detectCourse(location.state.track) : null,
+    initialCourse: activeCourse0 || (location.state?.track ? detectCourse(location.state.track) : null),
   });
-  const [activeTab, setActiveTab] = useState(() => location.state?.tab || initialTab || 'hub');
-  const [selectedChallenge, setSelectedChallenge] = useState(() => location.state?.track || null);
-  const [activeDateKey, setActiveDateKey] = useState(() =>
-    clampChallengeDateKey(location.state?.dateKey || getDayKey())
+  const activeTab = initialTab || 'hub';
+  const todayKey = getDayKey();
+  const activeDateKey = clampChallengeDateKey(
+    selectedChallenge && searchParams.get('date') ? searchParams.get('date') : todayKey
   );
   const [feedback, setFeedback] = useState(null);
   const [userSingleAnswer, setUserSingleAnswer] = useState('');
   const [showReminderNudge, setShowReminderNudge] = useState(false);
+  const setActiveTab = (tab) => {
+    navigate(tab === 'stats' ? '/challenge/stats' : tab === 'leaderboard' ? '/challenge/leaderboard' : '/challenge');
+  };
 
   const visibleTracks = useMemo(() => {
     if (activeCourse === 'ALL') return CHALLENGE_TRACKS;
@@ -201,40 +209,38 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
     return null;
   };
 
+  // Legacy location.state support -> redirect to clean URL form
   useEffect(() => {
-    if (location.state?.tab) {
-      setActiveTab(location.state.tab);
-    } else if (initialTab) {
-      setActiveTab(initialTab);
+    const st = location.state;
+    if (st?.track && trackToSlug(st.track)) {
+      navigate(buildChallengePath(String(st.track).toUpperCase(), st.dateKey ? clampChallengeDateKey(st.dateKey) : null, getDayKey()), { replace: true });
+    } else if (st?.tab === 'stats' || st?.tab === 'leaderboard') {
+      navigate(`/challenge/${st.tab}`, { replace: true });
     }
-  }, [initialTab, location.state?.tab]);
+  }, [location.state, navigate]);
 
+  // Unknown :track slug -> back to /challenge
   useEffect(() => {
-    if (location.state?.track) {
-      setSelectedChallenge(location.state.track);
-      setFeedback(null);
-      setUserSingleAnswer('');
+    if (trackParam && !selectedChallenge) {
+      navigate('/challenge', { replace: true });
     }
-    if (location.state?.dateKey) {
-      setActiveDateKey(clampChallengeDateKey(location.state.dateKey));
-    }
-  }, [location.state]);
+  }, [trackParam, selectedChallenge, navigate]);
+
+  // Reset answer state whenever the track or date changes
+  useEffect(() => {
+    setFeedback(null);
+    setUserSingleAnswer('');
+  }, [selectedChallenge, activeDateKey]);
 
   const isCurrentActiveDay = isCurrentDailyDate(activeDateKey);
   const isArchivedDay = isPastDailyDate(activeDateKey);
 
   const handleSelectTrackFromHub = (track) => {
-    setActiveDateKey(getDayKey());
-    setSelectedChallenge(track);
-    setFeedback(null);
-    setUserSingleAnswer('');
+    navigate(buildChallengePath(track, null, todayKey));
   };
 
   const handleBackToTrackHub = () => {
-    setSelectedChallenge(null);
-    setActiveDateKey(getDayKey());
-    setFeedback(null);
-    setUserSingleAnswer('');
+    navigate('/challenge');
   };
 
   const getActiveModel = () => {
@@ -838,7 +844,7 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
                   type="button"
                   className="pill-button"
                   style={{ fontSize: '0.76rem', padding: '6px 14px' }}
-                  onClick={() => navigate('/settings', { state: { initialView: 'account' } })}
+                  onClick={() => navigate('/settings/account')}
                 >
                   ENABLE IN ACCOUNT
                 </button>

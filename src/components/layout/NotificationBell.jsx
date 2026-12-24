@@ -241,7 +241,7 @@ const NotificationBell = () => {
                 type="button"
                 onClick={() => {
                   setOpen(false);
-                  navigate('/settings', { state: { initialView: 'account' } });
+                  navigate('/settings/account');
                 }}
                 className="notif-link-btn"
               >

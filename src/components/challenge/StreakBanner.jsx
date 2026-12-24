@@ -157,7 +157,7 @@ const StreakBanner = ({
           {showReminderShortcut && (
             <button
               type="button"
-              onClick={() => navigate('/settings', { state: { initialView: 'account' } })}
+              onClick={() => navigate('/settings/account')}
               className={`streak-reminder-btn ${remindersActive ? 'is-enabled' : ''}`}
               title="Configure near-reset email notifications under Settings → Account"
             >

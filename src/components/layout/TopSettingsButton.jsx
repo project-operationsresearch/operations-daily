@@ -9,7 +9,7 @@ const TopSettingsButton = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  if (location.pathname === '/settings') return null;
+  if (location.pathname.startsWith('/settings')) return null;
 
   return (
     <button

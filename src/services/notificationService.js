@@ -272,7 +272,7 @@ export function computeActiveNotifications({
       urgent: false,
       severity: 'optimal',
       actionLabel: 'VIEW STREAK →',
-      actionRoute: '/history',
+      actionRoute: '/history/challenges',
       dateKey: todayKey,
     });
   }

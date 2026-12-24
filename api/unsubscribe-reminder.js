@@ -37,7 +37,7 @@ function renderHtmlPage({ title, heading, message, appUrl, isError = false, conf
     <h1 style="margin:0 0 12px;font-size:20px;letter-spacing:1.5px;">${escapeHtml(heading)}</h1>
     <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#d1fae5;">${escapeHtml(message)}</p>
     ${formHtml}
-    <a href="${escapeHtml(appUrl)}/#/settings" style="display:inline-block;padding:10px 22px;border:1.5px solid #4ade80;border-radius:999px;color:#4ade80;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1.2px;">
+    <a href="${escapeHtml(appUrl)}/#/settings/account" style="display:inline-block;padding:10px 22px;border:1.5px solid #4ade80;border-radius:999px;color:#4ade80;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1.2px;">
       OPEN SETTINGS &rarr;
     </a>
   </div>

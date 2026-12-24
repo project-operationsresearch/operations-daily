@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import SolverHistoryList from '../components/history/SolverHistoryList';
@@ -12,8 +13,17 @@ import iconVisual from '../assets/icons/icon-visual.svg';
 /* ─────────────────────────────────────────────────
    HistoryPage — Direct History Hub & Panel Orchestrator
 ───────────────────────────────────────────────── */
+const HISTORY_SECTIONS = ['solvers', 'challenges', 'visuals'];
+
 const HistoryPage = () => {
-  const [view, setView] = useState(null); // null | 'solvers' | 'challenges' | 'visuals'
+  const navigate = useNavigate();
+  const { section } = useParams();
+  const view = HISTORY_SECTIONS.includes(section) ? section : null; // null | 'solvers' | 'challenges' | 'visuals'
+  const setView = (next) => navigate(next ? `/history/${next}` : '/history');
+
+  if (section && !HISTORY_SECTIONS.includes(section)) {
+    return <Navigate to="/history" replace />;
+  }
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

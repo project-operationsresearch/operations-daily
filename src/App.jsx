@@ -154,10 +154,12 @@ function App() {
                     <Route path="/solver/om/six-sigma" element={<SixSigmaSolverPage />} />
                     <Route path="/challenge" element={<DailyChallengePage />} />
                     <Route path="/challenge/stats" element={<DailyChallengePage initialTab="stats" />} />
+              <Route path="/challenge/:track" element={<DailyChallengePage />} />
                     <Route path="/challenge/leaderboard" element={<DailyChallengePage initialTab="leaderboard" />} />
                     <Route path="/daily" element={<Navigate to="/challenge" replace />} />
-                    <Route path="/history" element={<HistoryPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/history/:section?" element={<HistoryPage />} />
+                    <Route path="/settings/acc" element={<Navigate to="/settings/account" replace />} />
+              <Route path="/settings/:section?" element={<SettingsPage />} />
                     <Route path="/visuals" element={<VisualHubPage />} />
                     <Route path="/visuals/:module" element={<VisualWorkspacePage />} />
                     <Route path="/visual" element={<Navigate to="/visuals" replace />} />
