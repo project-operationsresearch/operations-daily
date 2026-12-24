@@ -156,13 +156,6 @@ const CHALLENGE_FILTER_OPTIONS = [
   { id: 'OM', label: 'OM (6)' },
 ];
 
-const detectCourse = (t) => {
-  const up = String(t || '').toUpperCase();
-  if (up.startsWith('OR2_')) return 'OR2';
-  if (up.startsWith('OM_')) return 'OM';
-  return 'OR1';
-};
-
 const DailyChallengePage = ({ initialTab = 'hub' }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -172,11 +165,7 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
   const { user, reminderPrefs } = useAuth();
   const streaks = useChallengeStreaks();
   const selectedChallenge = trackParam ? slugToTrack(trackParam) : null;
-  const activeCourse0 = selectedChallenge ? detectCourse(selectedChallenge) : null;
-  const [activeCourse, setActiveCourse] = useCourseFilter({
-    includeAll: true,
-    initialCourse: activeCourse0 || (location.state?.track ? detectCourse(location.state.track) : null),
-  });
+  const [activeCourse, setActiveCourse] = useCourseFilter({ includeAll: true });
   const activeTab = initialTab || 'hub';
   const todayKey = getDayKey();
   const activeDateKey = clampChallengeDateKey(
