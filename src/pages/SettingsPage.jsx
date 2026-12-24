@@ -9,6 +9,7 @@ import ReferencesPanel from '../components/settings/ReferencesPanel';
 import { NumberDisplayIcon, ReferencesIcon } from '../components/common/RetroIcons';
 import { useTheme } from '../context/ThemeContext';
 import { saveRating, submitBugReport } from '../services/api';
+import { APP_RELEASE_VERSION } from '../../shared/releaseNotes';
 
 import iconAccount from '../assets/icons/icon-account.svg';
 import iconTheme from '../assets/icons/icon-theme.svg';
@@ -190,6 +191,10 @@ const BugReportPanel = () => {
           >
             RECOMMENDATION
           </button>
+        </div>
+
+        <div className="bug-report-version-meta">
+          POD.VER.{APP_RELEASE_VERSION} &middot; AUTO-INCLUDED IN SUBMISSIONS
         </div>
 
         <div className="bug-report-row">
@@ -541,58 +546,66 @@ const SettingsPage = () => {
   }, [location.state]);
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div className="settings-page-shell">
       <Navbar
         backTo={view ? () => setView(null) : '/'}
         label={view ? 'RETURN TO SETTINGS' : 'RETURN TO MAIN SYSTEM'}
       />
+      <div
+        className="settings-version-banner"
+        aria-label={`Operations Daily POD.VER.${APP_RELEASE_VERSION}`}
+      >
+        POD.VER.{APP_RELEASE_VERSION}
+      </div>
 
-      {!view ? (
-        /* Settings Selection — 5 cards in a row */
-        <div className="settings-grid">
-          <Window
-            title="ACCOUNT"
-            iconSrc={iconAccount}
-            onClick={() => setView('account')}
-            altText="Account"
-          />
-          <Window
-            title="THEME"
-            iconSrc={iconTheme}
-            onClick={() => setView('theme')}
-            altText="Change Theme"
-          />
-          <Window
-            title="NUMBER DISPLAY"
-            svgIcon={<NumberDisplayIcon />}
-            onClick={() => setView('number-display')}
-            altText="Number Display Settings"
-          />
-          <Window
-            title="REVIEW"
-            iconSrc={iconReview}
-            onClick={() => setView('review')}
-            altText="Review"
-          />
-          <Window
-            title="REFERENCES"
-            svgIcon={<ReferencesIcon />}
-            onClick={() => setView('references')}
-            altText="Additional References"
-          />
-        </div>
-      ) : view === 'account' ? (
-        <AuthModal onClose={() => setView(null)} />
-      ) : view === 'theme' ? (
-        <ThemePanel />
-      ) : view === 'number-display' ? (
-        <NumberDisplayPanel />
-      ) : view === 'references' ? (
-        <ReferencesPanel />
-      ) : (
-        /* Review = Feedback QR + 5-Star Rating matching Feedback Form.png */
-        <ReviewPanel />
-      )}
+      <div className="settings-stage">
+        {!view ? (
+          /* Settings Selection — 5 cards in a row */
+          <div className="settings-grid">
+            <Window
+              title="ACCOUNT"
+              iconSrc={iconAccount}
+              onClick={() => setView('account')}
+              altText="Account"
+            />
+            <Window
+              title="THEME"
+              iconSrc={iconTheme}
+              onClick={() => setView('theme')}
+              altText="Change Theme"
+            />
+            <Window
+              title="NUMBER DISPLAY"
+              svgIcon={<NumberDisplayIcon />}
+              onClick={() => setView('number-display')}
+              altText="Number Display Settings"
+            />
+            <Window
+              title="REVIEW"
+              iconSrc={iconReview}
+              onClick={() => setView('review')}
+              altText="Review"
+            />
+            <Window
+              title="REFERENCES"
+              svgIcon={<ReferencesIcon />}
+              onClick={() => setView('references')}
+              altText="Additional References"
+            />
+          </div>
+        ) : view === 'account' ? (
+          <AuthModal onClose={() => setView(null)} />
+        ) : view === 'theme' ? (
+          <ThemePanel />
+        ) : view === 'number-display' ? (
+          <NumberDisplayPanel />
+        ) : view === 'references' ? (
+          <ReferencesPanel />
+        ) : (
+          /* Review = Feedback QR + 5-Star Rating matching Feedback Form.png */
+          <ReviewPanel />
+        )}
+      </div>
     </div>
   );
 };
