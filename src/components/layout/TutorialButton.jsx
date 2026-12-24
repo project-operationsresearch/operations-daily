@@ -218,7 +218,7 @@ const TAB_CONTENT = {
       },
       {
         title: 'GUEST VS. CLOUD SYNC',
-        text: 'Guest records stay in browser localStorage. Sign in with Google under Settings → Account to sync across devices via Firestore.',
+        text: 'Guest records stay in browser localStorage. Sign in with Google under Settings → Account to sync across devices via Supabase.',
       },
       {
         title: 'ALERTS & REMINDERS',

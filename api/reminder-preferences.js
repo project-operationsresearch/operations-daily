@@ -1,4 +1,8 @@
-import { getAdminAuth, getAdminDb } from './_lib/firebaseAdmin.js';
+import {
+  isSupabaseAdminConfigured,
+  getSupabaseAdmin,
+  verifySupabaseBearerToken,
+} from './_lib/supabaseAdmin.js';
 import { sanitizeLeadHours, sanitizeTimeZone } from './_lib/reminderLogic.js';
 
 const JSON_HEADERS = {
@@ -10,44 +14,21 @@ function jsonResponse(payload, status = 200) {
   return Response.json(payload, { status, headers: JSON_HEADERS });
 }
 
-function normalizeDisplayName(existingName, tokenName, email) {
-  const candidate = String(existingName || tokenName || email?.split('@')[0] || 'Operator')
-    .trim()
-    .slice(0, 120);
-  return candidate || 'Operator';
-}
-
 export async function POST(request) {
   try {
-    if (!((process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim())) {
+    if (!isSupabaseAdminConfigured()) {
       return jsonResponse(
-        { ok: false, error: 'FIREBASE ADMIN SERVICE IS NOT CONFIGURED ON THE SERVER YET.' },
+        { ok: false, error: 'SUPABASE ADMIN SERVICE IS NOT CONFIGURED ON THE SERVER YET.' },
         503
       );
     }
 
-    const authHeader = request.headers.get('authorization') || '';
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    if (!match) {
-      return jsonResponse({ ok: false, error: 'MISSING AUTHORIZATION TOKEN.' }, 401);
+    const authResult = await verifySupabaseBearerToken(request);
+    if (!authResult.ok) {
+      return jsonResponse({ ok: false, error: authResult.error }, authResult.status);
     }
 
-    let decoded;
-    try {
-      const adminAuth = await getAdminAuth();
-      decoded = await adminAuth.verifyIdToken(match[1].trim());
-    } catch {
-      return jsonResponse({ ok: false, error: 'INVALID OR EXPIRED AUTHENTICATION TOKEN.' }, 401);
-    }
-
-    const uid = decoded?.uid;
-    const email = (decoded?.email || '').trim().slice(0, 254);
-    if (!uid || !email || !decoded.email_verified) {
-      return jsonResponse(
-        { ok: false, error: 'VERIFIED GOOGLE ACCOUNT EMAIL IS REQUIRED.' },
-        403
-      );
-    }
+    const { uid, email, displayName: tokenName, photoURL } = authResult.user;
 
     let body = {};
     try {
@@ -61,47 +42,33 @@ export async function POST(request) {
     const reminderTimezone = sanitizeTimeZone(body.reminderTimezone);
     const reminderOnlyWhenStreakAtRisk = Boolean(body.reminderOnlyWhenStreakAtRisk);
 
-    const { db, FieldValue, Timestamp } = await getAdminDb();
-    const userRef = db.collection('users').doc(uid);
-    const userSnap = await userRef.get();
-    const existing = userSnap.exists ? (userSnap.data() || {}) : {};
+    const supabase = getSupabaseAdmin();
+    const { data: existing, error: selectErr } = await supabase
+      .from('profiles')
+      .select('id, display_name, photo_url, last_reminder_date_key')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (selectErr) throw selectErr;
 
     const payload = {
-      uid,
+      id: uid,
       email,
-      displayName: normalizeDisplayName(existing.displayName, decoded.name, email),
-      emailRemindersEnabled,
-      reminderHoursBeforeReset,
-      reminderTimezone,
-      reminderOnlyWhenStreakAtRisk,
-      updatedAt: FieldValue.serverTimestamp(),
+      display_name:
+        String(existing?.display_name || tokenName || 'Operator').trim().slice(0, 120) ||
+        'Operator',
+      photo_url: String(existing?.photo_url || photoURL || '').trim().slice(0, 500),
+      email_reminders_enabled: emailRemindersEnabled,
+      reminder_hours_before_reset: reminderHoursBeforeReset,
+      reminder_timezone: reminderTimezone,
+      reminder_only_when_streak_at_risk: reminderOnlyWhenStreakAtRisk,
     };
 
-    // Ensure photoURL is valid if provided on auth token and missing on doc
-    if (!existing.photoURL && decoded.picture) {
-      payload.photoURL = String(decoded.picture).trim().slice(0, 500);
-    }
+    const { error: upsertErr } = await supabase
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id' });
 
-    // Heal missing or string-typed legacy v1 createdAt fields into valid Firestore Timestamps
-    const hasValidCreatedAt =
-      existing.createdAt && typeof existing.createdAt.toDate === 'function';
-    if (!hasValidCreatedAt) {
-      if (typeof existing.createdAt === 'string') {
-        const parsed = new Date(existing.createdAt);
-        payload.createdAt = Number.isNaN(parsed.getTime())
-          ? FieldValue.serverTimestamp()
-          : Timestamp.fromDate(parsed);
-      } else {
-        payload.createdAt = FieldValue.serverTimestamp();
-      }
-    }
-
-    // Clean up legacy v1 `username` field if present so client profile rules stay satisfied
-    if ('username' in existing) {
-      payload.username = FieldValue.delete();
-    }
-
-    await userRef.set(payload, { merge: true });
+    if (upsertErr) throw upsertErr;
 
     return jsonResponse({
       ok: true,
@@ -111,7 +78,9 @@ export async function POST(request) {
         reminderTimezone,
         reminderOnlyWhenStreakAtRisk,
         lastReminderDateKey:
-          typeof existing.lastReminderDateKey === 'string' ? existing.lastReminderDateKey : null,
+          typeof existing?.last_reminder_date_key === 'string'
+            ? existing.last_reminder_date_key
+            : null,
       },
     });
   } catch (err) {

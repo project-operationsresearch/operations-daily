@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   VALID_REMINDER_HOURS,
@@ -18,15 +18,98 @@ const AuthModal = ({ onClose }) => {
     syncStatus,
     lastSyncedAt,
     reminderPrefs,
+    leaderboardPrefs,
     saveReminderPrefs,
+    saveDisplayName,
+    saveLeaderboardPrefs,
     signInWithGoogle,
     logout,
     manualSync,
   } = useAuth();
   const [feedback, setFeedback] = useState(null); // { type: 'error' | 'success', text: string }
   const [reminderStatus, setReminderStatus] = useState(null);
+  const [usernameDraft, setUsernameDraft] = useState(() => user?.displayName || '');
+  const [usernameSaving, setUsernameSaving] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState(null);
+  const [leaderboardStatus, setLeaderboardStatus] = useState(null);
+  const [aliasDraft, setAliasDraft] = useState(() => leaderboardPrefs?.leaderboardDisplayName || '');
   const [testSending, setTestSending] = useState(false);
   const [inAppEnabled, setInAppEnabled] = useState(() => getInAppNotificationsEnabled());
+
+  useEffect(() => {
+    setUsernameDraft(user?.displayName || '');
+  }, [user?.displayName]);
+
+  useEffect(() => {
+    setAliasDraft(leaderboardPrefs?.leaderboardDisplayName || '');
+  }, [leaderboardPrefs?.leaderboardDisplayName]);
+
+  const handleSaveDisplayName = async () => {
+    if (usernameSaving) return;
+    setUsernameStatus(null);
+    const trimmed = usernameDraft.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!trimmed) {
+      setUsernameStatus({ type: 'error', text: 'DISPLAY USERNAME CANNOT BE EMPTY.' });
+      return;
+    }
+    setUsernameSaving(true);
+    try {
+      const res = await saveDisplayName(trimmed);
+      if (res?.ok) {
+        setUsernameDraft(res.displayName);
+        setUsernameStatus({
+          type: 'success',
+          text: `DISPLAY USERNAME UPDATED TO "${res.displayName}".`,
+        });
+      } else {
+        setUsernameStatus({
+          type: 'error',
+          text: res?.error || 'FAILED TO UPDATE DISPLAY USERNAME.',
+        });
+      }
+    } finally {
+      setUsernameSaving(false);
+    }
+  };
+
+  const handleToggleLeaderboardVisibility = async () => {
+    setLeaderboardStatus(null);
+    const nextOptIn = !(leaderboardPrefs?.leaderboardOptIn !== false);
+    const res = await saveLeaderboardPrefs({ leaderboardOptIn: nextOptIn });
+    if (res?.ok) {
+      setLeaderboardStatus({
+        type: 'success',
+        text: nextOptIn
+          ? 'VISIBLE ON PUBLIC LEADERBOARD.'
+          : 'HIDDEN FROM PUBLIC LEADERBOARD. YOUR PERSONAL STATS REMAIN PRIVATE.',
+      });
+    } else {
+      setLeaderboardStatus({
+        type: 'error',
+        text: res?.error || 'FAILED TO UPDATE LEADERBOARD VISIBILITY.',
+      });
+    }
+  };
+
+  const handleSaveAlias = async () => {
+    setLeaderboardStatus(null);
+    const trimmed = aliasDraft.replace(/\s+/g, ' ').trim().slice(0, 40);
+    const res = await saveLeaderboardPrefs({ leaderboardDisplayName: trimmed });
+    if (res?.ok) {
+      setAliasDraft(trimmed);
+      setLeaderboardStatus({
+        type: 'success',
+        text: trimmed
+          ? `PUBLIC ALIAS UPDATED TO "${trimmed}".`
+          : `PUBLIC ALIAS RESET TO "${user?.displayName || 'Operator'}".`,
+      });
+    } else {
+      setLeaderboardStatus({
+        type: 'error',
+        text: res?.error || 'FAILED TO SAVE PUBLIC ALIAS.',
+      });
+    }
+  };
 
   const handleToggleInApp = () => {
     const next = !inAppEnabled;
@@ -41,6 +124,11 @@ const AuthModal = ({ onClose }) => {
     const result = await signInWithGoogle();
     if (!result.ok) {
       setFeedback({ type: 'error', text: result.message });
+    } else if (result.redirecting) {
+      setFeedback({
+        type: 'success',
+        text: 'REDIRECTING TO GOOGLE SIGN-IN...',
+      });
     } else {
       setFeedback({
         type: 'success',
@@ -120,7 +208,7 @@ const AuthModal = ({ onClose }) => {
         </div>
         <div className="retro-window-body" style={{ alignItems: 'center', textAlign: 'center', padding: '32px 24px' }}>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-dim)', letterSpacing: '0.1em' }}>
-            INITIALIZING FIREBASE SESSION...
+            INITIALIZING SUPABASE SESSION...
           </p>
         </div>
       </div>
@@ -203,6 +291,59 @@ const AuthModal = ({ onClose }) => {
             style={{ width: '100%', fontSize: '0.82rem', padding: '10px 14px' }}
           >
             {syncLabel}
+          </div>
+
+          {/* Display Username */}
+          <div className="reminder-prefs-card leaderboard-prefs-card">
+            <div className="reminder-prefs-header">
+              <span className="reminder-prefs-title">DISPLAY USERNAME</span>
+            </div>
+
+            <div className="leaderboard-alias-row">
+              <label htmlFor="display-username-input" className="reminder-row-label">
+                ACCOUNT NAME (1–120 CHARACTERS):
+              </label>
+              <div className="leaderboard-alias-controls">
+                <input
+                  id="display-username-input"
+                  type="text"
+                  maxLength={120}
+                  value={usernameDraft}
+                  onChange={(e) => setUsernameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSaveDisplayName();
+                    }
+                  }}
+                  placeholder="Enter display username"
+                  className="pill-input"
+                  style={{ flex: '1 1 180px', minWidth: 0, fontSize: '0.84rem', padding: '7px 12px' }}
+                />
+                <button
+                  type="button"
+                  disabled={usernameSaving}
+                  onClick={handleSaveDisplayName}
+                  className="pill-button"
+                  style={{ fontSize: '0.76rem', padding: '7px 14px', flexShrink: 0 }}
+                >
+                  {usernameSaving ? 'SAVING...' : 'SAVE'}
+                </button>
+              </div>
+            </div>
+
+            <div className="reminder-helper-text">
+              Updates your account display username across POD. Also shown on the public leaderboard unless you set a separate leaderboard alias below.
+            </div>
+
+            {usernameStatus && (
+              <div
+                className={usernameStatus.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+                style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
+              >
+                {usernameStatus.text}
+              </div>
+            )}
           </div>
 
           {/* Daily Reset Email Reminder Preferences */}
@@ -308,6 +449,69 @@ const AuthModal = ({ onClose }) => {
                 style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
               >
                 {reminderStatus.text}
+              </div>
+            )}
+          </div>
+
+          {/* Leaderboard Privacy & Public Alias */}
+          <div className="reminder-prefs-card leaderboard-prefs-card">
+            <div className="reminder-prefs-header">
+              <span className="reminder-prefs-title">LEADERBOARD PROFILE</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={leaderboardPrefs?.leaderboardOptIn !== false}
+                disabled={leaderboardPrefs?.loading}
+                onClick={handleToggleLeaderboardVisibility}
+                className={`reminder-switch-btn ${leaderboardPrefs?.leaderboardOptIn !== false ? 'is-on' : 'is-off'}`}
+              >
+                {leaderboardPrefs?.leaderboardOptIn !== false ? 'SHOW' : 'HIDDEN'}
+              </button>
+            </div>
+
+            <div className="reminder-prefs-sub">
+              {leaderboardPrefs?.leaderboardOptIn !== false
+                ? 'STATUS: VISIBLE ON PUBLIC LEADERBOARD'
+                : 'STATUS: YOU ARE HIDDEN FROM THE PUBLIC LEADERBOARD'}
+            </div>
+
+            <div className="leaderboard-alias-row">
+              <label htmlFor="leaderboard-alias-input" className="reminder-row-label">
+                PUBLIC DISPLAY NAME / ALIAS (MAX 40):
+              </label>
+              <div className="leaderboard-alias-controls">
+                <input
+                  id="leaderboard-alias-input"
+                  type="text"
+                  maxLength={40}
+                  value={aliasDraft}
+                  onChange={(e) => setAliasDraft(e.target.value)}
+                  placeholder={user.displayName || 'Operator'}
+                  className="pill-input"
+                  style={{ flex: '1 1 180px', minWidth: 0, fontSize: '0.84rem', padding: '7px 12px' }}
+                />
+                <button
+                  type="button"
+                  disabled={leaderboardPrefs?.loading}
+                  onClick={handleSaveAlias}
+                  className="pill-button"
+                  style={{ fontSize: '0.76rem', padding: '7px 14px', flexShrink: 0 }}
+                >
+                  {leaderboardPrefs?.loading ? 'SAVING...' : 'SAVE ALIAS'}
+                </button>
+              </div>
+            </div>
+
+            <div className="reminder-helper-text">
+              Only your public alias and daily challenge stats are visible. Your email address is never shared. Leave blank to use your Google display name.
+            </div>
+
+            {leaderboardStatus && (
+              <div
+                className={leaderboardStatus.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+                style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
+              >
+                {leaderboardStatus.text}
               </div>
             )}
           </div>

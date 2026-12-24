@@ -1,7 +1,7 @@
 {
   "name": "project-operations-daily",
   "private": true,
-  "version": "4.7.0",
+  "version": "5.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
     "@vercel/schedules": "^0.0.4",
-    "firebase": "^12.19.0",
-    "firebase-admin": "^12.7.0",
     "nodemailer": "^10.6.7",
     "qrcode": "^1.5.4",
     "react": "^19.2.8",
@@ -21,7 +20,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",

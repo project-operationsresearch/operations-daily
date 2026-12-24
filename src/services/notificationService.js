@@ -210,7 +210,7 @@ function readLocalSolvedByTrack(storageOverride) {
 }
 
 /**
- * Pure client-side notification synthesizer (zero Firestore reads/writes).
+ * Pure client-side notification synthesizer (zero database reads/writes).
  * Computes active notifications from local challenge history, streak state,
  * clock proximity to local midnight, and last-seen release version.
  */

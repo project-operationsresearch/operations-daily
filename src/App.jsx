@@ -153,6 +153,8 @@ function App() {
                     <Route path="/solver/om/lean-quality" element={<LeanQualitySolverPage />} />
                     <Route path="/solver/om/six-sigma" element={<SixSigmaSolverPage />} />
                     <Route path="/challenge" element={<DailyChallengePage />} />
+                    <Route path="/challenge/stats" element={<DailyChallengePage initialTab="stats" />} />
+                    <Route path="/challenge/leaderboard" element={<DailyChallengePage initialTab="leaderboard" />} />
                     <Route path="/daily" element={<Navigate to="/challenge" replace />} />
                     <Route path="/history" element={<HistoryPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
