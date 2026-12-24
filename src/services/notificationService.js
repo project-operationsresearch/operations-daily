@@ -1,7 +1,8 @@
 import { CHALLENGE_KEYS } from './dailyChallengesService.js';
 import { computeAllChallengeStreaks, ALL_CHALLENGE_TRACKS } from './streakService.js';
+import { APP_RELEASE_VERSION, CURRENT_RELEASE } from '../../shared/releaseNotes.js';
 
-export const APP_RELEASE_VERSION = '5.0.0';
+export { APP_RELEASE_VERSION, CURRENT_RELEASE };
 export const NOTIF_STATE_KEY = 'operations_daily_notif_state';
 export const LAST_SEEN_VERSION_KEY = 'operations_daily_last_seen_version';
 export const NOTIF_EVENT = 'od:notifications-updated';
@@ -304,13 +305,12 @@ export function computeActiveNotifications({
     candidates.push({
       id: `whats-new-${APP_RELEASE_VERSION}`,
       category: `WHAT'S NEW · v${APP_RELEASE_VERSION}`,
-      title: 'Daily Challenge Stats & Global Leaderboards',
-      message:
-        'Track your 30-day activity, course mastery, and 14-track streaks in My Stats, compete on global Leaderboards, and customize your Display Username & public alias in Settings → Account.',
+      title: CURRENT_RELEASE.title,
+      message: CURRENT_RELEASE.summary,
       urgent: false,
       severity: 'optimal',
-      actionLabel: 'OPEN STATS & RANK →',
-      actionRoute: '/challenge/stats',
+      actionLabel: CURRENT_RELEASE.actionLabel,
+      actionRoute: CURRENT_RELEASE.actionRoute,
       dateKey: todayKey,
     });
   }

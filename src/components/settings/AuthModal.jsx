@@ -6,6 +6,7 @@ import {
   sendTestReminderEmail,
 } from '../../services/api';
 import {
+  APP_RELEASE_VERSION,
   getInAppNotificationsEnabled,
   setInAppNotificationsEnabled,
 } from '../../services/notificationService';
@@ -34,6 +35,8 @@ const AuthModal = ({ onClose }) => {
   const [leaderboardStatus, setLeaderboardStatus] = useState(null);
   const [aliasDraft, setAliasDraft] = useState(() => leaderboardPrefs?.leaderboardDisplayName || '');
   const [testSending, setTestSending] = useState(false);
+  const [testReleaseSending, setTestReleaseSending] = useState(false);
+  const [releaseEmailStatus, setReleaseEmailStatus] = useState(null);
   const [inAppEnabled, setInAppEnabled] = useState(() => getInAppNotificationsEnabled());
 
   useEffect(() => {
@@ -140,6 +143,7 @@ const AuthModal = ({ onClose }) => {
   const handleSignOut = async () => {
     setFeedback(null);
     setReminderStatus(null);
+    setReleaseEmailStatus(null);
     const result = await logout();
     if (!result.ok) {
       setFeedback({ type: 'error', text: result.message });
@@ -155,6 +159,7 @@ const AuthModal = ({ onClose }) => {
       reminderHoursBeforeReset: reminderPrefs?.reminderHoursBeforeReset ?? 2,
       reminderTimezone: reminderPrefs?.reminderTimezone || detectedTz,
       reminderOnlyWhenStreakAtRisk: reminderPrefs?.reminderOnlyWhenStreakAtRisk ?? false,
+      emailReleaseUpdatesEnabled: Boolean(reminderPrefs?.emailReleaseUpdatesEnabled),
       ...patch,
     };
     const res = await saveReminderPrefs(nextPrefs);
@@ -173,12 +178,38 @@ const AuthModal = ({ onClose }) => {
     }
   };
 
+  const handleToggleReleaseEmails = async () => {
+    setReleaseEmailStatus(null);
+    const nextEnabled = !reminderPrefs?.emailReleaseUpdatesEnabled;
+    const nextPrefs = {
+      emailRemindersEnabled: reminderPrefs?.emailRemindersEnabled ?? false,
+      reminderHoursBeforeReset: reminderPrefs?.reminderHoursBeforeReset ?? 2,
+      reminderTimezone: reminderPrefs?.reminderTimezone || detectedTz,
+      reminderOnlyWhenStreakAtRisk: reminderPrefs?.reminderOnlyWhenStreakAtRisk ?? false,
+      emailReleaseUpdatesEnabled: nextEnabled,
+    };
+    const res = await saveReminderPrefs(nextPrefs);
+    if (res?.ok) {
+      setReleaseEmailStatus({
+        type: 'success',
+        text: nextEnabled
+          ? `SITE & RELEASE UPDATE EMAILS ENABLED (NEXT: v${APP_RELEASE_VERSION}).`
+          : 'SITE & RELEASE UPDATE EMAILS TURNED OFF.',
+      });
+    } else {
+      setReleaseEmailStatus({
+        type: 'error',
+        text: res?.error || 'FAILED TO UPDATE RELEASE EMAIL SETTINGS.',
+      });
+    }
+  };
+
   const handleSendTest = async () => {
     if (testSending) return;
     setTestSending(true);
     setReminderStatus(null);
     try {
-      const res = await sendTestReminderEmail();
+      const res = await sendTestReminderEmail('reminder');
       if (res?.ok) {
         setReminderStatus({
           type: 'success',
@@ -192,6 +223,28 @@ const AuthModal = ({ onClose }) => {
       }
     } finally {
       setTestSending(false);
+    }
+  };
+
+  const handleSendTestRelease = async () => {
+    if (testReleaseSending) return;
+    setTestReleaseSending(true);
+    setReleaseEmailStatus(null);
+    try {
+      const res = await sendTestReminderEmail('release');
+      if (res?.ok) {
+        setReleaseEmailStatus({
+          type: 'success',
+          text: `✔ TEST v${res.version || APP_RELEASE_VERSION} RELEASE EMAIL SENT TO ${res.sentTo || user?.email}. CHECK YOUR INBOX.`,
+        });
+      } else {
+        setReleaseEmailStatus({
+          type: 'error',
+          text: res?.error || 'FAILED TO SEND TEST RELEASE EMAIL.',
+        });
+      }
+    } finally {
+      setTestReleaseSending(false);
     }
   };
 
@@ -449,6 +502,63 @@ const AuthModal = ({ onClose }) => {
                 style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
               >
                 {reminderStatus.text}
+              </div>
+            )}
+          </div>
+
+          {/* Site & Release Update Emails */}
+          <div className="reminder-prefs-card">
+            <div className="reminder-prefs-header">
+              <span className="reminder-prefs-title">SITE &amp; RELEASE UPDATE EMAILS</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(reminderPrefs?.emailReleaseUpdatesEnabled)}
+                disabled={reminderPrefs?.loading}
+                onClick={handleToggleReleaseEmails}
+                className={`reminder-switch-btn ${reminderPrefs?.emailReleaseUpdatesEnabled ? 'is-on' : 'is-off'}`}
+              >
+                {reminderPrefs?.emailReleaseUpdatesEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="reminder-prefs-sub">
+              TARGET: <strong>{user.email}</strong>
+            </div>
+
+            <div className="reminder-tz-row">
+              <span className="reminder-tz-text">
+                CURRENT VERSION: <strong>v{APP_RELEASE_VERSION}</strong>
+              </span>
+              {reminderPrefs?.lastEmailedReleaseVersion && (
+                <span className="reminder-tz-text">
+                  LAST SENT: <strong>v{reminderPrefs.lastEmailedReleaseVersion}</strong>
+                </span>
+              )}
+            </div>
+
+            <div className="reminder-actions-row">
+              <button
+                type="button"
+                disabled={testReleaseSending || reminderPrefs?.loading}
+                onClick={handleSendTestRelease}
+                className="pill-button"
+                style={{ fontSize: '0.76rem', padding: '6px 14px', opacity: testReleaseSending ? 0.65 : 1 }}
+              >
+                {testReleaseSending ? 'SENDING TEST...' : 'SEND TEST RELEASE EMAIL'}
+              </button>
+            </div>
+
+            <div className="reminder-helper-text">
+              Receive a one-time email whenever a new POD version ships. Independent of Daily Reset Email Reminders, with a 1-click unsubscribe link in every email.
+            </div>
+
+            {releaseEmailStatus && (
+              <div
+                className={releaseEmailStatus.type === 'error' ? 'status-banner-error' : 'status-banner-info'}
+                style={{ width: '100%', fontSize: '0.76rem', padding: '8px 10px', textAlign: 'left' }}
+              >
+                {releaseEmailStatus.text}
               </div>
             )}
           </div>

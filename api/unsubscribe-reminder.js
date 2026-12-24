@@ -8,12 +8,17 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
 };
 
+function resolveUnsubscribeScope(rawType) {
+  return String(rawType || '').trim().toLowerCase() === 'release' ? 'release' : 'reminder';
+}
+
 function renderHtmlPage({ title, heading, message, appUrl, isError = false, confirmForm = null }) {
   const accent = isError ? '#f87171' : '#4ade80';
   const formHtml = confirmForm
     ? `<form method="POST" action="${escapeHtml(confirmForm.action)}" style="margin:0 0 18px;">
         <input type="hidden" name="uid" value="${escapeHtml(confirmForm.uid)}" />
         <input type="hidden" name="sig" value="${escapeHtml(confirmForm.sig)}" />
+        <input type="hidden" name="type" value="${escapeHtml(confirmForm.scope)}" />
         <button type="submit" style="display:inline-block;padding:10px 24px;border:1.5px solid #4ade80;border-radius:999px;background:#0a2614;color:#4ade80;font-family:'Courier New',Courier,monospace;font-weight:bold;font-size:13px;letter-spacing:1.2px;cursor:pointer;">
           CONFIRM UNSUBSCRIBE
         </button>
@@ -59,21 +64,30 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const uid = (searchParams.get('uid') || '').trim();
     const sig = (searchParams.get('sig') || '').trim();
+    const scope = resolveUnsubscribeScope(searchParams.get('type'));
 
-    if (!verifyUnsubscribeToken(uid, sig)) {
+    if (!verifyUnsubscribeToken(uid, sig, scope)) {
       return invalidLinkResponse(appUrl);
     }
 
+    const isRelease = scope === 'release';
+    const actionQuery = `uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}${isRelease ? '&type=release' : ''}`;
+
     return new Response(
       renderHtmlPage({
-        title: 'Confirm Unsubscribe',
-        heading: 'UNSUBSCRIBE FROM REMINDERS?',
-        message: 'Click the button below to stop receiving Daily Challenge near-reset email notifications. Email scanners cannot trigger this automatically.',
+        title: isRelease ? 'Confirm Release Email Unsubscribe' : 'Confirm Unsubscribe',
+        heading: isRelease
+          ? 'UNSUBSCRIBE FROM RELEASE UPDATES?'
+          : 'UNSUBSCRIBE FROM REMINDERS?',
+        message: isRelease
+          ? 'Click the button below to stop receiving one-time POD site and version release update emails. Your Daily Challenge reset reminders will remain unchanged.'
+          : 'Click the button below to stop receiving Daily Challenge near-reset email notifications. Email scanners cannot trigger this automatically.',
         appUrl,
         confirmForm: {
-          action: `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}`,
+          action: `${appUrl}/api/unsubscribe-reminder?${actionQuery}`,
           uid,
           sig,
+          scope,
         },
       }),
       { status: 200, headers: SECURITY_HEADERS }
@@ -84,7 +98,7 @@ export async function GET(request) {
       renderHtmlPage({
         title: 'Unsubscribe Error',
         heading: 'UNABLE TO LOAD PREFERENCES',
-        message: 'Could not load your unsubscribe confirmation right now. Please sign in and toggle Reminders OFF under Settings -> Account.',
+        message: 'Could not load your unsubscribe confirmation right now. Please sign in and update your email preferences under Settings -> Account.',
         appUrl,
         isError: true,
       }),
@@ -99,30 +113,40 @@ export async function POST(request) {
     const { searchParams } = new URL(request.url);
     let uid = (searchParams.get('uid') || '').trim();
     let sig = (searchParams.get('sig') || '').trim();
+    let rawType = (searchParams.get('type') || '').trim();
 
-    // Support both form POST fields and RFC 8058 List-Unsubscribe-Post (uid/sig in query string)
-    if (!uid || !sig) {
+    // Support both form POST fields and RFC 8058 List-Unsubscribe-Post (uid/sig/type in query string)
+    if (!uid || !sig || !rawType) {
       const contentType = request.headers.get('content-type') || '';
       if (contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data')) {
         const formData = await request.formData();
         uid = uid || String(formData.get('uid') || '').trim();
         sig = sig || String(formData.get('sig') || '').trim();
+        rawType = rawType || String(formData.get('type') || '').trim();
       } else {
         const raw = await request.text();
         const params = new URLSearchParams(raw);
         uid = uid || (params.get('uid') || '').trim();
         sig = sig || (params.get('sig') || '').trim();
+        rawType = rawType || (params.get('type') || '').trim();
       }
     }
 
-    if (!verifyUnsubscribeToken(uid, sig)) {
+    const scope = resolveUnsubscribeScope(rawType);
+
+    if (!verifyUnsubscribeToken(uid, sig, scope)) {
       return invalidLinkResponse(appUrl);
     }
 
+    const isRelease = scope === 'release';
     const supabase = getSupabaseAdmin();
     const { error } = await supabase
       .from('profiles')
-      .update({ email_reminders_enabled: false })
+      .update(
+        isRelease
+          ? { email_release_updates_enabled: false }
+          : { email_reminders_enabled: false }
+      )
       .eq('id', uid);
 
     if (error) throw error;
@@ -130,8 +154,10 @@ export async function POST(request) {
     return new Response(
       renderHtmlPage({
         title: 'Unsubscribed',
-        heading: 'REMINDERS DISABLED',
-        message: 'You have been unsubscribed from Daily Challenge near-reset email notifications. You can re-enable them anytime under Settings -> Account.',
+        heading: isRelease ? 'RELEASE UPDATES DISABLED' : 'REMINDERS DISABLED',
+        message: isRelease
+          ? 'You have been unsubscribed from Site & Release Update Emails. Your Daily Reset Email Reminders were not changed, and you can re-enable release updates anytime under Settings -> Account.'
+          : 'You have been unsubscribed from Daily Challenge near-reset email notifications. Your Site & Release Update Emails were not changed, and you can re-enable reminders anytime under Settings -> Account.',
         appUrl,
       }),
       { status: 200, headers: SECURITY_HEADERS }
@@ -142,7 +168,7 @@ export async function POST(request) {
       renderHtmlPage({
         title: 'Unsubscribe Error',
         heading: 'UNABLE TO UPDATE PREFERENCES',
-        message: 'Could not update your notification preferences right now. Please sign in and toggle Reminders OFF under Settings -> Account.',
+        message: 'Could not update your notification preferences right now. Please sign in and update your email preferences under Settings -> Account.',
         appUrl,
         isError: true,
       }),
