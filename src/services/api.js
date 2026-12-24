@@ -8,10 +8,10 @@ import {
   resolveVisualCourse,
   buildVisualAutoDescription,
 } from './visual/visualModulesRegistry';
-import { clearUserNotificationState } from './notificationService';
+import { clearUserNotificationState, APP_RELEASE_VERSION } from './notificationService';
 
 /**
- * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.0)
+ * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.1)
  * Handles user-scoped Supabase Postgres persistence (native jsonb) when authenticated
  * via Google OAuth, with seamless localStorage fallback for guest sessions.
  */
@@ -873,7 +873,7 @@ export async function fetchVisualHistoryFromCloud() {
 const GFORMS_BUG_REPORT_ENDPOINT =
   'https://docs.google.com/forms/d/e/1FAIpQLScpj9S9qtJfbMsay4f4WRj3ZH6RT_hseEar2Z7B3OvyyYQ1rw/formResponse';
 const GFORMS_BUG_REPORT_FIELD = 'entry.678001132';
-const APP_VERSION_LABEL = 'v5.0.0';
+const APP_VERSION_LABEL = `v${APP_RELEASE_VERSION}`;
 
 export async function submitBugReport({
   type = 'Bug Report',
@@ -1043,6 +1043,8 @@ export const DEFAULT_REMINDER_PREFS = {
   reminderTimezone: 'UTC',
   reminderOnlyWhenStreakAtRisk: false,
   lastReminderDateKey: null,
+  emailReleaseUpdatesEnabled: false,
+  lastEmailedReleaseVersion: null,
 };
 
 function normalizeReminderPrefs(raw = {}) {
@@ -1051,6 +1053,7 @@ function normalizeReminderPrefs(raw = {}) {
   const rawTz = String(raw?.reminder_timezone ?? raw?.reminderTimezone ?? '').trim();
   const reminderTimezone = isValidIanaTimezone(rawTz) ? rawTz : getDetectedTimezone();
   const lastKey = raw?.last_reminder_date_key ?? raw?.lastReminderDateKey;
+  const lastReleaseVer = raw?.last_emailed_release_version ?? raw?.lastEmailedReleaseVersion;
   return {
     emailRemindersEnabled: Boolean(raw?.email_reminders_enabled ?? raw?.emailRemindersEnabled),
     reminderHoursBeforeReset,
@@ -1059,6 +1062,10 @@ function normalizeReminderPrefs(raw = {}) {
       raw?.reminder_only_when_streak_at_risk ?? raw?.reminderOnlyWhenStreakAtRisk
     ),
     lastReminderDateKey: typeof lastKey === 'string' ? lastKey : null,
+    emailReleaseUpdatesEnabled: Boolean(
+      raw?.email_release_updates_enabled ?? raw?.emailReleaseUpdatesEnabled
+    ),
+    lastEmailedReleaseVersion: typeof lastReleaseVer === 'string' ? lastReleaseVer : null,
   };
 }
 
@@ -1073,7 +1080,7 @@ export async function fetchReminderPreferences() {
     const { data, error } = await supabase
       .from('profiles')
       .select(
-        'email_reminders_enabled, reminder_hours_before_reset, reminder_timezone, reminder_only_when_streak_at_risk, last_reminder_date_key'
+        'email_reminders_enabled, reminder_hours_before_reset, reminder_timezone, reminder_only_when_streak_at_risk, last_reminder_date_key, email_release_updates_enabled, last_emailed_release_version'
       )
       .eq('id', uid)
       .maybeSingle();
@@ -1095,6 +1102,7 @@ export async function updateReminderPreferences({
   reminderHoursBeforeReset,
   reminderTimezone,
   reminderOnlyWhenStreakAtRisk,
+  emailReleaseUpdatesEnabled,
 } = {}) {
   const uid = getAuthenticatedUid();
   if (!uid || !supabase) {
@@ -1113,6 +1121,9 @@ export async function updateReminderPreferences({
     reminderTimezone: cleanTz,
     reminderOnlyWhenStreakAtRisk: Boolean(reminderOnlyWhenStreakAtRisk),
   };
+  if (typeof emailReleaseUpdatesEnabled === 'boolean') {
+    requestPrefs.emailReleaseUpdatesEnabled = emailReleaseUpdatesEnabled;
+  }
 
   try {
     const accessToken = await getAccessToken();
@@ -1169,20 +1180,28 @@ export async function updateReminderPreferences({
   const path = `profiles/${uid}`;
   try {
     await Promise.resolve(profileReadyPromise);
-    const { error } = await supabase
+    const updatePatch = {
+      email_reminders_enabled: requestPrefs.emailRemindersEnabled,
+      reminder_hours_before_reset: requestPrefs.reminderHoursBeforeReset,
+      reminder_timezone: requestPrefs.reminderTimezone,
+      reminder_only_when_streak_at_risk: requestPrefs.reminderOnlyWhenStreakAtRisk,
+    };
+    if (typeof requestPrefs.emailReleaseUpdatesEnabled === 'boolean') {
+      updatePatch.email_release_updates_enabled = requestPrefs.emailReleaseUpdatesEnabled;
+    }
+    const { data, error } = await supabase
       .from('profiles')
-      .update({
-        email_reminders_enabled: requestPrefs.emailRemindersEnabled,
-        reminder_hours_before_reset: requestPrefs.reminderHoursBeforeReset,
-        reminder_timezone: requestPrefs.reminderTimezone,
-        reminder_only_when_streak_at_risk: requestPrefs.reminderOnlyWhenStreakAtRisk,
-      })
-      .eq('id', uid);
+      .update(updatePatch)
+      .eq('id', uid)
+      .select(
+        'email_reminders_enabled, reminder_hours_before_reset, reminder_timezone, reminder_only_when_streak_at_risk, last_reminder_date_key, email_release_updates_enabled, last_emailed_release_version'
+      )
+      .single();
 
     if (error) throw error;
     return {
       ok: true,
-      prefs: normalizeReminderPrefs(requestPrefs),
+      prefs: normalizeReminderPrefs(data || requestPrefs),
     };
   } catch (error) {
     try {
@@ -1197,11 +1216,13 @@ export async function updateReminderPreferences({
   }
 }
 
-export async function sendTestReminderEmail() {
+export async function sendTestReminderEmail(type = 'reminder') {
   const uid = getAuthenticatedUid();
   if (!uid || !supabase) {
     return { ok: false, error: 'SIGN IN WITH A VERIFIED GOOGLE ACCOUNT FIRST.' };
   }
+
+  const normalizedType = String(type || 'reminder').trim().toLowerCase() === 'release' ? 'release' : 'reminder';
 
   try {
     const accessToken = await getAccessToken();
@@ -1217,6 +1238,7 @@ export async function sendTestReminderEmail() {
       },
       body: JSON.stringify({
         timezone: getDetectedTimezone(),
+        type: normalizedType,
       }),
     });
 
@@ -1246,7 +1268,13 @@ export async function sendTestReminderEmail() {
         error: data?.error || 'FAILED TO SEND TEST REMINDER EMAIL.',
       };
     }
-    return { ok: true, sentTo: data.sentTo || activeSessionUser?.email, timezone: data.timezone };
+    return {
+      ok: true,
+      sentTo: data.sentTo || activeSessionUser?.email,
+      timezone: data.timezone,
+      type: data.type || normalizedType,
+      version: data.version || null,
+    };
   } catch (error) {
     return {
       ok: false,

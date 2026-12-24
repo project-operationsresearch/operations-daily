@@ -37,19 +37,37 @@ export async function POST(request) {
       body = {};
     }
 
-    const emailRemindersEnabled = Boolean(body.emailRemindersEnabled);
-    const reminderHoursBeforeReset = sanitizeLeadHours(body.reminderHoursBeforeReset);
-    const reminderTimezone = sanitizeTimeZone(body.reminderTimezone);
-    const reminderOnlyWhenStreakAtRisk = Boolean(body.reminderOnlyWhenStreakAtRisk);
-
     const supabase = getSupabaseAdmin();
     const { data: existing, error: selectErr } = await supabase
       .from('profiles')
-      .select('id, display_name, photo_url, last_reminder_date_key')
+      .select(
+        'id, display_name, photo_url, email_reminders_enabled, reminder_hours_before_reset, reminder_timezone, reminder_only_when_streak_at_risk, last_reminder_date_key, email_release_updates_enabled, last_emailed_release_version'
+      )
       .eq('id', uid)
       .maybeSingle();
 
     if (selectErr) throw selectErr;
+
+    const emailRemindersEnabled =
+      typeof body.emailRemindersEnabled === 'boolean'
+        ? body.emailRemindersEnabled
+        : Boolean(existing?.email_reminders_enabled);
+    const reminderHoursBeforeReset =
+      body.reminderHoursBeforeReset !== undefined
+        ? sanitizeLeadHours(body.reminderHoursBeforeReset)
+        : sanitizeLeadHours(existing?.reminder_hours_before_reset ?? 2);
+    const reminderTimezone =
+      body.reminderTimezone !== undefined
+        ? sanitizeTimeZone(body.reminderTimezone)
+        : sanitizeTimeZone(existing?.reminder_timezone || 'UTC');
+    const reminderOnlyWhenStreakAtRisk =
+      typeof body.reminderOnlyWhenStreakAtRisk === 'boolean'
+        ? body.reminderOnlyWhenStreakAtRisk
+        : Boolean(existing?.reminder_only_when_streak_at_risk);
+    const emailReleaseUpdatesEnabled =
+      typeof body.emailReleaseUpdatesEnabled === 'boolean'
+        ? body.emailReleaseUpdatesEnabled
+        : Boolean(existing?.email_release_updates_enabled);
 
     const payload = {
       id: uid,
@@ -62,6 +80,7 @@ export async function POST(request) {
       reminder_hours_before_reset: reminderHoursBeforeReset,
       reminder_timezone: reminderTimezone,
       reminder_only_when_streak_at_risk: reminderOnlyWhenStreakAtRisk,
+      email_release_updates_enabled: emailReleaseUpdatesEnabled,
     };
 
     const { error: upsertErr } = await supabase
@@ -80,6 +99,11 @@ export async function POST(request) {
         lastReminderDateKey:
           typeof existing?.last_reminder_date_key === 'string'
             ? existing.last_reminder_date_key
+            : null,
+        emailReleaseUpdatesEnabled,
+        lastEmailedReleaseVersion:
+          typeof existing?.last_emailed_release_version === 'string'
+            ? existing.last_emailed_release_version
             : null,
       },
     });

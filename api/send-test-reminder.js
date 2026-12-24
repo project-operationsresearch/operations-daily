@@ -12,8 +12,10 @@ import {
   createUnsubscribeToken,
   getPublicAppUrl,
   buildReminderEmail,
+  buildReleaseUpdateEmail,
   sendReminderMail,
 } from './_lib/mailer.js';
+import { CURRENT_RELEASE } from '../shared/releaseNotes.js';
 
 const TEST_COOLDOWN_MS = 5 * 60 * 1000;
 const JSON_HEADERS = {
@@ -78,6 +80,45 @@ export async function POST(request) {
       );
     }
 
+    const isReleaseTest = String(body?.type || '').trim().toLowerCase() === 'release';
+    const appUrl = getPublicAppUrl();
+    const displayName = userData?.display_name || tokenName || 'Operator';
+
+    if (isReleaseTest) {
+      const sig = createUnsubscribeToken(uid, 'release');
+      const unsubscribeUrl = `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}&type=release`;
+
+      const { subject, html, text } = buildReleaseUpdateEmail({
+        displayName,
+        release: CURRENT_RELEASE,
+        appUrl,
+        unsubscribeUrl,
+        isTest: true,
+      });
+
+      await sendReminderMail({ to: email, subject, html, text });
+
+      const { error: upsertErr } = await supabase.from('profiles').upsert(
+        {
+          id: uid,
+          email,
+          display_name: String(displayName).trim().slice(0, 120) || 'Operator',
+          photo_url: String(userData?.photo_url || photoURL || '').trim().slice(0, 500),
+          last_test_reminder_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+
+      if (upsertErr) throw upsertErr;
+
+      return jsonResponse({
+        ok: true,
+        type: 'release',
+        version: CURRENT_RELEASE.version,
+        sentTo: email,
+      });
+    }
+
     const timeZone = sanitizeTimeZone(userData?.reminder_timezone || body?.timezone || 'UTC');
     const clock = getLocalClockInTimezone(new Date(), timeZone);
 
@@ -92,12 +133,11 @@ export async function POST(request) {
 
     const streakInfo = computeServerStreakFromDocs(challengeRows || [], clock.dateKey, clock.timeZone);
 
-    const appUrl = getPublicAppUrl();
-    const sig = createUnsubscribeToken(uid);
+    const sig = createUnsubscribeToken(uid, 'reminder');
     const unsubscribeUrl = `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}`;
 
     const { subject, html, text } = buildReminderEmail({
-      displayName: userData?.display_name || tokenName || 'Operator',
+      displayName,
       streak: streakInfo.currentStreak,
       minutesUntilMidnight: clock.minutesUntilMidnight,
       localDateKey: clock.dateKey,
@@ -113,7 +153,7 @@ export async function POST(request) {
       {
         id: uid,
         email,
-        display_name: String(userData?.display_name || tokenName || 'Operator').trim().slice(0, 120) || 'Operator',
+        display_name: String(displayName).trim().slice(0, 120) || 'Operator',
         photo_url: String(userData?.photo_url || photoURL || '').trim().slice(0, 500),
         last_test_reminder_at: new Date().toISOString(),
       },

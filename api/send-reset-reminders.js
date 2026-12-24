@@ -9,8 +9,10 @@ import {
   createUnsubscribeToken,
   getPublicAppUrl,
   buildReminderEmail,
+  buildReleaseUpdateEmail,
   sendReminderMail,
 } from './_lib/mailer.js';
+import { CURRENT_RELEASE } from '../shared/releaseNotes.js';
 
 export const POST = handleSchedule(async (metadata) => {
   const hasRequiredEnv =
@@ -158,6 +160,95 @@ export const POST = handleSchedule(async (metadata) => {
     }
   }
 
+  // Phase 2: One-time Site & Release Update Emails (gated by CURRENT_RELEASE.sendEmail)
+  const releaseVersion = String(CURRENT_RELEASE?.version || '').trim();
+  const releaseEmailEnabled = CURRENT_RELEASE?.sendEmail === true && Boolean(releaseVersion);
+  let releaseChecked = 0;
+  let releaseSent = 0;
+  let releaseSkipped = 0;
+  let releaseFailed = 0;
+
+  if (releaseEmailEnabled) {
+    const { data: releaseSubscribers, error: releaseQueryErr } = await supabase
+      .from('profiles')
+      .select('id, email, display_name, last_emailed_release_version')
+      .eq('email_release_updates_enabled', true)
+      .or(`last_emailed_release_version.is.null,last_emailed_release_version.neq.${releaseVersion}`);
+
+    if (releaseQueryErr) {
+      console.error(
+        '[send-reset-reminders] Failed querying release update subscribers:',
+        releaseQueryErr.message
+      );
+    } else {
+      for (const userData of releaseSubscribers || []) {
+        releaseChecked++;
+        const uid = userData.id;
+        const email = typeof userData.email === 'string' ? userData.email.trim() : '';
+        if (!email) {
+          releaseSkipped++;
+          continue;
+        }
+
+        const prevVersion = userData.last_emailed_release_version || null;
+
+        try {
+          // Atomically claim this release version slot to prevent duplicate sends across overlapping runs
+          const { data: claimedRows, error: claimErr } = await supabase
+            .from('profiles')
+            .update({ last_emailed_release_version: releaseVersion })
+            .eq('id', uid)
+            .eq('email_release_updates_enabled', true)
+            .or(`last_emailed_release_version.is.null,last_emailed_release_version.neq.${releaseVersion}`)
+            .select('id');
+
+          if (claimErr) throw claimErr;
+          if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
+            releaseSkipped++;
+            continue;
+          }
+
+          const sig = createUnsubscribeToken(uid, 'release');
+          const unsubscribeUrl = `${appUrl}/api/unsubscribe-reminder?uid=${encodeURIComponent(uid)}&sig=${encodeURIComponent(sig)}&type=release`;
+
+          const { subject, html, text } = buildReleaseUpdateEmail({
+            displayName: userData.display_name || 'Operator',
+            release: CURRENT_RELEASE,
+            appUrl,
+            unsubscribeUrl,
+            isTest: false,
+          });
+
+          try {
+            await sendReminderMail({ to: email, subject, html, text });
+            releaseSent++;
+          } catch (mailErr) {
+            releaseFailed++;
+            console.error(
+              `[send-reset-reminders] Release email SMTP send failed for uid=${uid}:`,
+              mailErr?.message || mailErr
+            );
+            // Roll back claim so the next hourly run retries cleanly
+            try {
+              await supabase
+                .from('profiles')
+                .update({ last_emailed_release_version: prevVersion })
+                .eq('id', uid);
+            } catch {
+              // ignore rollback errors
+            }
+          }
+        } catch (userErr) {
+          releaseFailed++;
+          console.error(
+            `[send-reset-reminders] Failed processing release email for uid=${uid}:`,
+            userErr?.message || userErr
+          );
+        }
+      }
+    }
+  }
+
   console.log(
     JSON.stringify({
       event: 'daily-reset-reminders-complete',
@@ -166,6 +257,12 @@ export const POST = handleSchedule(async (metadata) => {
       sent,
       skipped,
       failed,
+      releaseVersion,
+      releaseEmailEnabled,
+      releaseChecked,
+      releaseSent,
+      releaseSkipped,
+      releaseFailed,
     })
   );
 });
