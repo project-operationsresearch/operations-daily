@@ -229,16 +229,22 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
 
   const MAX_ITERATIONS = 40;
   let iteration = 0;
+  let consecutiveDegeneratePivots = 0;
 
   while (iteration < MAX_ITERATIONS) {
     const currentZRow = tableau[numConstraints];
+    const useBlandsRule = consecutiveDegeneratePivots >= 2;
 
-    // Entering variable: most negative in objective row
+    // Entering variable: most negative normally, or smallest column index under Bland's rule
     let pivotCol = -1;
     let mostNegative = new BigMValue(0, 0);
 
     for (let j = 0; j < totalCols - 1; j++) {
       if (currentZRow[j].isNegative()) {
+        if (useBlandsRule) {
+          pivotCol = j;
+          break;
+        }
         if (pivotCol === -1 || currentZRow[j].sub(mostNegative).isNegative()) {
           mostNegative = currentZRow[j];
           pivotCol = j;
@@ -253,9 +259,10 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
 
     const enteringVarName = colHeaders[pivotCol];
 
-    // Minimum Ratio Test (PMR)
+    // Minimum Ratio Test (PMR) with Bland's anti-cycling tie-break when active
     let pivotRow = -1;
     let minRatio = null;
+    let minLeavingColIdx = Infinity;
     const ratioDetails = [];
 
     for (let i = 0; i < numConstraints; i++) {
@@ -272,9 +279,16 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
           isMin: false,
         });
 
+        const leavingColIdx = colHeaders.indexOf(basicVars[i]);
+        const safeLeavingIdx = leavingColIdx === -1 ? Infinity : leavingColIdx;
+
         if (pivotRow === -1 || ratio.sub(minRatio).isNegative()) {
           minRatio = ratio;
           pivotRow = i;
+          minLeavingColIdx = safeLeavingIdx;
+        } else if (useBlandsRule && ratio.equals(minRatio) && safeLeavingIdx < minLeavingColIdx) {
+          pivotRow = i;
+          minLeavingColIdx = safeLeavingIdx;
         }
       } else {
         ratioDetails.push({
@@ -415,6 +429,12 @@ export function solveBigM({ isMax = false, objective = [], constraints = [] }) {
           }
         }
       }
+    }
+
+    if (minRatio && minRatio.isZero()) {
+      consecutiveDegeneratePivots++;
+    } else {
+      consecutiveDegeneratePivots = 0;
     }
 
     basicVars[pivotRow] = enteringVarName;

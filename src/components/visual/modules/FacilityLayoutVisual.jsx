@@ -288,11 +288,16 @@ const FacilityLayoutVisual = () => {
 
       {/* Weighted Inter-Department Flow Arrows */}
       {layoutStats.activeLinks.map((lnk, idx) => {
+        const r1 = Math.floor(lnk.s1 / cols);
+        const c1 = lnk.s1 % cols;
+        const r2 = Math.floor(lnk.s2 / cols);
+        const c2 = lnk.s2 % cols;
         const p1 = slotCenter(lnk.s1);
         const p2 = slotCenter(lnk.s2);
         const dx = p2.x - p1.x;
         const dy = p2.y - p1.y;
         const dist = Math.hypot(dx, dy) || 1;
+        const isNonAdjacent = Math.abs(r1 - r2) > 1 || Math.abs(c1 - c2) > 1;
         const nx = (-dy / dist) * 10;
         const ny = (dx / dist) * 10;
         const ux = (dx / dist) * 32;
@@ -303,28 +308,63 @@ const FacilityLayoutVisual = () => {
         const ey = p2.y - uy + ny;
         const weight = lnk.f / maxF;
 
+        // Curve non-adjacent arrows outward so flow badges never cover intermediate slot letters (e.g. B, E)
+        let badgeX = (sx + ex) / 2;
+        let badgeY = (sy + ey) / 2;
+        let pathD = null;
+        if (isNonAdjacent) {
+          const midX = (sx + ex) / 2;
+          const midY = (sy + ey) / 2;
+          const gridCenterX = PAD + gridW / 2;
+          const gridCenterY = PAD + gridH / 2;
+          const perpX = -dy / dist;
+          const perpY = dx / dist;
+          // Push curve outward away from grid center (fallback to negative perpendicular)
+          const toCenterX = midX - gridCenterX;
+          const toCenterY = midY - gridCenterY;
+          const sign = perpX * toCenterX + perpY * toCenterY >= 0 ? 1 : -1;
+          const curveAmp = Math.min(82, Math.max(58, cellH * 0.42));
+          const cx = midX + perpX * sign * curveAmp;
+          const cy = midY + perpY * sign * curveAmp;
+          pathD = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+          // Quadratic Bézier midpoint B(0.5)
+          badgeX = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+          badgeY = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+        }
+
         return (
           <g key={`lnk-${idx}`} pointerEvents="none">
-            <line
-              x1={sx}
-              y1={sy}
-              x2={ex}
-              y2={ey}
-              stroke="var(--viz-optimal)"
-              strokeOpacity={0.35 + weight * 0.6}
-              strokeWidth={1.5 + weight * 3.5}
-              markerEnd="url(#fl-arrow)"
-            />
+            {pathD ? (
+              <path
+                d={pathD}
+                fill="none"
+                stroke="var(--viz-optimal)"
+                strokeOpacity={0.35 + weight * 0.6}
+                strokeWidth={1.5 + weight * 3.5}
+                markerEnd="url(#fl-arrow)"
+              />
+            ) : (
+              <line
+                x1={sx}
+                y1={sy}
+                x2={ex}
+                y2={ey}
+                stroke="var(--viz-optimal)"
+                strokeOpacity={0.35 + weight * 0.6}
+                strokeWidth={1.5 + weight * 3.5}
+                markerEnd="url(#fl-arrow)"
+              />
+            )}
             <rect
-              x={(sx + ex) / 2 - 16}
-              y={(sy + ey) / 2 - 9}
+              x={badgeX - 16}
+              y={badgeY - 9}
               width="32"
               height="18"
               rx="4"
               fill="var(--viz-tooltip-bg)"
               stroke="var(--border-subtle)"
             />
-            <text x={(sx + ex) / 2} y={(sy + ey) / 2 + 4} fill="var(--viz-optimal)" fontSize="10" fontWeight="800" textAnchor="middle">
+            <text x={badgeX} y={badgeY + 4} fill="var(--viz-optimal)" fontSize="10" fontWeight="800" textAnchor="middle">
               {lnk.f}
             </text>
           </g>

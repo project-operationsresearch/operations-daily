@@ -12,6 +12,11 @@ const CATEGORY_LABELS = {
   COURSES: 'COURSE / DOCS',
 };
 
+const PLATFORM_LABELS = {
+  WEB: 'WEB APP',
+  DESKTOP: 'DESKTOP',
+};
+
 /**
  * ReferencesPanel
  * Settings sub-panel providing curated academic textbooks, online optimization solvers,
@@ -153,6 +158,15 @@ const ReferencesPanel = () => {
                       {CATEGORY_LABELS[item.category] || item.category}
                     </span>
                     <div className="reference-course-badges">
+                      {item.platform && (
+                        <span
+                          className={`ref-platform-badge ${
+                            item.platform === 'WEB' ? 'is-web' : 'is-desktop'
+                          }`}
+                        >
+                          {PLATFORM_LABELS[item.platform] || item.platform}
+                        </span>
+                      )}
                       {item.courses.map((crs) => (
                         <span key={crs} className="reference-course-badge">
                           {crs}

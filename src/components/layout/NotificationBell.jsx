@@ -167,7 +167,7 @@ const NotificationBell = () => {
                   <span className="notif-popover-count">{snapshot.unreadCount}</span>
                 )}
               </div>
-              {snapshot.items.length > 0 && (
+              {snapshot.enabled && snapshot.items.length > 0 && (
                 <div className="notif-popover-actions">
                   {snapshot.unreadCount > 0 && (
                     <button type="button" onClick={handleMarkAllRead} className="notif-link-btn">
@@ -241,7 +241,7 @@ const NotificationBell = () => {
                 type="button"
                 onClick={() => {
                   setOpen(false);
-                  navigate('/settings');
+                  navigate('/settings', { state: { initialView: 'account' } });
                 }}
                 className="notif-link-btn"
               >

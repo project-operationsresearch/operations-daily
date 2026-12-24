@@ -311,7 +311,7 @@ const ParetoChartVisual = () => {
               />
               <text
                 x={xCenter}
-                y={Math.max(PAD.top + 14, by - 6)}
+                y={bh >= 28 ? by + 17 : Math.max(PAD.top + 14, by - 6)}
                 fill="var(--text-main)"
                 fontSize="11"
                 fontWeight="800"
@@ -387,13 +387,22 @@ const ParetoChartVisual = () => {
         {pareto.total > 0 &&
           rows.map((r, i) => {
             const xCenter = cx(i);
+            const by = syFreq(r.count);
+            const bh = Math.max(0, PAD.top + plotH - by);
             const py = syPct(r.cumPct);
+            const countY = bh >= 28 ? by + 17 : Math.max(PAD.top + 14, by - 6);
+            // Place % label below right-tail points near top border so it never crosses the polyline
+            let pctY = py < PAD.top + 24 ? py + 16 : py - 11;
+            // Ensure vertical separation from the bar count label
+            if (Math.abs(pctY - countY) < 16) {
+              pctY = py - 14 >= PAD.top + 10 ? py - 14 : py + 18;
+            }
             return (
               <g key={`cum-${r.id || i}`} style={{ pointerEvents: 'none' }}>
                 <circle cx={xCenter} cy={py} r="4.8" fill="var(--viz-optimal)" stroke="var(--viz-bg)" strokeWidth="1.5" />
                 <text
                   x={xCenter}
-                  y={Math.max(PAD.top + 12, py - 10)}
+                  y={pctY}
                   fill="var(--viz-optimal)"
                   fontSize="10"
                   fontWeight="800"

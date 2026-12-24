@@ -75,9 +75,14 @@ export function solveSingleMachine({ jobs = [], rule = 'SPT' }) {
     if (!name) return { error: `Job #${i + 1} needs a valid Job ID.` };
     if (seen.has(name)) return { error: `Duplicate Job ID "${name}".` };
     seen.add(name);
+    const rawDue = j.dueDate ?? j.d;
+    const rawWeight = j.weight ?? j.w ?? 1;
     const p = Number(j.processingTime ?? j.p);
-    const d = Number(j.dueDate ?? j.d ?? 0);
-    const w = Number(j.weight ?? j.w ?? 1);
+    if (rawDue === null || rawDue === undefined || String(rawDue).trim() === '') {
+      return { error: `Job "${name}" requires a valid due date (≥ 0).` };
+    }
+    const d = Number(rawDue);
+    const w = Number(rawWeight);
     if (!Number.isFinite(p) || p <= 0) return { error: `Job "${name}" processing time must be > 0.` };
     if (!Number.isFinite(d) || d < 0) return { error: `Job "${name}" due date must be ≥ 0.` };
     if (!Number.isFinite(w) || w <= 0) return { error: `Job "${name}" weight must be > 0.` };

@@ -114,7 +114,7 @@ export function solveQueueing({
     caVal = rawCa === '' ? NaN : Number(rawCa);
     csCvVal = rawCs === '' ? NaN : Number(rawCs);
     if (!Number.isFinite(caVal) || caVal < 0 || !Number.isFinite(csCvVal) || csCvVal < 0) {
-      return { error: 'Arrival CV (C_a) and Service CV (C_s) must be non-negative numbers (≥ 0).' };
+      return { error: 'Arrival CV (Cₐ) and Service CV (Cₛ) must be non-negative numbers (≥ 0).' };
     }
   }
 

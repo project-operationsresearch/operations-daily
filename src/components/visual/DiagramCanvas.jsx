@@ -57,9 +57,24 @@ const DiagramCanvas = ({
   const [isExportingPng, setIsExportingPng] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(''); // '' | 'saved' | 'exists'
   const [loadedBanner, setLoadedBanner] = useState('');
+  const [viewportWidth, setViewportWidth] = useState(720);
 
   const showGrid = externalShowGrid !== null ? externalShowGrid : internalShowGrid;
   const isLocked = statusBadge === 'DAILY CHALLENGE LOCKED';
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return undefined;
+    const updateWidth = () => setViewportWidth(el.clientWidth || 720);
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -446,7 +461,10 @@ const DiagramCanvas = ({
           <div
             className="viz-tooltip"
             style={{
-              left: `${Math.min(Math.max(tooltip.x + 14, 8), 520)}px`,
+              left: `${Math.min(
+                Math.max(tooltip.x + 14, 8),
+                Math.max(8, viewportWidth - 220)
+              )}px`,
               top: `${Math.max(tooltip.y - 14, 8)}px`,
             }}
           >

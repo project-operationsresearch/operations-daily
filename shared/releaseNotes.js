@@ -1,18 +1,17 @@
-export const APP_RELEASE_VERSION = '5.0.1';
+export const APP_RELEASE_VERSION = '5.0.2';
 
 export const CURRENT_RELEASE = {
   version: APP_RELEASE_VERSION,
   // Set to false for silent hotfixes that should bump the version without emailing opted-in users
-  sendEmail: true,
-  title: 'Site & Release Update Emails + Daily Challenge Stats & Leaderboards',
+  sendEmail: false,
+  title: 'Security Hardening, Math Precision & Visual Polish',
   summary:
-    'Opt in to one-time release update emails in Settings → Account, track your 30-day activity and 14-track streaks in My Stats, compete on Global Leaderboards, and customize your Display Username & public alias.',
+    'Hardens Supabase profile email & live-solve streak triggers, upgrades Fraction arithmetic to BigInt, fixes NLP daily lockout collisions, improves Visuals SVG clarity & active mode states, and boosts Light-theme contrast and keyboard accessibility.',
   highlights: [
-    'Site & Release Update Emails (v5.0.1): Opt in under Settings → Account to receive a one-time email whenever a new POD version ships — independent of Daily Reset Reminders, with 1-click unsubscribe.',
-    'Personal Daily Challenge Stats (v5.0): Track 30-day activity heatmaps, course mastery across OR I, OR II, and OM, and 14-track streak breakdowns in My Stats.',
-    'Global Leaderboards (v5.0): Compare weekly, monthly, all-time, and streak rankings with full privacy controls (SHOW / HIDDEN) and custom public aliases.',
-    'Custom Display Username (v5.0): Personalize your account display username directly inside Settings → Account.',
+    'Security Hardening: Locked profile email mutations & backdated/future live-solve spoofing via Postgres triggers; verified email recipients from auth.users and fixed multi-track email streak truncation.',
+    'Math & Validation: BigInt-backed Fraction arithmetic (no 53-bit overflow), Bland anti-cycling rule in Big-M Simplex, strict blank-input checks across OR I/OR II/OM engines, and date-seeded NLP Daily Challenges.',
+    'Visuals & Accessibility: Distinct active mode pill states, collision-free Facility Layout, Pareto & Histogram SVG labels, WCAG AA Light-theme contrast, mobile notification popover fix, and keyboard-accessible History reload rows.',
   ],
-  actionLabel: 'OPEN STATS & RANK →',
-  actionRoute: '/challenge/stats',
+  actionLabel: 'OPEN QUICK GUIDE →',
+  actionEvent: 'od:open-tutorial',
 };

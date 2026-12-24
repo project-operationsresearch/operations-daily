@@ -285,16 +285,24 @@ export function getDailyOR2DGModel(dateStr) {
 export function getDailyOR2NLModel(dateStr) {
   const hash = getDateHash(dateStr);
   const variant = hash % 3;
+  // Secondary deterministic mixers derived from date hash
+  const h1 = (hash >>> 3) ^ (hash * 2654435761 >>> 0);
+  const h2 = (hash >>> 7) ^ (hash * 1597334677 >>> 0);
+  const pick = (seed, min, max) => min + (Math.abs(seed) % (max - min + 1));
 
   if (variant === 0) {
+    const aVal = -pick(h1, 1, 3);
+    const bVal = pick(h2, 6, 16);
+    const cVal = pick(hash + 11, 1, 9);
+    const ub = pick(h1 + 5, 5, 8);
     const solverModel = {
       method: 'PARABOLIC_1D',
       isMax: true,
-      a: '-2',
-      b: '12',
-      c: '5',
+      a: String(aVal),
+      b: String(bVal),
+      c: String(cVal),
       lowerBound: '0',
-      upperBound: '6',
+      upperBound: String(ub),
     };
     const res = solveParabolic1D(solverModel);
     return {
@@ -303,26 +311,34 @@ export function getDailyOR2NLModel(dateStr) {
       solverRoute: '/solver/or-2/nonlinear-programming',
       subType: 'PARABOLIC_1D',
       title: 'DAILY OPERATIONS RESEARCH II — 1D PARABOLIC OPTIMIZATION',
-      prompt: 'DETERMINE THE MAXIMUM OBJECTIVE VALUE f(x*) ON [0, 6]',
+      prompt: `DETERMINE THE MAXIMUM OBJECTIVE VALUE f(x*) ON [0, ${ub}]`,
       inputLabel: 'f*:',
       solverModel,
       correctValue: res.optimalZ,
-      explanation: `f'(x) = -4x + 12 = 0 gives vertex x* = ${res.optimalX} and f(x*) = ${res.optimalZ}.`,
+      explanation: `f'(x) = ${2 * aVal}x + ${bVal} = 0 gives x* = ${res.optimalX} and f(x*) = ${res.optimalZ}.`,
     };
   }
 
   if (variant === 1) {
+    const aVal = -pick(h1, 1, 2);
+    const bVal = -pick(h2, 1, 2);
+    const dVal = pick(h1 + 17, 5, 12);
+    const eVal = pick(h2 + 23, 6, 14);
+    const kVal = pick(hash + 7, 0, 4);
+    const pVal = pick(h1 + 3, 1, 2);
+    const qVal = pick(h2 + 9, 1, 2);
+    const rhsVal = pick(hash + 19, 4, 8);
     const solverModel = {
       method: 'PARABOLIC_2D_KKT',
       isMax: true,
-      a: '-1',
-      b: '-1',
+      a: String(aVal),
+      b: String(bVal),
       c: '0',
-      d: '6',
-      e: '8',
-      k: '0',
+      d: String(dVal),
+      e: String(eVal),
+      k: String(kVal),
       nonNegative: true,
-      constraints: [{ coefficients: ['1', '1'], relation: '<=', rhs: '5' }],
+      constraints: [{ coefficients: [String(pVal), String(qVal)], relation: '<=', rhs: String(rhsVal) }],
     };
     const res = solveParabolic2DKKT(solverModel);
     return {
@@ -339,31 +355,40 @@ export function getDailyOR2NLModel(dateStr) {
     };
   }
 
+  const aVal = pick(h1, 1, 2);
+  const bVal = pick(h2, 1, 2);
+  const pVal = pick(h1 + 13, 1, 2);
+  const qVal = pick(h2 + 29, 1, 2);
+  const rVal = pick(hash + 31, 6, 12);
   const solverModel = {
     method: 'LAGRANGE',
     isMax: false,
-    a: '1',
-    b: '1',
+    a: String(aVal),
+    b: String(bVal),
     c: '0',
     d: '0',
     e: '0',
     k: '0',
-    p: '1',
-    q: '1',
-    r: '8',
+    p: String(pVal),
+    q: String(qVal),
+    r: String(rVal),
   };
   const res = solveLagrangeQuadratic(solverModel);
+  const x1Term = aVal === 1 ? 'x₁²' : `${aVal}x₁²`;
+  const x2Term = bVal === 1 ? 'x₂²' : `${bVal}x₂²`;
+  const pTerm = pVal === 1 ? 'x₁' : `${pVal}x₁`;
+  const qTerm = qVal === 1 ? 'x₂' : `${qVal}x₂`;
   return {
     type: 'OR2_NL',
     solverCode: 'NLP',
     solverRoute: '/solver/or-2/nonlinear-programming',
     subType: 'LAGRANGE',
     title: 'DAILY OPERATIONS RESEARCH II — LAGRANGE MULTIPLIERS',
-    prompt: 'MINIMIZE f(x₁,x₂) = x₁² + x₂² SUBJECT TO x₁ + x₂ = 8 · FIND f*',
+    prompt: `MINIMIZE f(x₁,x₂) = ${x1Term} + ${x2Term} SUBJECT TO ${pTerm} + ${qTerm} = ${rVal} · FIND f*`,
     inputLabel: 'f*:',
     solverModel,
     correctValue: res.optimalZ,
-    explanation: `Solving ∇L = 0 gives x₁* = x₂* = 4 and minimum f* = ${res.optimalZ}.`,
+    explanation: `Solving ∇L = 0 gives (${res.optimalX1}, ${res.optimalX2}) and minimum f* = ${res.optimalZ}.`,
   };
 }
 
@@ -457,11 +482,81 @@ function matchesOR2Challenge(normTrack, candidate, model) {
   }
 
   if (normTrack === 'NLP' && model.solverCode === 'NLP') {
+    if (candidate.method !== m.method) return false;
+    if (Boolean(candidate.isMax) !== Boolean(m.isMax)) return false;
+
+    const eqConstraints = (cA, cB) => {
+      const aArr = Array.isArray(cA) ? cA : [];
+      const bArr = Array.isArray(cB) ? cB : [];
+      if (aArr.length !== bArr.length) return false;
+      return aArr.every((rowA, idx) => {
+        const rowB = bArr[idx];
+        const coeffsA = Array.isArray(rowA?.coefficients) ? rowA.coefficients : [];
+        const coeffsB = Array.isArray(rowB?.coefficients) ? rowB.coefficients : [];
+        if (coeffsA.length !== coeffsB.length) return false;
+        return (
+          String(rowA?.relation || '<=').trim() === String(rowB?.relation || '<=').trim() &&
+          eqNum(rowA?.rhs, rowB?.rhs) &&
+          coeffsA.every((v, j) => eqNum(v, coeffsB[j]))
+        );
+      });
+    };
+
+    if (m.method === 'PARABOLIC_1D') {
+      return (
+        eqNum(candidate.a, m.a) &&
+        eqNum(candidate.b, m.b) &&
+        eqNum(candidate.c, m.c) &&
+        eqNum(candidate.lowerBound, m.lowerBound) &&
+        eqNum(candidate.upperBound, m.upperBound)
+      );
+    }
+
+    if (m.method === 'PARABOLIC_2D_KKT') {
+      return (
+        eqNum(candidate.a, m.a) &&
+        eqNum(candidate.b, m.b) &&
+        eqNum(candidate.c, m.c) &&
+        eqNum(candidate.d, m.d) &&
+        eqNum(candidate.e, m.e) &&
+        eqNum(candidate.k, m.k) &&
+        Boolean(candidate.nonNegative) === Boolean(m.nonNegative) &&
+        eqConstraints(candidate.constraints, m.constraints)
+      );
+    }
+
+    if (m.method === 'LAGRANGE') {
+      return (
+        eqNum(candidate.a, m.a) &&
+        eqNum(candidate.b, m.b) &&
+        eqNum(candidate.c, m.c) &&
+        eqNum(candidate.d, m.d) &&
+        eqNum(candidate.e, m.e) &&
+        eqNum(candidate.k, m.k) &&
+        eqNum(candidate.p, m.p) &&
+        eqNum(candidate.q, m.q) &&
+        eqNum(candidate.r, m.r)
+      );
+    }
+
+    if (m.method === 'GOLDEN_SECTION') {
+      const ca = Array.isArray(candidate.coeffs) ? candidate.coeffs : [];
+      const cm = Array.isArray(m.coeffs) ? m.coeffs : [];
+      return (
+        ca.length === cm.length &&
+        ca.every((v, i) => eqNum(v, cm[i])) &&
+        eqNum(candidate.lowerBound, m.lowerBound) &&
+        eqNum(candidate.upperBound, m.upperBound)
+      );
+    }
+
     return (
-      candidate.method === m.method &&
       eqNum(candidate.a, m.a) &&
       eqNum(candidate.b, m.b) &&
-      eqNum(candidate.c, m.c)
+      eqNum(candidate.c, m.c) &&
+      eqNum(candidate.d, m.d) &&
+      eqNum(candidate.e, m.e) &&
+      eqNum(candidate.k, m.k)
     );
   }
 

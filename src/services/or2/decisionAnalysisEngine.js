@@ -56,7 +56,11 @@ export function solveDecisionAnalysis({
   for (let i = 0; i < m; i++) {
     const row = [];
     for (let j = 0; j < n; j++) {
-      const val = Number(payoffMatrix[i]?.[j]);
+      const raw = payoffMatrix[i]?.[j];
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return { error: `Payoff entry at (${altLabels[i]}, ${stateLabels[j]}) cannot be blank.` };
+      }
+      const val = Number(raw);
       if (!Number.isFinite(val)) {
         return { error: `Invalid payoff entry at (${altLabels[i]}, ${stateLabels[j]}).` };
       }

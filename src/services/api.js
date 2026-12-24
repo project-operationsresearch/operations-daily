@@ -11,7 +11,7 @@ import {
 import { clearUserNotificationState, APP_RELEASE_VERSION } from './notificationService';
 
 /**
- * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.1)
+ * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.2)
  * Handles user-scoped Supabase Postgres persistence (native jsonb) when authenticated
  * via Google OAuth, with seamless localStorage fallback for guest sessions.
  */
@@ -1537,8 +1537,10 @@ export async function fetchLeaderboard({
       .gt('weekly_live_solves', 0)
       .order('weekly_live_solves', { ascending: false });
   } else if (metric === 'currentStreak') {
+    const yesterdayKey = shiftDateKey(todayKey, -1);
     query = query
       .gt('current_streak', 0)
+      .gte('last_active_date_key', yesterdayKey)
       .order('current_streak', { ascending: false })
       .order('total_live_solves', { ascending: false });
   } else if (metric === 'longestStreak') {

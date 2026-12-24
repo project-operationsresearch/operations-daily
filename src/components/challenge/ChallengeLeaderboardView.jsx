@@ -307,7 +307,7 @@ const ChallengeLeaderboardView = () => {
                     <th>RANK</th>
                     <th>OPERATOR</th>
                     <th>{metricMeta.short}</th>
-                    <th>ALL-TIME</th>
+                    {metric !== 'allTime' && <th>ALL-TIME</th>}
                     <th>CUR. STREAK</th>
                     <th>BEST STREAK</th>
                   </tr>
@@ -334,7 +334,9 @@ const ChallengeLeaderboardView = () => {
                         <td className="leaderboard-primary-cell">
                           <strong>{getEntryMetricValue(entry, metric)}</strong>
                         </td>
-                        <td className="stats-num-cell">{entry.totalLiveSolves}</td>
+                        {metric !== 'allTime' && (
+                          <td className="stats-num-cell">{entry.totalLiveSolves}</td>
+                        )}
                         <td className="stats-num-cell">{entry.currentStreak}D</td>
                         <td className="stats-num-cell">{entry.longestStreak}D</td>
                       </tr>

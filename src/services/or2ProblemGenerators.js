@@ -263,7 +263,7 @@ export function generateRandomGoalProgrammingProblem(mode = 'PREEMPTIVE') {
     goals: [
       { label: 'G1 (PROFIT)', coefficients: ['6', '4'], target: '48', direction: 'UNDER', priority: 1, weightMinus: '1', weightPlus: '0' },
       { label: 'G2 (HOURS)', coefficients: ['1', '2'], target: '14', direction: 'OVER', priority: 2, weightMinus: '0', weightPlus: '1' },
-      { label: 'G3 (QUOTA X1)', coefficients: ['1', '0'], target: '5', direction: 'BOTH', priority: 3, weightMinus: '1', weightPlus: '1' },
+      { label: 'G3 (QUOTA X₁)', coefficients: ['1', '0'], target: '5', direction: 'BOTH', priority: 3, weightMinus: '1', weightPlus: '1' },
     ],
   };
 }
@@ -275,49 +275,49 @@ export function generateRandomNLPProblem(method = 'PARABOLIC_2D_KKT') {
       method: 'PARABOLIC_1D',
       isMax: true,
       a: String(-randInt(1, 3)),
-      b: String(randInt(6, 14)),
-      c: String(randInt(1, 8)),
+      b: String(randInt(6, 18)),
+      c: String(randInt(1, 10)),
       lowerBound: '0',
-      upperBound: '5',
+      upperBound: String(randInt(5, 9)),
     };
   }
   if (m === 'LAGRANGE') {
     return {
       method: 'LAGRANGE',
       isMax: false,
-      a: '1',
-      b: '2',
+      a: String(randInt(1, 3)),
+      b: String(randInt(1, 3)),
       c: '0',
-      d: '-4',
-      e: '-6',
-      k: '10',
-      p: '1',
-      q: '1',
-      r: '6',
+      d: String(-randInt(2, 6)),
+      e: String(-randInt(2, 8)),
+      k: String(randInt(6, 14)),
+      p: String(randInt(1, 2)),
+      q: String(randInt(1, 2)),
+      r: String(randInt(5, 11)),
     };
   }
   if (m === 'GOLDEN_SECTION') {
     return {
       method: 'GOLDEN_SECTION',
       isMax: true,
-      coeffs: ['0', '-1', '6', '2'],
+      coeffs: ['0', String(-randInt(1, 2)), String(randInt(5, 12)), String(randInt(1, 6))],
       lowerBound: '0',
-      upperBound: '5',
+      upperBound: String(randInt(5, 8)),
       tolerance: '0.01',
     };
   }
   return {
     method: 'PARABOLIC_2D_KKT',
     isMax: true,
-    a: '-1',
-    b: '-1',
+    a: String(-randInt(1, 3)),
+    b: String(-randInt(1, 3)),
     c: '0',
-    d: '6',
-    e: '8',
-    k: '0',
+    d: String(randInt(7, 15)),
+    e: String(randInt(7, 16)),
+    k: String(randInt(1, 6)),
     nonNegative: true,
     constraints: [
-      { coefficients: ['1', '1'], relation: '<=', rhs: '5' },
+      { coefficients: [String(randInt(1, 2)), String(randInt(1, 2))], relation: '<=', rhs: String(randInt(6, 11)) },
     ],
   };
 }

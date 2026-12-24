@@ -532,7 +532,7 @@ const QcStatsPlotVisual = () => {
                 stroke="var(--viz-optimal)"
                 strokeWidth="2"
               />
-              <text x={sx(histStats.mean) + 4} y={PAD.top + 16} fill="var(--viz-optimal)" fontSize="10.5" fontWeight="800">
+              <text x={sx(histStats.mean)} y={PAD.top + 12} fill="var(--viz-optimal)" fontSize="10.5" fontWeight="800" textAnchor="middle">
                 x̄={formatVizNumber(histStats.mean, formatConfig)}
               </text>
               {histStats.stdDev > 1e-12 &&
@@ -542,14 +542,14 @@ const QcStatsPlotVisual = () => {
                     <g key={sign}>
                       <line
                         x1={mx}
-                        y1={PAD.top + 22}
+                        y1={PAD.top + 32}
                         x2={mx}
                         y2={PAD.top + plotH}
                         stroke="var(--viz-series-5)"
                         strokeWidth="1.5"
                         strokeDasharray="4 4"
                       />
-                      <text x={mx} y={PAD.top + 16} fill="var(--viz-series-5)" fontSize="10" fontWeight="700" textAnchor="middle">
+                      <text x={mx} y={PAD.top + 27} fill="var(--viz-series-5)" fontSize="10" fontWeight="700" textAnchor="middle">
                         {sign > 0 ? '+1s' : '−1s'}
                       </text>
                     </g>

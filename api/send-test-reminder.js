@@ -122,12 +122,15 @@ export async function POST(request) {
     const timeZone = sanitizeTimeZone(userData?.reminder_timezone || body?.timezone || 'UTC');
     const clock = getLocalClockInTimezone(new Date(), timeZone);
 
+    const cutoffDateKey = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const { data: challengeRows, error: chalErr } = await supabase
       .from('challenge_solves')
       .select('date_key, is_live_solve, solved_at')
       .eq('user_id', uid)
+      .eq('is_live_solve', true)
+      .gte('date_key', cutoffDateKey)
       .order('date_key', { ascending: false })
-      .limit(60);
+      .limit(2000);
 
     if (chalErr) throw chalErr;
 

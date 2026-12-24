@@ -1,10 +1,10 @@
-# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V4.7.0)
+# OPERATIONS DAILY — MASTER PROJECT SPECIFICATIONS (V5.0.2)
 
 ## 1. CORE IDENTITY & VISUAL DESIGN
-- Project Name: Operations Daily (v4.7.0)
+- Project Name: Operations Daily (v5.0.2)
 - Dual Theme Support: High-Contrast Retro Green Dark Theme (default) and High-Contrast Light Terminal Theme, powered by semantic CSS tokens in `src/assets/styles/themes.css`.
 - Typography: Orbitron display headings + Share Tech Mono / Courier New monospace data & tableaus.
-- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 4.7.0`, the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`), and top-right **Quick Guide (`?`)** + **Notification Bell** + **Settings** gear.
+- Global Header: `logo-main.png` linked to Home (`/`), displaying subtitle, `VERSION 5.0.2`, the borderless Random Formula Spotlight (`FormulaTicker`, persistent across all menus and rotating only on navigation to `/`), and top-right **Quick Guide (`?`)** + **Notification Bell** + **Settings** gear.
 - Window Frame Motif: Modular retro window headers with 3 status dots, uppercase tracking, and semantic border/surface tokens.
 - Mobile Orientation Support: Full responsive Portrait & Landscape layouts with `100dvh` dynamic viewport sizing, safe-area insets, and collision-free fixed return navigation.
 
@@ -18,9 +18,9 @@
 7. IP Solver (`/solver/ip`): Cutting Plane (Gomory), Branch & Bound.
 8. Sensitivity Analysis (`/solver/sensitivity`): Post-optimality ranges, shadow prices, 100% Rule workbench, and Reinput.
 9. Special Solvers Hub (`/solver/special`): Transportation (`/transportation`), Assignment (`/assignment`), Shortest Route (`/shortest-route`), Network Flow (`/network-flow`), Project Scheduling (`/project-scheduling` — PERT/CPM & CPM Project Crashing).
-10. Daily Challenge (`/challenge`): OR I (`LP`, `IP`, `SA`, `SP`), OR II (`OR2_DP`, `OR2_ST`, `OR2_DG`, `OR2_NL`), & OM (`OM_ST`, `OM_FL`, `OM_LY`, `OM_FC`, `OM_CB`, `OM_LQ`) with Today Integrity Lockout, Past Archive Practice Mode from August 2026 onward, and live Daily Streak tracking (overall + per-track badges).
+10. Daily Challenge (`/challenge`): OR I (`LP`, `IP`, `SA`, `SP`), OR II (`OR2_DP`, `OR2_ST`, `OR2_DG`, `OR2_NL`), & OM (`OM_ST`, `OM_FL`, `OM_LY`, `OM_FC`, `OM_CB`, `OM_LQ`) with Today Integrity Lockout, Past Archive Practice Mode from August 2026 onward, live Daily Streak tracking (overall + per-track badges), Personal Stats (`/challenge/stats`), and Global Leaderboards (`/challenge/leaderboard`).
 11. History (`/history`): Course-scoped Solver History (20 cards / 26 solve types incl. `AHP`, `SS`, legacy `DA`), Challenge History (interactive calendars per course bounded August 2026–Today + streak stats), and Visuals History (mode-aware OR I / OR II / OM snapshots with inline rename & 1-click diagram reload).
-12. Settings (`/settings`): Account (Google Sign-In + Firebase Cloud Sync + opt-in Near-Reset Email Reminders via Vercel Schedules + client-side In-App Notifications toggle), Theme (Dark / Light), Number Display (Exact Fraction / Rounded Decimal 0–6 places), Review (SUS QR + 5-Star Rating + Report a Bug form), References (53 curated resources).
+12. Settings (`/settings`): Account (Google Sign-In + Supabase Cloud Sync + Display Username + Leaderboard alias/visibility + opt-in Near-Reset & Release Update Email Reminders via Vercel Schedules + client-side In-App Notifications toggle), Theme (Dark / Light), Number Display (Exact Fraction / Rounded Decimal 0–6 places), Review (SUS QR + 5-Star Rating + Report a Bug / Recommendation form), References (53 curated resources).
 13. Visuals (`/visuals`, legacy `/visual` redirect): Standalone 20-module interactive diagram & simulation suite (`optimization-2d`, `optimization-3d`, `pert-cpm`, `network-flow`, `decision-tree`, `markov-chain`, `queueing-sim`, `fishbone`, `why-why`, `rel-chart`, `facility-layout`, `vsm`, `spc-chart`, `pareto-chart`, `qc-stats-plot`, `affinity-relations`, `tree-pdpc`, `matrix-prioritization`, `sipoc-ctq`, `tpm-oee`) with explicit SAVE + export capture into Visuals History, theme-resolved SVG/2x PNG/JSON export & JSON import.
 14. In-Website Notification Center (`NotificationBell.jsx` + `notificationService.js`): 100% client-side alerts for daily reset nudges, daily rotation ready, streak milestones (`3/7/14/30/60/100d`), and one-time release notes, plus a once-per-day bottom-right urgent toast strictly when an active streak (≥ 1d) is at risk near midnight.
 15. Context-Aware Quick Guide (`TutorialButton.jsx`): Top-right `?` button and keyboard shortcut (outside form fields) opens a 5-tab retro modal (`QUICK START`, `SOLVERS`, `VISUALS`, `CHALLENGES`, `HISTORY & SYNC`) via portal without navigating away, preserving unsaved Solver/Visuals state. Auto-selects the relevant tab and displays a 1-line `CURRENT VIEW` tip on specific solvers and visuals modules.
@@ -31,4 +31,4 @@ All optimization solvers adhere to a unified cognitive structure:
 
 ## 4. PERSISTENCE & SECURITY ARCHITECTURE
 - Guest sessions store state in browser `localStorage` with defensive error handling.
-- Authenticated Google sessions synchronize user-scoped records (`/users/{uid}`, `/users/{uid}/solves`, `/users/{uid}/challenges`, `/users/{uid}/visuals`, `/ratings`) via Firebase Firestore governed by default-deny `firestore.rules`.
+- Authenticated Google sessions synchronize user-scoped records (`profiles`, `solver_history`, `challenge_solves`, `visual_history`, `ratings`, and trigger-maintained zero-PII `leaderboard_stats`) via Supabase Auth (PKCE) & Postgres governed by strict Row Level Security (RLS) and server-side column protection triggers.
