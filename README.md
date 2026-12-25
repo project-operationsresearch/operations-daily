@@ -1,4 +1,4 @@
-# Operations Daily (v5.0.2)
+# Operations Daily (v5.0.3)
 
 An educational and professional Operations Research suite engineered with dual high-contrast **Dark Retro-Cyberpunk** and **Light Terminal** themes, exact rational arithmetic, deterministic daily challenges with stats & global leaderboards, full portrait & landscape mobile responsiveness, and optional Google Cloud Sync via Supabase (Auth + Postgres + RLS).
 
@@ -7,7 +7,7 @@ An educational and professional Operations Research suite engineered with dual h
 ## Core Modules
 
 ### 1. Home Hub & Multi-Course Hub (`OR I`, `OR II`, `OM`)
-* **Home Navigation (4 Cards + Top-Right Quick Guide, Bell & Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 20-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Quick Guide (`?`)**, **Notification Bell** (100% client-side In-Website Notification Center), and **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js` — 33 equations) beneath `VERSION 5.0.2` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
+* **Home Navigation (4 Cards + Top-Right Quick Guide, Bell & Settings) & Persistent Formula Spotlight:** **Solver**, **Daily Challenge**, **History**, and **Visuals** (`/visuals` — 20-module interactive Visuals & Simulation suite) on the Home grid, with a compact **Quick Guide (`?`)**, **Notification Bell** (100% client-side In-Website Notification Center), and **Settings** gear icon pinned opposite the return arrow in the top-right corner, paired with a borderless **Formula Spotlight** (`formulaBank.js` — 39 equations) beneath `POD.VER.5.0.3` that stays constant across menus and rotates to a new equation whenever returning to Home (`/`).
 * **OR I (Active):** Full suite of deterministic linear, integer, sensitivity, and network/scheduling optimization engines.
 * **OR II (Active):** Full suite of stochastic, multi-stage, game-theoretic, goal, and nonlinear/parabolic optimization engines.
 * **OM — Operations Management (Active):** 7-module production, operations & quality suite for Scheduling Theory, Facility Location, Facility Layout & Line Balancing, Forecasting & Aggregate Planning, Cost–Benefit Analysis, Lean, Total Productive Maintenance & Quality, and Six Sigma Statistics & DOE.

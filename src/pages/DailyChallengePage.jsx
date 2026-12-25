@@ -4,6 +4,11 @@ import { slugToTrack, trackToSlug, buildChallengePath } from '../services/challe
 import Window from '../components/layout/Window';
 import Navbar from '../components/layout/Navbar';
 import CourseFilterBar, { useCourseFilter } from '../components/common/CourseFilterBar';
+import HubSearchBar, {
+  HubSearchEmptyState,
+  HUB_COURSE_LABELS,
+  matchesHubQuery,
+} from '../components/common/HubSearchBar';
 import DailyModelDisplay from '../components/challenge/DailyModelDisplay';
 import OR2ChallengeDisplay from '../components/challenge/OR2ChallengeDisplay';
 import OMChallengeDisplay from '../components/challenge/OMChallengeDisplay';
@@ -53,6 +58,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY LINEAR PROGRAMMING',
     iconSrc: iconDailyLP,
     altText: 'Daily Linear Programming Challenge',
+    keywords: ['LP', 'Linear Programming', 'Simplex', 'Big M', 'Duality'],
   },
   {
     track: 'IP',
@@ -60,6 +66,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY INTEGER PROGRAMMING',
     iconSrc: iconDailyIP,
     altText: 'Daily Integer Programming Challenge',
+    keywords: ['IP', 'Integer Programming', 'Cutting Plane', 'Branch & Bound'],
   },
   {
     track: 'SA',
@@ -67,6 +74,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY SENSITIVITY ANALYSIS',
     iconSrc: iconDailySA,
     altText: 'Daily Sensitivity Analysis Challenge',
+    keywords: ['SA', 'Sensitivity Analysis', 'Shadow Price', 'Allowable Range'],
   },
   {
     track: 'SP',
@@ -74,6 +82,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY SPECIAL MODELS',
     iconSrc: iconDailySP,
     altText: 'Daily Special Models Challenge',
+    keywords: ['SP', 'Special Models', 'Transportation', 'Assignment', 'Shortest Route', 'Dijkstra', 'Network Flow', 'PERT', 'CPM'],
   },
   // OR II (4)
   {
@@ -82,6 +91,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY DYNAMIC & GOAL',
     Icon: DPIcon,
     altText: 'Daily Dynamic & Goal Programming Challenge',
+    keywords: ['DP', 'Dynamic Programming', 'Goal Programming', 'GP', 'Knapsack'],
   },
   {
     track: 'OR2_ST',
@@ -89,6 +99,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY QUEUEING & MARKOV',
     Icon: QTIcon,
     altText: 'Daily Queueing & Markov Chains Challenge',
+    keywords: ['Queueing', 'Queuing', 'Markov', 'Stochastic', 'M/M/1', 'M/M/s', 'Steady State'],
   },
   {
     track: 'OR2_DG',
@@ -96,6 +107,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY INVENTORY, DECISION & GAME',
     Icon: ICIcon,
     altText: 'Daily Inventory, Decision & Game Theory Challenge',
+    keywords: ['Inventory', 'EOQ', 'Decision Theory', 'EMV', 'Game Theory', 'Nash', 'Saddle Point'],
   },
   {
     track: 'OR2_NL',
@@ -103,6 +115,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY NONLINEAR PROGRAMMING',
     Icon: NLPIcon,
     altText: 'Daily Nonlinear & Parabolic Programming Challenge',
+    keywords: ['NLP', 'Nonlinear Programming', 'Parabolic', 'Quadratic', 'KKT'],
   },
   // OM (6)
   {
@@ -111,6 +124,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY SCHEDULING THEORY',
     Icon: STIcon,
     altText: 'Daily Scheduling Theory Challenge',
+    keywords: ['Scheduling', 'SPT', 'EDD', 'WSPT', 'Johnson', 'Moore-Hodgson', 'LPT'],
   },
   {
     track: 'OM_FL',
@@ -118,6 +132,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY FACILITY LOCATION',
     Icon: FLIcon,
     altText: 'Daily Facility Location Challenge',
+    keywords: ['Facility Location', 'Center of Gravity', 'Load-Distance', 'Factor Rating'],
   },
   {
     track: 'OM_LY',
@@ -125,6 +140,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY FACILITY LAYOUT',
     Icon: LYIcon,
     altText: 'Daily Facility Layout & Line Balancing Challenge',
+    keywords: ['Facility Layout', 'Line Balancing', 'ALDEP', 'Cycle Time', 'Workstation'],
   },
   {
     track: 'OM_FC',
@@ -132,6 +148,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY FORECASTING & PLANNING',
     Icon: ForecastingIcon,
     altText: 'Daily Forecasting & Aggregate Planning Challenge',
+    keywords: ['Forecasting', 'Aggregate Planning', 'Moving Average', 'Exponential Smoothing', 'MAPE'],
   },
   {
     track: 'OM_CB',
@@ -139,6 +156,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY COST–BENEFIT ANALYSIS',
     Icon: CostBenefitIcon,
     altText: 'Daily Cost–Benefit Analysis Challenge',
+    keywords: ['Cost-Benefit', 'CBA', 'BCR', 'NPV', 'IRR', 'Payback'],
   },
   {
     track: 'OM_LQ',
@@ -146,6 +164,7 @@ const CHALLENGE_TRACKS = [
     title: 'DAILY LEAN & QUALITY',
     Icon: LeanQualityIcon,
     altText: 'Daily Lean, Total Productive Maintenance & Quality Challenge',
+    keywords: ['Lean', 'TPM', 'Maintenance', 'Quality', 'SPC', 'Cp', 'Cpk', 'OEE', 'SMED', 'Weibull'],
   },
 ];
 
@@ -174,14 +193,40 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
   const [feedback, setFeedback] = useState(null);
   const [userSingleAnswer, setUserSingleAnswer] = useState('');
   const [showReminderNudge, setShowReminderNudge] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const setActiveTab = (tab) => {
     navigate(tab === 'stats' ? '/challenge/stats' : tab === 'leaderboard' ? '/challenge/leaderboard' : '/challenge');
   };
 
-  const visibleTracks = useMemo(() => {
-    if (activeCourse === 'ALL') return CHALLENGE_TRACKS;
-    return CHALLENGE_TRACKS.filter((item) => item.course === activeCourse);
-  }, [activeCourse]);
+  const { visibleTracks, resultSummary } = useMemo(() => {
+    const courseScoped =
+      activeCourse === 'ALL'
+        ? CHALLENGE_TRACKS
+        : CHALLENGE_TRACKS.filter((item) => item.course === activeCourse);
+
+    if (!searchQuery.trim()) {
+      return { visibleTracks: courseScoped, resultSummary: '' };
+    }
+
+    const scopedMatches = courseScoped.filter((item) => matchesHubQuery(item, searchQuery));
+    if (scopedMatches.length === 0 && activeCourse !== 'ALL') {
+      const allMatches = CHALLENGE_TRACKS.filter((item) => matchesHubQuery(item, searchQuery));
+      if (allMatches.length > 0) {
+        return {
+          visibleTracks: allMatches,
+          resultSummary: `0 in ${HUB_COURSE_LABELS[activeCourse]} · Showing ${allMatches.length} match${allMatches.length === 1 ? '' : 'es'} across ALL courses`,
+        };
+      }
+    }
+
+    return {
+      visibleTracks: scopedMatches,
+      resultSummary:
+        scopedMatches.length > 0
+          ? `${scopedMatches.length} match${scopedMatches.length === 1 ? '' : 'es'}`
+          : '',
+    };
+  }, [activeCourse, searchQuery]);
 
   const getTrackBadge = (trackKey) => {
     const tStreak = streaks?.byTrack?.[trackKey];
@@ -441,19 +486,35 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
               ariaLabel="Daily challenge course categories"
             />
 
-            <div className="visual-hub-grid">
-              {visibleTracks.map(({ track, title, iconSrc, Icon, altText }) => (
-                <Window
-                  key={track}
-                  title={title}
-                  iconSrc={iconSrc}
-                  svgIcon={Icon ? <Icon /> : undefined}
-                  badge={getTrackBadge(track)}
-                  onClick={() => handleSelectTrackFromHub(track)}
-                  altText={altText}
-                />
-              ))}
-            </div>
+            <HubSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search daily challenges (e.g. LP, Dijkstra, EOQ, Forecasting, SPC)..."
+              ariaLabel="Search daily challenges"
+              resultSummary={resultSummary}
+            />
+
+            {visibleTracks.length > 0 ? (
+              <div className="visual-hub-grid">
+                {visibleTracks.map(({ track, title, iconSrc, Icon, altText }) => (
+                  <Window
+                    key={track}
+                    title={title}
+                    iconSrc={iconSrc}
+                    svgIcon={Icon ? <Icon /> : undefined}
+                    badge={getTrackBadge(track)}
+                    onClick={() => handleSelectTrackFromHub(track)}
+                    altText={altText}
+                  />
+                ))}
+              </div>
+            ) : (
+              <HubSearchEmptyState
+                entityLabel="CHALLENGES"
+                query={searchQuery}
+                onClear={() => setSearchQuery('')}
+              />
+            )}
           </>
         )}
       </div>

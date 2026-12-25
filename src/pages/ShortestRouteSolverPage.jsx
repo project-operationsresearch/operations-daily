@@ -274,8 +274,8 @@ const ShortestRouteSolverPage = () => {
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <Navbar
-        backTo={results ? () => setResults(null) : "/solver/special"}
-        label={results ? "RETURN TO INPUT FORM" : "RETURN TO SPECIAL SOLVERS"}
+        backTo={results ? () => setResults(null) : "/solver"}
+        label={results ? "RETURN TO INPUT FORM" : "RETURN TO SOLVER SELECTION"}
       />
 
       {/* Main Retro Window matching Shortest Route Solver.png */}

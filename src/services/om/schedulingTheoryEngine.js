@@ -1,6 +1,6 @@
 /**
  * Scheduling Theory Engine (OM)
- * 1. SINGLE_MACHINE: SPT, EDD, WSPT, MOORE_HODGSON (min tardy jobs)
+ * 1. SINGLE_MACHINE: SPT, EDD, WSPT, MOORE_HODGSON (min tardy jobs), LPT, LDD, FIFO, LIFO, CR
  * 2. FLOW_SHOP: Johnson's Rule for F2 || C_max and F3 || C_max (special-case reduction)
  * 3. PARALLEL_MACHINES: LPT heuristic for Pm || C_max
  */
@@ -93,6 +93,10 @@ export function solveSingleMachine({ jobs = [], rule = 'SPT' }) {
   const sptSeq = [...cleanJobs].sort((a, b) => a.p - b.p || a.d - b.d);
   const eddSeq = [...cleanJobs].sort((a, b) => a.d - b.d || a.p - b.p);
   const wsptSeq = [...cleanJobs].sort((a, b) => b.w / b.p - a.w / a.p || a.p - b.p);
+  const lptSeq = [...cleanJobs].sort((a, b) => b.p - a.p || a.d - b.d);
+  const lddSeq = [...cleanJobs].sort((a, b) => b.d - a.d || a.p - b.p);
+  const fifoSeq = [...cleanJobs];
+  const lifoSeq = [...cleanJobs].reverse();
 
   // Moore–Hodgson Algorithm (minimizes number of tardy jobs)
   const mooreLogs = [];
@@ -126,11 +130,40 @@ export function solveSingleMachine({ jobs = [], rule = 'SPT' }) {
   }
   const mooreSeq = [...onTime, ...tardy];
 
+  // Critical Ratio (dynamic dispatching: CR_j(t) = (d_j - t) / p_j, smallest CR first)
+  const crLogs = [];
+  const crRemaining = [...cleanJobs];
+  const crSeq = [];
+  let crTime = 0;
+  while (crRemaining.length > 0) {
+    const scored = crRemaining.map((j) => ({
+      job: j,
+      cr: round((j.d - crTime) / j.p),
+    }));
+    scored.sort((a, b) => a.cr - b.cr || a.job.d - b.job.d || a.job.p - b.job.p);
+    const picked = scored[0];
+    crLogs.push({
+      time: crTime,
+      chosenJob: picked.job.job,
+      chosenCR: picked.cr,
+      candidates: scored.map((s) => `${s.job.job}: ${s.cr}`).join(', '),
+    });
+    crSeq.push(picked.job);
+    crTime = round(crTime + picked.job.p);
+    const idx = crRemaining.findIndex((j) => j.job === picked.job.job);
+    crRemaining.splice(idx, 1);
+  }
+
   const ruleEvals = {
     SPT: evaluateSingleMachineSequence(sptSeq),
     EDD: evaluateSingleMachineSequence(eddSeq),
     WSPT: evaluateSingleMachineSequence(wsptSeq),
     MOORE_HODGSON: evaluateSingleMachineSequence(mooreSeq),
+    LPT: evaluateSingleMachineSequence(lptSeq),
+    LDD: evaluateSingleMachineSequence(lddSeq),
+    FIFO: evaluateSingleMachineSequence(fifoSeq),
+    LIFO: evaluateSingleMachineSequence(lifoSeq),
+    CR: evaluateSingleMachineSequence(crSeq),
   };
 
   const chosen = ruleEvals[normRule] || ruleEvals.SPT;
@@ -161,6 +194,7 @@ export function solveSingleMachine({ jobs = [], rule = 'SPT' }) {
       description: `OPTIMAL SEQUENCE: ${chosen.sequence.join(' → ')}`,
       rule: normRule,
       mooreLogs: normRule === 'MOORE_HODGSON' ? mooreLogs : null,
+      crLogs: normRule === 'CR' ? crLogs : null,
       ...chosen,
     },
     {

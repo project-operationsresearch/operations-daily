@@ -67,6 +67,16 @@ const SchedulingTheoryResults = ({ results, onReset }) => {
                   ))}
                 </div>
               )}
+              {step.crLogs && (
+                <div className="solver-info-box">
+                  <strong>CRITICAL RATIO (CR = (dⱼ − t) / pⱼ) DISPATCH STEPS:</strong>
+                  {step.crLogs.map((l, idx) => (
+                    <div key={idx}>
+                      • At t = {l.time}: [{l.candidates}] → Pick {l.chosenJob} (CR = {l.chosenCR})
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="solver-table-wrapper">
                 <table className="solver-table-full">
                   <thead>

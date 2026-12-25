@@ -7,7 +7,7 @@
 export const LAST_FORMULA_STORAGE_KEY = 'op_daily_last_formula_id';
 
 export const FORMULA_BANK = [
-  // ── Operations Research I (7) ──
+  // ── Operations Research I (9) ──
   {
     id: 'lp-strong-duality',
     course: 'OPERATIONS RESEARCH I',
@@ -41,6 +41,22 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/special/transportation',
   },
   {
+    id: 'as-hungarian-optimality',
+    course: 'OPERATIONS RESEARCH I',
+    topic: 'Assignment (Hungarian Method)',
+    formula: 'min ∑∑ cᵢⱼxᵢⱼ  ;  ∑ⱼ xᵢⱼ = 1,  ∑ᵢ xᵢⱼ = 1',
+    note: 'Row and column reductions expose zero-cost independent assignments in O(n³) time.',
+    solverRoute: '/solver/special/assignment',
+  },
+  {
+    id: 'sr-dijkstra-relax',
+    course: 'OPERATIONS RESEARCH I',
+    topic: 'Shortest Route (Dijkstra Relaxation)',
+    formula: 'd(v) = min[ d(v),  d(u) + w(u, v) ]  (w ≥ 0)',
+    note: 'Permanently labels the nearest unsettled node and relaxes outgoing edges until the sink is reached.',
+    solverRoute: '/solver/special/shortest-route',
+  },
+  {
     id: 'nf-max-flow-min-cut',
     course: 'OPERATIONS RESEARCH I',
     topic: 'Max-Flow Min-Cut Theorem',
@@ -65,7 +81,7 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/special/project-scheduling',
   },
 
-  // ── Operations Research II (12) ──
+  // ── Operations Research II (13) ──
   {
     id: 'dp-bellman-backward',
     course: 'OPERATIONS RESEARCH II',
@@ -147,6 +163,14 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/or-2/game-theory',
   },
   {
+    id: 'gp-deviational-goal',
+    course: 'OPERATIONS RESEARCH II',
+    topic: 'Goal Programming Deviations',
+    formula: '∑ aᵢⱼxⱼ + dᵢ⁻ − dᵢ⁺ = bᵢ  ;  dᵢ⁻ · dᵢ⁺ = 0',
+    note: 'Balances competing targets by minimizing weighted or preemptive under- and over-achievement deviations.',
+    solverRoute: '/solver/or-2/goal-programming',
+  },
+  {
     id: 'nlp-kkt-lagrange',
     course: 'OPERATIONS RESEARCH II',
     topic: 'Lagrange & KKT Stationarity',
@@ -163,7 +187,7 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/ahp',
   },
 
-  // ── Operations Management (14) ──
+  // ── Operations Management (17) ──
   {
     id: 'st-spt-wspt',
     course: 'OPERATIONS MANAGEMENT',
@@ -178,6 +202,14 @@ export const FORMULA_BANK = [
     topic: "Johnson's 2-Machine Flow Shop",
     formula: 'min(t₁, t₂) on M_1 → Front  ;  on M_2 → Back',
     note: 'Constructs a permutation schedule that minimizes total makespan C_max across two serial machines.',
+    solverRoute: '/solver/om/scheduling-theory',
+  },
+  {
+    id: 'st-critical-ratio',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: 'Critical Ratio Dispatching (CR)',
+    formula: 'CRⱼ(t) = (dⱼ − t) / pⱼ  (dispatch smallest CR)',
+    note: 'Dynamically prioritizes jobs furthest behind schedule (CR < 1) relative to remaining processing time.',
     solverRoute: '/solver/om/scheduling-theory',
   },
   {
@@ -253,6 +285,14 @@ export const FORMULA_BANK = [
     solverRoute: '/solver/om/lean-quality',
   },
   {
+    id: 'lq-spc-limits',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: 'SPC Control Limits (X̄–R / 3σ)',
+    formula: 'UCL, LCL = CL ± 3σ  ;  X̄: X̄̄ ± A₂R̄',
+    note: 'Separates common-cause process noise from assignable special-cause shifts beyond ±3σ bounds.',
+    solverRoute: '/solver/om/lean-quality',
+  },
+  {
     id: 'ss-anova-f',
     course: 'OPERATIONS MANAGEMENT',
     topic: 'One-Way ANOVA F-Statistic',
@@ -266,6 +306,14 @@ export const FORMULA_BANK = [
     topic: 'Gage R&R Measurement Variation (%GRR)',
     formula: 'GRR = √(EV² + AV²)  ;  %GRR = 100·(GRR / TV) < 10%',
     note: 'Combines repeatability (EV) and reproducibility (AV); AIAG requires %GRR < 10% for an acceptable measurement system.',
+    solverRoute: '/solver/om/six-sigma',
+  },
+  {
+    id: 'ss-doe-effect',
+    course: 'OPERATIONS MANAGEMENT',
+    topic: '2ᵏ Factorial DOE Main Effect',
+    formula: 'Effect_{A} = ȳ(A+) − ȳ(A−)  ;  ŷ = b₀ + ∑ bᵢxᵢ',
+    note: 'Contrasts high (+1) and low (−1) factor averages to quantify main effects and two-way interactions.',
     solverRoute: '/solver/om/six-sigma',
   },
   {
