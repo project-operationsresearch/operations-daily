@@ -272,8 +272,8 @@ const AssignmentSolverPage = () => {
   return (
     <div className="w-full flex flex-col items-center">
       <Navbar
-        backTo={results ? () => setResults(null) : "/solver/special"}
-        label={results ? "RETURN TO INPUT FORM" : "RETURN TO SPECIAL SOLVERS"}
+        backTo={results ? () => setResults(null) : "/solver"}
+        label={results ? "RETURN TO INPUT FORM" : "RETURN TO SOLVER SELECTION"}
       />
 
       {/* Main Retro Window matching Assignment Solver.png */}

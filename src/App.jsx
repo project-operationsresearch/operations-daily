@@ -17,7 +17,6 @@ const SolverPage = lazy(() => import('./pages/SolverPage'));
 const LPSolverPage = lazy(() => import('./pages/LPSolverPage'));
 const IPSolverPage = lazy(() => import('./pages/IPSolverPage'));
 const SensitivitySolverPage = lazy(() => import('./pages/SensitivitySolverPage'));
-const SpecialSolversPage = lazy(() => import('./pages/SpecialSolversPage'));
 const TransportationSolverPage = lazy(() => import('./pages/TransportationSolverPage'));
 const AssignmentSolverPage = lazy(() => import('./pages/AssignmentSolverPage'));
 const ShortestRouteSolverPage = lazy(() => import('./pages/ShortestRouteSolverPage'));
@@ -126,7 +125,7 @@ function App() {
                     <Route path="/solver/lp" element={<LPSolverPage />} />
                     <Route path="/solver/ip" element={<IPSolverPage />} />
                     <Route path="/solver/sensitivity" element={<SensitivitySolverPage />} />
-                    <Route path="/solver/special" element={<SpecialSolversPage />} />
+                    <Route path="/solver/special" element={<Navigate to="/solver" state={{ initialCourse: 'OR1' }} replace />} />
                     <Route path="/solver/special/transportation" element={<TransportationSolverPage />} />
                     <Route path="/solver/special/assignment" element={<AssignmentSolverPage />} />
                     <Route path="/solver/special/shortest-route" element={<ShortestRouteSolverPage />} />

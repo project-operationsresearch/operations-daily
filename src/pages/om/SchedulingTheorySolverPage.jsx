@@ -162,6 +162,11 @@ const SchedulingTheorySolverPage = () => {
               <option value="EDD">EDD (MIN Lₘₐₓ)</option>
               <option value="WSPT">WSPT (WEIGHTED FLOW)</option>
               <option value="MOORE_HODGSON">MOORE–HODGSON (MIN TARDY)</option>
+              <option value="LPT">LPT (LONGEST PROCESSING TIME)</option>
+              <option value="LDD">LDD (LATEST DUE DATE)</option>
+              <option value="FIFO">FIFO / FCFS (ARRIVAL ORDER)</option>
+              <option value="LIFO">LIFO (REVERSE ARRIVAL ORDER)</option>
+              <option value="CR">CR (CRITICAL RATIO)</option>
             </select>
           )}
           {method === 'FLOW_SHOP' && (

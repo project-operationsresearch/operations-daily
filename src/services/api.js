@@ -11,7 +11,7 @@ import {
 import { clearUserNotificationState, APP_RELEASE_VERSION } from './notificationService';
 
 /**
- * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.2)
+ * api.js — Storage & Cloud Synchronization Service for Operations Daily (v5.0.3)
  * Handles user-scoped Supabase Postgres persistence (native jsonb) when authenticated
  * via Google OAuth, with seamless localStorage fallback for guest sessions.
  */

@@ -1,17 +1,17 @@
-export const APP_RELEASE_VERSION = '5.0.2';
+export const APP_RELEASE_VERSION = '5.0.3';
 
 export const CURRENT_RELEASE = {
   version: APP_RELEASE_VERSION,
   // Set to false for silent hotfixes that should bump the version without emailing opted-in users
   sendEmail: false,
-  title: 'Security Hardening, Math Precision & Visual Polish',
+  title: 'Hub Search, Flattened 24-Card Solvers & Expanded Scheduling',
   summary:
-    'Hardens Supabase profile email & live-solve streak triggers, upgrades Fraction arithmetic to BigInt, fixes NLP daily lockout collisions, improves Visuals SVG clarity & active mode states, and boosts Light-theme contrast and keyboard accessibility.',
+    'Adds a mobile-friendly Hub Search Bar across Solver, Visuals, and Daily Challenge, flattens the 5 OR I special solvers into the main 24-card hub with a PERT/CPM icon label, adds LPT, LDD, FIFO, LIFO & Critical Ratio (CR) rules, and expands Formula Spotlight to 39 equations covering all 24 solvers.',
   highlights: [
-    'Security Hardening: Locked profile email mutations & backdated/future live-solve spoofing via Postgres triggers; verified email recipients from auth.users and fixed multi-track email streak truncation.',
-    'Math & Validation: BigInt-backed Fraction arithmetic (no 53-bit overflow), Bland anti-cycling rule in Big-M Simplex, strict blank-input checks across OR I/OR II/OM engines, and date-seeded NLP Daily Challenges.',
-    'Visuals & Accessibility: Distinct active mode pill states, collision-free Facility Layout, Pareto & Histogram SVG labels, WCAG AA Light-theme contrast, mobile notification popover fix, and keyboard-accessible History reload rows.',
+    'Hub Search Bar: Fast multi-term acronym and method search across Solver, Visuals, and Daily Challenge with non-destructive cross-course fallback and iOS-safe 16px mobile input.',
+    'Flattened 24-Card Solver Hub: Promoted Transportation, Assignment, Shortest Route, Network Flow, and Project Scheduling (PERT/CPM icon) to top-level OR I cards (ALL (24) | OR I (8) | OR II (9) | OM (7)).',
+    'Scheduling & Formula Spotlight: Added LPT, LDD, FIFO, LIFO, and dynamic Critical Ratio (CR) dispatching with step-by-step logs in Scheduling Theory, plus 6 new Formula Spotlight entries (39 total, 24/24 solvers covered).',
   ],
-  actionLabel: 'OPEN QUICK GUIDE →',
-  actionEvent: 'od:open-tutorial',
+  actionLabel: 'EXPLORE SOLVERS →',
+  actionRoute: '/solver',
 };
