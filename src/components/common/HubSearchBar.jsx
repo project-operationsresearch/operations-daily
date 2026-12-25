@@ -1,4 +1,5 @@
 import React from 'react';
+import { matchesSearchQuery, scoreSearchMatch } from '../../services/searchMatcher';
 
 export const HUB_COURSE_LABELS = {
   OR1: 'OR I',
@@ -6,19 +7,7 @@ export const HUB_COURSE_LABELS = {
   OM: 'OM',
 };
 
-const normalizeText = (value) =>
-  String(value || '')
-    .toLowerCase()
-    .replace(/[–—]/g, '-');
-
-/**
- * Case-insensitive multi-term matcher across title, altText, course label(s),
- * and keywords array. Matches hyphenated and space-separated variants cleanly.
- */
-export const matchesHubQuery = (item, query) => {
-  const normalizedQuery = normalizeText(query).trim();
-  if (!normalizedQuery) return true;
-
+const getHubSearchFields = (item) => {
   const courseTokens = [];
   if (item.course) {
     courseTokens.push(item.course);
@@ -35,24 +24,26 @@ export const matchesHubQuery = (item, query) => {
     });
   }
 
-  const rawHaystack = [
+  return [
     item.title,
     item.altText,
-    courseTokens.join(' '),
-    Array.isArray(item.keywords) ? item.keywords.join(' ') : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const haystack = normalizeText(rawHaystack);
-  const haystackSpaced = haystack.replace(/-/g, ' ');
-  const terms = normalizedQuery.split(/\s+/).filter(Boolean);
-
-  return terms.every((term) => {
-    const termSpaced = term.replace(/-/g, ' ');
-    return haystack.includes(term) || haystackSpaced.includes(termSpaced);
-  });
+    courseTokens,
+    Array.isArray(item.keywords) ? item.keywords : [],
+  ];
 };
+
+/**
+ * Token-aware multi-term matcher across title, altText, course label(s),
+ * and keywords array. Delegates to shared searchMatcher.
+ */
+export const matchesHubQuery = (item, query) =>
+  matchesSearchQuery(getHubSearchFields(item), query);
+
+/**
+ * Relevance scorer for sorting matched hub cards (exact title/keyword first).
+ */
+export const scoreHubQuery = (item, query) =>
+  scoreSearchMatch(getHubSearchFields(item), query);
 
 export const HubSearchEmptyState = ({ entityLabel, query, onClear }) => (
   <div className="hub-search-empty" role="status">

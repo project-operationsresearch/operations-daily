@@ -8,6 +8,7 @@ import HubSearchBar, {
   HubSearchEmptyState,
   HUB_COURSE_LABELS,
   matchesHubQuery,
+  scoreHubQuery,
 } from '../components/common/HubSearchBar';
 import DailyModelDisplay from '../components/challenge/DailyModelDisplay';
 import OR2ChallengeDisplay from '../components/challenge/OR2ChallengeDisplay';
@@ -208,9 +209,13 @@ const DailyChallengePage = ({ initialTab = 'hub' }) => {
       return { visibleTracks: courseScoped, resultSummary: '' };
     }
 
-    const scopedMatches = courseScoped.filter((item) => matchesHubQuery(item, searchQuery));
+    const scopedMatches = courseScoped
+      .filter((item) => matchesHubQuery(item, searchQuery))
+      .sort((a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery));
     if (scopedMatches.length === 0 && activeCourse !== 'ALL') {
-      const allMatches = CHALLENGE_TRACKS.filter((item) => matchesHubQuery(item, searchQuery));
+      const allMatches = CHALLENGE_TRACKS.filter((item) => matchesHubQuery(item, searchQuery)).sort(
+        (a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery)
+      );
       if (allMatches.length > 0) {
         return {
           visibleTracks: allMatches,
