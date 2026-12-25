@@ -7,6 +7,7 @@ import HubSearchBar, {
   HubSearchEmptyState,
   HUB_COURSE_LABELS,
   matchesHubQuery,
+  scoreHubQuery,
 } from '../../components/common/HubSearchBar';
 import { getModulesForCourse } from '../../services/visual/visualModulesRegistry';
 import {
@@ -85,9 +86,13 @@ const VisualHubPage = () => {
       return { visibleModules: courseScoped, resultSummary: '' };
     }
 
-    const scopedMatches = courseScoped.filter((item) => matchesHubQuery(item, searchQuery));
+    const scopedMatches = courseScoped
+      .filter((item) => matchesHubQuery(item, searchQuery))
+      .sort((a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery));
     if (scopedMatches.length === 0 && activeCourse !== 'ALL') {
-      const allMatches = VISUAL_MODULES.filter((item) => matchesHubQuery(item, searchQuery));
+      const allMatches = VISUAL_MODULES.filter((item) => matchesHubQuery(item, searchQuery)).sort(
+        (a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery)
+      );
       if (allMatches.length > 0) {
         return {
           visibleModules: allMatches,

@@ -5,6 +5,8 @@
  * and Operations Management (OM).
  */
 
+import { matchesSearchQuery, scoreSearchMatch } from './searchMatcher.js';
+
 export const REFERENCE_CATEGORIES = [
   { id: 'ALL', label: 'ALL' },
   { id: 'BOOKS', label: 'REFERENCE BOOKS' },
@@ -640,20 +642,12 @@ export const filterReferences = (
   catalog = REFERENCES_CATALOG,
   { category = 'ALL', course = 'ALL', query = '' } = {}
 ) => {
-  const q = String(query || '').trim().toLowerCase();
+  const hasQuery = String(query || '').trim().length > 0;
 
-  return catalog.filter((item) => {
-    if (category && category !== 'ALL' && item.category !== category) {
-      return false;
-    }
-    if (course && course !== 'ALL' && !item.courses.includes(course)) {
-      return false;
-    }
-    if (!q) return true;
-
+  const getFields = (item) => {
     const platformLabel =
       item.platform === 'WEB' ? 'web app' : item.platform === 'DESKTOP' ? 'desktop' : '';
-    const haystack = [
+    return [
       item.title,
       item.authorOrOrg,
       item.summary,
@@ -661,10 +655,24 @@ export const filterReferences = (
       platformLabel,
       ...(item.tags || []),
       ...(item.courses || []),
-    ]
-      .join(' ')
-      .toLowerCase();
+    ];
+  };
 
-    return haystack.includes(q);
+  const matched = catalog.filter((item) => {
+    if (category && category !== 'ALL' && item.category !== category) {
+      return false;
+    }
+    if (course && course !== 'ALL' && !item.courses.includes(course)) {
+      return false;
+    }
+    if (!hasQuery) return true;
+
+    return matchesSearchQuery(getFields(item), query);
   });
+
+  if (!hasQuery) return matched;
+
+  return matched.sort(
+    (a, b) => scoreSearchMatch(getFields(b), query) - scoreSearchMatch(getFields(a), query)
+  );
 };

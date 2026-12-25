@@ -9,6 +9,7 @@ import {
 import { checkMatchesCurrentDailyProblem } from '../../services/dailyChallengesService';
 import { exportHistoryToJSON } from '../../services/exportService';
 import { TrashIcon } from '../common/RetroIcons';
+import { matchesSearchQuery } from '../../services/searchMatcher';
 import CourseFilterBar, { useCourseFilter } from '../common/CourseFilterBar';
 
 const HISTORY_COURSE_OPTIONS = [
@@ -201,12 +202,16 @@ const SolverHistoryList = () => {
 
       if (!searchQuery.trim()) return true;
 
-      const q = searchQuery.toLowerCase();
-      const desc = String(item.description || '').toLowerCase();
-      const time = String(item.timestamp || '').toLowerCase();
-      const method = String(item.details?.method || '').toLowerCase();
-      const fullLabel = String(TYPE_DISPLAY_LABELS[normType] || '').toLowerCase();
-      return desc.includes(q) || time.includes(q) || method.includes(q) || normType.toLowerCase().includes(q) || fullLabel.includes(q);
+      return matchesSearchQuery(
+        [
+          item.description,
+          item.timestamp,
+          item.details?.method,
+          normType,
+          TYPE_DISPLAY_LABELS[normType] || '',
+        ],
+        searchQuery
+      );
     });
   }, [courseHistory, selectedType, searchQuery]);
 

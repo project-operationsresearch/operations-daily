@@ -14,6 +14,7 @@ import {
 } from '../../services/visual/visualModulesRegistry';
 import { exportHistoryToJSON } from '../../services/exportService';
 import { TrashIcon } from '../common/RetroIcons';
+import { matchesSearchQuery } from '../../services/searchMatcher';
 import CourseFilterBar, { useCourseFilter } from '../common/CourseFilterBar';
 
 const HISTORY_COURSE_OPTIONS = [
@@ -83,20 +84,17 @@ const VisualsHistoryList = () => {
 
       if (!searchQuery.trim()) return true;
 
-      const q = searchQuery.toLowerCase();
       const meta = VISUAL_MODULE_META[modSlug];
-      const desc = String(item.description || '').toLowerCase();
-      const time = String(item.timestamp || '').toLowerCase();
-      const source = String(SOURCE_LABELS[item.source] || item.source || '').toLowerCase();
-      const title = String(meta?.title || modSlug).toLowerCase();
-      const shortLabel = String(meta?.shortLabel || '').toLowerCase();
-      return (
-        desc.includes(q) ||
-        time.includes(q) ||
-        source.includes(q) ||
-        title.includes(q) ||
-        shortLabel.includes(q) ||
-        modSlug.toLowerCase().includes(q)
+      return matchesSearchQuery(
+        [
+          item.description,
+          item.timestamp,
+          SOURCE_LABELS[item.source] || item.source,
+          meta?.title || modSlug,
+          meta?.shortLabel,
+          modSlug,
+        ],
+        searchQuery
       );
     });
   }, [courseHistory, selectedModule, searchQuery]);

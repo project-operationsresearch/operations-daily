@@ -7,6 +7,7 @@ import HubSearchBar, {
   HubSearchEmptyState,
   HUB_COURSE_LABELS,
   matchesHubQuery,
+  scoreHubQuery,
 } from '../components/common/HubSearchBar';
 
 import iconLP from '../assets/icons/icon-lp.svg';
@@ -289,9 +290,13 @@ const SolverPage = () => {
       return { visibleSolvers: courseScoped, resultSummary: '' };
     }
 
-    const scopedMatches = courseScoped.filter((item) => matchesHubQuery(item, searchQuery));
+    const scopedMatches = courseScoped
+      .filter((item) => matchesHubQuery(item, searchQuery))
+      .sort((a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery));
     if (scopedMatches.length === 0 && activeCourse !== 'ALL') {
-      const allMatches = SOLVER_MODULES.filter((item) => matchesHubQuery(item, searchQuery));
+      const allMatches = SOLVER_MODULES.filter((item) => matchesHubQuery(item, searchQuery)).sort(
+        (a, b) => scoreHubQuery(b, searchQuery) - scoreHubQuery(a, searchQuery)
+      );
       if (allMatches.length > 0) {
         return {
           visibleSolvers: allMatches,
